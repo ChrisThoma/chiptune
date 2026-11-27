@@ -4,9 +4,11 @@ import SwiftUI
 
 extension View {
     /// Space, arrows and the note row from the Mac's keyboard. The mapping is
-    /// the iPad's (`KeyAction`); only the way presses arrive differs.
+    /// the iPad's (`KeyAction`); only the way presses arrive differs. A MIDI
+    /// keyboard plays the on-screen piano (`MacMIDIKeyboard`).
     func hardwareKeys(studio: Studio) -> some View {
         background(KeyCatcher(studio: studio).frame(width: 0, height: 0))
+            .midiKeyboard(studio: studio)
     }
 }
 
