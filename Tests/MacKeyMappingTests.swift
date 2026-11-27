@@ -103,6 +103,22 @@ final class MacKeyMappingTests: XCTestCase {
         XCTAssertNil(action(keyCode: 53, characters: "\u{1B}"))
     }
 
+    /// An arrow as AppKit sends it with Shift or Option held: the
+    /// `.function` and `.numericPad` flags ride along and must not hide the
+    /// chord underneath.
+    func testModifiedArrowsAsTheMacSendsThem() {
+        let arrow: NSEvent.ModifierFlags = [.function, .numericPad]
+        XCTAssertEqual(action(keyCode: 125, characters: "\u{F701}", flags: arrow.union(.shift)),
+                       .extendSelection(track: 0, step: 1))
+        XCTAssertEqual(action(keyCode: 123, characters: "\u{F702}", flags: arrow.union(.shift)),
+                       .extendSelection(track: -1, step: 0))
+        XCTAssertEqual(action(keyCode: 126, characters: "\u{F700}", flags: arrow.union(.option)),
+                       .transpose(1))
+        XCTAssertEqual(action(keyCode: 125, characters: "\u{F701}", flags: arrow.union([.option, .shift])),
+                       .transpose(-12))
+        XCTAssertNil(action(keyCode: 126, characters: "\u{F700}", flags: arrow.union(.command)))
+    }
+
     func testCommandChordsAreLeftForTheMenus() {
         XCTAssertNil(action(keyCode: 0, characters: "a", flags: .command))
     }

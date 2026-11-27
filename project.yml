@@ -158,6 +158,12 @@ targets:
           - UTTypeIdentifier: dev.individuation.chiptune.arrangement-section
             UTTypeDescription: Chiptune Arrangement Section
             UTTypeConformsTo: [public.data]
+          # Copied grid cells (CellClipboard). Exported so a copy pastes
+          # into another song and Universal Clipboard carries it between the
+          # Mac and an iPhone; JSON, so it conforms to public.json.
+          - UTTypeIdentifier: dev.individuation.chiptune.cells
+            UTTypeDescription: Chiptune Cells
+            UTTypeConformsTo: [public.json]
         CFBundleDocumentTypes:
           - CFBundleTypeName: Chiptune Song
             LSItemContentTypes: [dev.individuation.chiptune.song]
@@ -313,6 +319,9 @@ targets:
           - UTTypeIdentifier: dev.individuation.chiptune.arrangement-section
             UTTypeDescription: Chiptune Arrangement Section
             UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: dev.individuation.chiptune.cells
+            UTTypeDescription: Chiptune Cells
+            UTTypeConformsTo: [public.json]
         CFBundleDocumentTypes:
           - CFBundleTypeName: Chiptune Song
             LSItemContentTypes: [dev.individuation.chiptune.song]

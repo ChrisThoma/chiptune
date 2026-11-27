@@ -48,6 +48,10 @@ enum KeyAction: Equatable {
     case togglePlay
     /// Arrow keys, in tracks and steps.
     case move(track: Int, step: Int)
+    /// Shift and an arrow: grows or shrinks the selection from the cursor.
+    case extendSelection(track: Int, step: Int)
+    /// Option and Up or Down (a semitone), with Shift too (an octave).
+    case transpose(Int)
     case type(Int8)
     /// Return: writes whatever the on-screen keyboard is holding, which is the
     /// only way to enter a note off — the letter row has no key for one.
@@ -67,18 +71,31 @@ enum KeyAction: Equatable {
                        characters: String,
                        modifiers: KeyModifiers,
                        octave: Int) -> KeyAction? {
-        // Command and control belong to the system and to menu shortcuts. Shift
-        // is let through: it's how a capital arrives, and the note row doesn't
-        // care which case it's in.
-        guard !modifiers.contains(.command), !modifiers.contains(.control),
-              !modifiers.contains(.alternate) else { return nil }
+        // Command and control belong to the system and to menu shortcuts.
+        guard !modifiers.contains(.command), !modifiers.contains(.control) else { return nil }
+
+        // The arrows read Shift and Option; nothing else here does.
+        if let arrow = arrowDelta(usage) {
+            switch (modifiers.contains(.alternate), modifiers.contains(.shift)) {
+            case (false, false): return .move(track: arrow.track, step: arrow.step)
+            case (false, true): return .extendSelection(track: arrow.track, step: arrow.step)
+            // Up is higher, as on the piano and in every DAW, though Up moves
+            // the cursor toward step 0. Left and Right with Option mean
+            // nothing, and are passed on.
+            case (true, let octave):
+                guard arrow.track == 0 else { return nil }
+                return .transpose(-arrow.step * (octave ? 12 : 1))
+            }
+        }
+
+        // Option is left to the system for every other key: on a Mac it types
+        // accented letters, and a note row that claimed Option-E would eat
+        // them in a text field's place. Shift is let through: it's how a
+        // capital arrives, and the note row doesn't care which case it's in.
+        guard !modifiers.contains(.alternate) else { return nil }
 
         switch usage {
         case .keyboardSpacebar: return .togglePlay
-        case .keyboardUpArrow: return .move(track: 0, step: -1)
-        case .keyboardDownArrow: return .move(track: 0, step: 1)
-        case .keyboardLeftArrow: return .move(track: -1, step: 0)
-        case .keyboardRightArrow: return .move(track: 1, step: 0)
         // Both, because a full-size keyboard's forward-delete is the same
         // gesture to the person pressing it.
         case .keyboardDeleteOrBackspace, .keyboardDeleteForward: return .clear
@@ -100,6 +117,17 @@ enum KeyAction: Equatable {
         default:
             guard let note = NoteKeys.note(for: character, octave: octave) else { return nil }
             return .type(note)
+        }
+    }
+
+    /// Which way an arrow points, in tracks and steps, or nil for any other key.
+    private static func arrowDelta(_ usage: KeyUsage) -> (track: Int, step: Int)? {
+        switch usage {
+        case .keyboardUpArrow: return (0, -1)
+        case .keyboardDownArrow: return (0, 1)
+        case .keyboardLeftArrow: return (-1, 0)
+        case .keyboardRightArrow: return (1, 0)
+        default: return nil
         }
     }
 
@@ -134,11 +162,15 @@ enum KeyRepeat {
     static let initialDelay: TimeInterval = 0.4
     static let interval: TimeInterval = 0.08
 
-    /// Only the arrows. A held letter filling a track with one note, or a held
-    /// Space starting and stopping playback, is never what was meant.
+    /// Only the arrows, plain or with Shift. A held letter filling a track
+    /// with one note, a held Space starting and stopping playback, or a held
+    /// Option-Up stacking a dozen transpose steps onto Undo, is never what
+    /// was meant.
     static func repeats(_ action: KeyAction) -> Bool {
-        if case .move = action { return true }
-        return false
+        switch action {
+        case .move, .extendSelection: return true
+        default: return false
+        }
     }
 }
 
@@ -182,12 +214,24 @@ extension Studio {
         switch action {
         case .togglePlay: togglePlay()
         case let .move(track, step): moveCursor(track: track, step: step)
+        case let .extendSelection(track, step): extendSelection(track: track, step: step)
+        case let .transpose(semitones):
+            hardwareKeyboardInUse = true
+            transposeSelection(by: semitones)
         case let .type(note): typeNote(note)
         case .typeSelected: typeNote(selectedNote)
         case .toggleNoteOff:
             hardwareKeyboardInUse = true
             toggleNoteOff()
-        case .clear: clearAtCursor()
+        // Delete empties a selection where it stands; without one it clears
+        // the step and walks on, so holding it still erases a run.
+        case .clear:
+            if hasSelection {
+                hardwareKeyboardInUse = true
+                deleteSelection()
+            } else {
+                clearAtCursor()
+            }
         case let .octave(delta):
             hardwareKeyboardInUse = true
             shiftOctave(delta)

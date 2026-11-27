@@ -7,7 +7,9 @@ import Observation
 final class Studio {
     var song: Song {
         didSet {
-            if song.id != oldValue.id { pushAll() }
+            // A selection is a rectangle in one song's pattern; another
+            // song's cells are not what was chosen.
+            if song.id != oldValue.id { pushAll(); clearSelection() }
             if song != oldValue { scheduleAutosave() }
         }
     }
@@ -52,7 +54,21 @@ final class Studio {
     /// the view, does not end it. Closing Arrangement and switching songs do.
     private(set) var editingArrangement = false
     /// Index into `song.patterns` — the pattern the grid is editing.
-    var selectedPattern: Int = 0
+    var selectedPattern: Int = 0 {
+        // Every way of changing pattern (a chip, SONG-mode follow, undo, a
+        // delete) lands here, so this is the one place that can promise a
+        // selection never outlives the pattern it was drawn on.
+        didSet { if selectedPattern != oldValue { clearSelection() } }
+    }
+    /// The rectangle of cells selected in the pattern being edited, as the
+    /// selection methods (`StudioSelection.swift`) last set it. Read
+    /// `selection`, which clips it to the pattern as it is now; write only
+    /// through those methods. Not part of the song, so never saved, and not
+    /// part of an undo snapshot: undo keeps it only while it still fits.
+    var selectionState: CellSelectionState?
+    /// Where copy, cut and paste go. The system pasteboard in the app; tests
+    /// swap in one that lives in memory.
+    @ObservationIgnored var pasteboard: CellPasteboard = SystemCellPasteboard()
     /// PATT loops the pattern being edited; SONG follows the arrangement.
     var songMode: Bool = false
     var isPlaying: Bool = false
@@ -397,6 +413,7 @@ final class Studio {
         // itself into whatever was undone. Same for a named run: typing after
         // an undo must not fold into the step the undo just restored.
         history.closeFolding()
+        dropSelectionIfItNoLongerFits()
         revealRequest.bump(.undoRedo)
     }
 
@@ -646,6 +663,9 @@ final class Studio {
     /// cursor scrolled out of sight comes back the way a caret does.
     func moveCursor(track trackDelta: Int = 0, step stepDelta: Int = 0) {
         hardwareKeyboardInUse = true
+        // A plain arrow ends a selection, as it does in a spreadsheet; Shift
+        // and an arrow is `extendSelection`.
+        clearSelection()
         clampCursor()
         selectedTrack = (selectedTrack + trackDelta)
             .clamped(to: 0...max(song.tracks.count - 1, 0))
@@ -654,11 +674,21 @@ final class Studio {
         if trackDelta != 0 { revealRequest.bump(.cursor) }
     }
 
+    /// Asks the grid to bring the cursor's column on screen, as a Left or
+    /// Right arrow does. For Shift+arrows, which move the cursor from
+    /// `StudioSelection.swift` and can't reach `revealRequest`'s setter.
+    func revealCursorColumn() {
+        revealRequest.bump(.cursor)
+    }
+
     /// Follows a tap, but only once the keyboard is in play. A touch-only
     /// session never sees the cursor, so moving it would be invisible; a mixed
     /// one would otherwise have taps and arrows disagreeing about where "here"
     /// is.
     func placeCursor(track: Int, step: Int) {
+        // A plain click or tap ends a selection, keyboard or not: on the Mac
+        // a drag makes one without a key ever being pressed.
+        clearSelection()
         guard hardwareKeyboardInUse else { return }
         selectedTrack = track
         selectedStep = step
@@ -670,6 +700,9 @@ final class Studio {
     /// between each one would give most of it back.
     func typeNote(_ note: Int8) {
         hardwareKeyboardInUse = true
+        // Typing walks the cursor away down the track; a rectangle left
+        // behind would be a selection nobody is using.
+        clearSelection()
         clampCursor()
         guard !song.tracks.isEmpty else { return }
         // A cell that already holds this note is not an edit (it would wipe Redo).
@@ -928,7 +961,7 @@ final class Studio {
     /// Deliberately not called from instrument, tempo, or arrangement edits.
     /// Those aren't pattern-local — an instrument sounds in every pattern — so
     /// being carried along doesn't interrupt them.
-    private func pinToSelectedPattern() {
+    func pinToSelectedPattern() {
         if isPlaying, songMode { followsArrangement = false }
     }
 

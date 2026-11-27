@@ -20,6 +20,7 @@ struct KeyCatcher: UIViewRepresentable {
 
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
+        view.studio = studio
         view.handle = { [weak studio] key, modalPresented in
             guard let studio else { return nil }
             // Two mappings, one keyboard. With a sheet up the editor is not
@@ -75,6 +76,9 @@ struct KeyCatcher: UIViewRepresentable {
         /// of the two mappings the press is read with. Returns what the press
         /// did, or nil if it wasn't claimed.
         var handle: ((UIKey, Bool) -> KeyAction?)?
+
+        /// What ⌘X, ⌘C, ⌘V and ⌘A act on.
+        weak var studio: Studio?
 
         /// Walks a held arrow; see `KeyRepeat`.
         private let repeater = KeyRepeater()
@@ -166,6 +170,45 @@ struct KeyCatcher: UIViewRepresentable {
 
         private var modalPresented: Bool {
             window?.rootViewController?.presentedViewController != nil
+        }
+
+        // MARK: Cut, Copy, Paste, Select All
+        //
+        // On the iPad these come from the system's own Edit menu, whose ⌘X,
+        // ⌘C, ⌘V and ⌘A send `cut:`, `copy:`, `paste:` and `selectAll:` to the
+        // first responder. Answering them here, rather than registering the
+        // chords in `EditorShortcut` with a `CommandGroup(replacing:
+        // .pasteboard)`, keeps them out of a text field's way: while the song
+        // name is being typed the field is first responder and gets them,
+        // and the grid only gets them back once the field lets go.
+
+        private func command(for action: Selector) -> CellEditCommand? {
+            switch action {
+            case #selector(UIResponderStandardEditActions.cut(_:)): return .cut
+            case #selector(UIResponderStandardEditActions.copy(_:)): return .copy
+            case #selector(UIResponderStandardEditActions.paste(_:)): return .paste
+            case #selector(UIResponderStandardEditActions.selectAll(_:)): return .selectAll
+            default: return nil
+            }
+        }
+
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            guard let command = command(for: action) else {
+                return super.canPerformAction(action, withSender: sender)
+            }
+            // With a sheet up the grid isn't what's being edited.
+            guard let studio, !modalPresented else { return false }
+            return command.isAvailable(in: studio)
+        }
+
+        override func cut(_ sender: Any?) { perform(.cut) }
+        override func copy(_ sender: Any?) { perform(.copy) }
+        override func paste(_ sender: Any?) { perform(.paste) }
+        override func selectAll(_ sender: Any?) { perform(.selectAll) }
+
+        private func perform(_ command: CellEditCommand) {
+            guard let studio, !modalPresented else { return }
+            command.perform(on: studio)
         }
     }
 }

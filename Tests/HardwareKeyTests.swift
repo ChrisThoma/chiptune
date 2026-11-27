@@ -106,6 +106,88 @@ final class HardwareKeyTests: XCTestCase {
         XCTAssertEqual(action(characters: "A", modifiers: .shift), .type(60))
     }
 
+    // MARK: Selecting and transposing
+
+    /// Shift and an arrow grows the selection the way it does in a
+    /// spreadsheet or a tracker; the plain arrow still just moves.
+    func testShiftArrowsExtendTheSelection() {
+        XCTAssertEqual(action(.keyboardUpArrow, modifiers: .shift), .extendSelection(track: 0, step: -1))
+        XCTAssertEqual(action(.keyboardDownArrow, modifiers: .shift), .extendSelection(track: 0, step: 1))
+        XCTAssertEqual(action(.keyboardLeftArrow, modifiers: .shift), .extendSelection(track: -1, step: 0))
+        XCTAssertEqual(action(.keyboardRightArrow, modifiers: .shift), .extendSelection(track: 1, step: 0))
+    }
+
+    /// Option and Up or Down moves notes a semitone, and adding Shift an
+    /// octave, as in Logic's and most trackers' editors.
+    func testOptionUpAndDownTranspose() {
+        XCTAssertEqual(action(.keyboardUpArrow, modifiers: .alternate), .transpose(1))
+        XCTAssertEqual(action(.keyboardDownArrow, modifiers: .alternate), .transpose(-1))
+        XCTAssertEqual(action(.keyboardUpArrow, modifiers: [.alternate, .shift]), .transpose(12))
+        XCTAssertEqual(action(.keyboardDownArrow, modifiers: [.alternate, .shift]), .transpose(-12))
+    }
+
+    /// Option with Left or Right means nothing here, and Command or Control
+    /// with any arrow stays the system's.
+    func testOtherModifiedArrowsArePassedOn() {
+        XCTAssertNil(action(.keyboardLeftArrow, modifiers: .alternate))
+        XCTAssertNil(action(.keyboardRightArrow, modifiers: [.alternate, .shift]))
+        XCTAssertNil(action(.keyboardUpArrow, modifiers: .command))
+        XCTAssertNil(action(.keyboardDownArrow, modifiers: [.command, .shift]))
+        XCTAssertNil(action(.keyboardLeftArrow, modifiers: .control))
+    }
+
+    /// A held Shift+arrow keeps growing the selection, as a held arrow keeps
+    /// moving. A held Option+arrow does not keep transposing: each press is
+    /// an undo step, and a run of them is never what was meant.
+    func testShiftArrowsRepeatButTransposeDoesNot() {
+        XCTAssertTrue(KeyRepeat.repeats(.extendSelection(track: 0, step: 1)))
+        XCTAssertFalse(KeyRepeat.repeats(.transpose(1)))
+    }
+
+    func testApplyingShiftArrowsGrowsTheSelectionFromTheCursor() {
+        studio.apply(.move(track: 1, step: 2))
+        studio.apply(.extendSelection(track: 1, step: 0))
+        studio.apply(.extendSelection(track: 0, step: 1))
+        XCTAssertEqual(studio.selection, CellRange(tracks: 1...2, steps: 2...3))
+        XCTAssertTrue(studio.hardwareKeyboardInUse)
+    }
+
+    /// A plain arrow ends the selection and moves the cursor on from where it was.
+    func testAPlainArrowClearsTheSelection() {
+        studio.apply(.extendSelection(track: 0, step: 2))
+        studio.apply(.move(track: 0, step: 1))
+        XCTAssertNil(studio.selection)
+        XCTAssertEqual(studio.selectedStep, 3)
+    }
+
+    /// Delete empties the whole selection when there is one and leaves the
+    /// cursor where it is; without one it clears the step and walks on, as
+    /// before.
+    func testDeleteClearsTheSelectionWhenThereIsOne() {
+        studio.song.patterns[0].rows[0][0] = 60
+        studio.song.patterns[0].rows[0][1] = 62
+        studio.apply(.extendSelection(track: 0, step: 1))
+        studio.apply(.clear)
+        XCTAssertEqual(studio.note(track: 0, step: 0), Chip.emptyNote)
+        XCTAssertEqual(studio.note(track: 0, step: 1), Chip.emptyNote)
+        XCTAssertEqual(studio.selectedStep, 1, "the cursor stays on the selection")
+        XCTAssertNotNil(studio.selection)
+
+        studio.apply(.move(track: 0, step: -1))
+        studio.song.patterns[0].rows[0][0] = 60
+        studio.apply(.clear)
+        XCTAssertEqual(studio.note(track: 0, step: 0), Chip.emptyNote)
+        XCTAssertEqual(studio.selectedStep, 1, "clearing one step walks on")
+    }
+
+    func testApplyingTransposeMovesTheNoteUnderTheCursor() {
+        studio.song.patterns[0].rows[0][0] = 60
+        studio.apply(.transpose(12))
+        XCTAssertEqual(studio.note(track: 0, step: 0), 72)
+        studio.apply(.transpose(-1))
+        XCTAssertEqual(studio.note(track: 0, step: 0), 71)
+    }
+
     func testKeysTheEditorDoesntClaimArePassedOn() {
         XCTAssertNil(action(characters: "q"))
         XCTAssertNil(action(.keyboardTab))

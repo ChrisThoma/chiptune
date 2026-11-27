@@ -1,0 +1,260 @@
+import Foundation
+
+/// Where a selection started and where it ends now, in the pattern it was
+/// made in. Kept as two corners rather than a finished rectangle because
+/// Shift+arrows move one corner and leave the other where it is.
+struct CellSelectionState: Equatable {
+    var anchor: CellPosition
+    var head: CellPosition
+    /// The pattern the corners belong to. `selectedPattern`'s observer clears
+    /// the selection on every change already; the id is the backstop for an
+    /// edit that swaps the pattern under an unchanged index (deleting the
+    /// pattern before it, say).
+    var patternID: UUID
+}
+
+/// Selecting a rectangle of cells, and the block edits that act on it.
+///
+/// Every edit here is exactly one undo step, and an edit that would change
+/// nothing records none, so it never wipes Redo. Each writes the pattern in
+/// one assignment rather than a cell at a time through `setNote`: the song's
+/// observer compares the whole song on every write, and a 64-step paste
+/// across eight tracks would otherwise run that comparison 512 times. The
+/// audio core is still told about each cell, the way `setNote` tells it, so
+/// the edit is heard on the next pass without restarting playback.
+extension Studio {
+
+    // MARK: The selection
+
+    /// The selected rectangle, clipped to the pattern as it is now (a track
+    /// deleted or the pattern shortened under it trims it), or nil when
+    /// nothing is selected. What the grid draws and every block edit acts on.
+    var selection: CellRange? {
+        guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        return CellRange(anchor: state.anchor, head: state.head)
+            .clipped(trackCount: song.tracks.count, length: patternLength)
+    }
+
+    var hasSelection: Bool { selection != nil }
+
+    /// Whether Paste has anything to work with, for enabling its menu item.
+    /// Asked of the pasteboard without reading it, so drawing a menu never
+    /// raises iOS's paste-permission prompt.
+    var canPaste: Bool { !song.tracks.isEmpty && pasteboard.mayHaveCells }
+
+    /// A drag across the grid: `anchor` is where it started, `head` where the
+    /// pointer is now. Both are pulled inside the pattern, and the cursor
+    /// follows the head so the grid scrolls with the drag and Shift+arrows
+    /// carry on from where the pointer let go.
+    func select(from anchor: CellPosition, to head: CellPosition) {
+        guard let id = selectedPatternIDForSelection, !song.tracks.isEmpty else { return }
+        let anchor = clampedToPattern(anchor), head = clampedToPattern(head)
+        // Selecting claims the pattern as much as editing it does: in SONG
+        // mode the next boundary would otherwise move the grid and drop the
+        // selection the person is in the middle of making.
+        pinToSelectedPattern()
+        selectionState = CellSelectionState(anchor: anchor, head: head, patternID: id)
+        selectedTrack = head.track
+        selectedStep = head.step
+    }
+
+    /// Shift+arrows: grows or shrinks the selection by moving its head, which
+    /// starts at the cursor when nothing is selected yet. Stops at the edges,
+    /// like the plain arrows.
+    func extendSelection(track trackDelta: Int, step stepDelta: Int) {
+        hardwareKeyboardInUse = true
+        clampCursor()
+        let state = currentSelectionState()
+        let from = state?.head ?? CellPosition(track: selectedTrack, step: selectedStep)
+        let head = CellPosition(track: from.track + trackDelta, step: from.step + stepDelta)
+        select(from: state?.anchor ?? from, to: head)
+        if trackDelta != 0 { revealCursorColumn() }
+    }
+
+    /// Shift-click: from the existing selection's anchor, or from the cursor.
+    func extendSelection(to head: CellPosition) {
+        clampCursor()
+        let anchor = currentSelectionState()?.anchor
+            ?? CellPosition(track: selectedTrack, step: selectedStep)
+        select(from: anchor, to: head)
+    }
+
+    /// ⌘A: every track and step of the pattern on screen. The cursor stays
+    /// where it is, as a text editor's caret does.
+    func selectAll() {
+        guard let id = selectedPatternIDForSelection,
+              let all = CellRange.whole(trackCount: song.tracks.count, length: patternLength) else { return }
+        pinToSelectedPattern()
+        selectionState = CellSelectionState(
+            anchor: all.topLeft,
+            head: CellPosition(track: all.tracks.upperBound, step: all.steps.upperBound),
+            patternID: id)
+    }
+
+    func clearSelection() {
+        if selectionState != nil { selectionState = nil }
+    }
+
+    /// After undo or redo: a selection reaching into a track or step the
+    /// restored song no longer has would be clipped into a different shape
+    /// from the one the person drew, so it goes instead.
+    func dropSelectionIfItNoLongerFits() {
+        guard let state = selectionState else { return }
+        let drawn = CellRange(anchor: state.anchor, head: state.head)
+        if state.patternID != selectedPatternIDForSelection
+            || drawn.clipped(trackCount: song.tracks.count, length: patternLength) != drawn {
+            clearSelection()
+        }
+    }
+
+    // MARK: Block edits
+
+    /// Copies the selection, or the cell under the cursor when there is none
+    /// (a spreadsheet's rule), to the pasteboard. Not an edit: the song and
+    /// the undo history are untouched.
+    func copySelection() {
+        guard let range = editRange() else { return }
+        pasteboard.write(CellBlock(pattern: pattern, range: range))
+    }
+
+    /// Copies, then empties what was copied, as one undo step. The copy
+    /// happens even when every cell is already empty, since a block of rests
+    /// is still what was asked for; the edit then records nothing.
+    func cutSelection() {
+        copySelection()
+        deleteSelection()
+    }
+
+    /// Empties the selection (notes, note-offs and effects), or the cell
+    /// under the cursor when there is none.
+    func deleteSelection() {
+        guard let range = editRange() else { return }
+        rewrite(range) { _, _, _, _ in (Chip.emptyNote, .none) }
+    }
+
+    /// Writes the block on the pasteboard with its top-left corner on the
+    /// selection's top-left, or on the cursor with nothing selected. Anything
+    /// past the last track or the pattern's last step is dropped. Empty cells
+    /// in the block are written too: a block paste replaces the rectangle,
+    /// as a tracker's does.
+    ///
+    /// What was pasted ends up selected, so it can be transposed or copied on
+    /// straight away.
+    func paste() {
+        clampCursor()
+        guard let block = pasteboard.read(), let id = selectedPatternIDForSelection else { return }
+        let origin = selection?.topLeft ?? CellPosition(track: selectedTrack, step: selectedStep)
+        let drawn = CellRange(
+            anchor: origin,
+            head: CellPosition(track: origin.track + block.width - 1, step: origin.step + block.height - 1))
+        guard let range = drawn.clipped(trackCount: song.tracks.count, length: patternLength) else { return }
+        rewrite(range) { track, step, _, _ in
+            (block.note(track: track - origin.track, step: step - origin.step),
+             block.effect(track: track - origin.track, step: step - origin.step))
+        }
+        selectionState = CellSelectionState(
+            anchor: range.topLeft,
+            head: CellPosition(track: range.tracks.upperBound, step: range.steps.upperBound),
+            patternID: id)
+    }
+
+    /// Moves every note in the selection (or under the cursor) by `semitones`,
+    /// clamped to MIDI 0-127. Rests and note-offs have no pitch to move and
+    /// are skipped; effects stay on their notes. The noise channel's notes
+    /// move like any other: they set its clock rate, so transposing a drum
+    /// part retunes it the same way it retunes a melody.
+    func transposeSelection(by semitones: Int) {
+        guard semitones != 0, let range = editRange() else { return }
+        rewrite(range) { _, _, note, effect in
+            guard note >= 0 else { return (note, effect) }
+            return (Int8((Int(note) + semitones).clamped(to: 0...127)), effect)
+        }
+    }
+
+    // MARK: Plumbing
+
+    /// The id of the pattern on screen. Studio's own `selectedPatternID` is
+    /// private to its file.
+    private var selectedPatternIDForSelection: UUID? {
+        song.patterns[safe: selectedPattern]?.id
+    }
+
+    /// The stored selection, if it still belongs to the pattern on screen.
+    private func currentSelectionState() -> CellSelectionState? {
+        guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        return state
+    }
+
+    private func clampedToPattern(_ position: CellPosition) -> CellPosition {
+        CellPosition(track: position.track.clamped(to: 0...max(song.tracks.count - 1, 0)),
+                     step: position.step.clamped(to: 0...max(patternLength - 1, 0)))
+    }
+
+    /// What a block edit acts on: the selection, or the cursor's cell.
+    private func editRange() -> CellRange? {
+        if let selection { return selection }
+        clampCursor()
+        guard !song.tracks.isEmpty, patternLength > 0 else { return nil }
+        let here = CellPosition(track: selectedTrack, step: selectedStep)
+        return CellRange(anchor: here, head: here)
+    }
+
+    /// Rewrites each cell of `range` in the pattern on screen as `transform`
+    /// says (given track, step, note and effect, returning the new note and
+    /// effect). One undo step if any cell changes, none if nothing does.
+    private func rewrite(_ range: CellRange,
+                         _ transform: (Int, Int, Int8, NoteEffect) -> (Int8, NoteEffect)) {
+        guard song.patterns.indices.contains(selectedPattern) else { return }
+        var edited = song.patterns[selectedPattern]
+        var changed: [(track: Int, step: Int, note: Int8, effect: NoteEffect)] = []
+        for track in range.tracks where edited.rows.indices.contains(track) {
+            for step in range.steps where edited.rows[track].indices.contains(step) {
+                let note = edited.rows[track][step]
+                let effect = edited.effect(track: track, step: step)
+                var (newNote, newEffect) = transform(track, step, note, effect)
+                // An effect belongs to a note, as `setNote` has it.
+                if newNote < 0 { newEffect = .none }
+                guard newNote != note || newEffect != effect else { continue }
+                edited.rows[track][step] = newNote
+                edited.setEffect(newEffect, track: track, step: step)
+                changed.append((track, step, newNote, newEffect))
+            }
+        }
+        guard !changed.isEmpty else { return }
+        checkpoint()
+        pinToSelectedPattern()
+        song.patterns[selectedPattern] = edited
+        for cell in changed {
+            engine.core.setNote(pattern: selectedPattern, track: cell.track, step: cell.step, note: cell.note)
+            engine.core.setEffect(pattern: selectedPattern, track: cell.track, step: cell.step,
+                                  effect: cell.effect)
+        }
+        reconcileRingingVoices()
+    }
+}
+
+/// The Edit menu's four cell commands, named once so the iPad's responder
+/// actions and the Mac's menu items enable and run them the same way.
+enum CellEditCommand: CaseIterable {
+    case cut, copy, paste, selectAll
+
+    /// Whether the command would do anything. Cut and Copy work on the cell
+    /// under the cursor when nothing is selected, so they only need a track
+    /// to work on; Paste also needs something on the pasteboard.
+    func isAvailable(in studio: Studio) -> Bool {
+        guard !studio.song.tracks.isEmpty else { return false }
+        switch self {
+        case .cut, .copy, .selectAll: return true
+        case .paste: return studio.canPaste
+        }
+    }
+
+    func perform(on studio: Studio) {
+        switch self {
+        case .cut: studio.cutSelection()
+        case .copy: studio.copySelection()
+        case .paste: studio.paste()
+        case .selectAll: studio.selectAll()
+        }
+    }
+}

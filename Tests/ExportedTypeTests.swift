@@ -23,4 +23,14 @@ final class ExportedTypeTests: XCTestCase {
         XCTAssertEqual(section["UTTypeConformsTo"] as? [String], ["public.data"])
         XCTAssertEqual(section["UTTypeDescription"] as? String, "Chiptune Arrangement Section")
     }
+
+    /// Copied grid cells go on the system pasteboard as this type, so a copy
+    /// in one song pastes into another and Universal Clipboard carries it
+    /// between devices.
+    func testDeclaresTheCopiedCellsType() throws {
+        let cells = try declaration(CellClipboard.typeIdentifier)
+        XCTAssertEqual(CellClipboard.typeIdentifier, "dev.individuation.chiptune.cells")
+        XCTAssertEqual(cells["UTTypeConformsTo"] as? [String], ["public.json"])
+        XCTAssertEqual(cells["UTTypeDescription"] as? String, "Chiptune Cells")
+    }
 }
