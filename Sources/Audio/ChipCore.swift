@@ -316,6 +316,24 @@ final class ChipCore {
 
     // MARK: Main-thread writes
 
+    /// The note the core holds for a cell; empty outside the buffer. For
+    /// tests that check what the sequencer will play, as `effect` is.
+    func note(pattern pat: Int, track: Int, step: Int) -> Int8 {
+        guard pat >= 0, pat < Chip.maxPatterns,
+              track >= 0, track < Chip.maxTracks,
+              step >= 0, step < Chip.maxSteps else { return Chip.emptyNote }
+        return pattern[cell(pat, track, step)]
+    }
+
+    /// How long the step under `currentStep` has been playing, in seconds.
+    /// Racy like `currentStep`, and read beside it by the playhead timer so
+    /// live record can place a step's start exactly rather than at the tick.
+    var secondsIntoStep: Double {
+        guard playing else { return 0 }
+        let elapsed = samplesPerStep() - sampleCounter
+        return Double(min(max(elapsed, 0), samplesPerStep())) / sampleRate
+    }
+
     func setNote(pattern pat: Int, track: Int, step: Int, note: Int8) {
         guard pat >= 0, pat < Chip.maxPatterns,
               track >= 0, track < Chip.maxTracks,

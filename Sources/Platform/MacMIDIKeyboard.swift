@@ -14,8 +14,9 @@ extension View {
 
 /// Listens while its view is in the editor's window, and hands each note on
 /// to the piano the way a click on a key does: that pitch becomes the one
-/// the grid writes, and it plays. A note off does nothing, because a clicked
-/// key has no release; the preview lasts the sound's own length.
+/// the grid writes, and it plays; with record armed it is also written
+/// (`Studio.recordMode`). A note off does nothing, because a clicked key has
+/// no release; the preview lasts the sound's own length.
 struct MIDIKeyboard: NSViewRepresentable {
     @Bindable var studio: Studio
 
@@ -29,12 +30,14 @@ struct MIDIKeyboard: NSViewRepresentable {
         view.studio = studio
     }
 
-    /// What a clicked on-screen key does (`KeyboardView.key(midi:black:)`).
+    /// A note on goes to `Studio.midiNoteOn`, which with record off does
+    /// what a clicked on-screen key does (`KeyboardView.key(midi:black:)`)
+    /// and with it armed writes the note. A note off is dropped in every
+    /// mode: a cell holds a note, not how long a key was held.
     @MainActor
     static func press(_ event: MidiNoteEvent, studio: Studio) {
         guard case .on(let note) = event, let pitch = MidiNoteInput.pitch(forNote: note) else { return }
-        studio.selectedNote = pitch
-        studio.audition(pitch)
+        studio.midiNoteOn(pitch)
     }
 
     /// Gives way where `KeyCatcher` does: a text field being typed into, a

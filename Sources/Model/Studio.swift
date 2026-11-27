@@ -82,6 +82,34 @@ final class Studio {
     /// pattern index can't say which section is sounding — and with repeats it
     /// can't show progress through a section either.
     var playingSection: Int = 0
+    /// What a MIDI keyboard's note on does (`midiNoteOn`). How this session
+    /// is working, not part of the song, so it is never saved.
+    var recordMode: RecordMode = .off
+    /// How many steps step record moves the cursor after each note: 1 for a
+    /// run of sixteenths, 4 for one note a beat.
+    var recordStepSize: Int = 1 {
+        didSet {
+            let clamped = recordStepSize.clamped(to: Studio.recordStepRange)
+            if clamped != recordStepSize { recordStepSize = clamped }
+        }
+    }
+    static let recordStepRange = 1...16
+    /// Seconds on a steady clock. Live record measures how far into its step
+    /// a note was played against it; tests swap in one they move by hand.
+    @ObservationIgnored var clock: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// `clock` time at which the step under `playhead` began, as of the last
+    /// playhead tick. Live record rounds from here (`StudioRecord.swift`).
+    @ObservationIgnored var stepStartedAt: TimeInterval = 0
+    /// Goes up each time the sequencer starts a pattern over: a PATT loop
+    /// wrapping, or SONG playback reaching the next arrangement slot. One
+    /// live-record undo step covers one pass.
+    @ObservationIgnored var playPass = 0
+    /// The flattened `song.chain` slot SONG playback is on, so live record can
+    /// tell which pattern comes next.
+    @ObservationIgnored var playingChainSlot = 0
+    /// Live-recorded notes written ahead of the sequencer, held back from the
+    /// core until their step has gone by (see `flushDeferredLiveNotes`).
+    @ObservationIgnored var deferredLiveNotes: [DeferredLiveNote] = []
     var exportURL: URL?
     /// The export panel's format, repeats and ending, and what `export()`
     /// uses when it is given no options. Kept here rather than in the panel
@@ -300,8 +328,12 @@ final class Studio {
     /// A named run of edits that collapses to one undo step regardless of how
     /// long it takes. Distinct from time coalescing: typing a song name has no
     /// natural rhythm, so a wall-clock window would split a slow rename in two.
-    enum CheckpointRun {
+    enum CheckpointRun: Equatable {
         case rename
+        /// Every note live record writes into one pattern during one pass of
+        /// the loop. A take is played, not typed, so a pass is the unit worth
+        /// undoing; a time window would split a sparse one into many steps.
+        case liveRecord(pattern: UUID, pass: Int)
     }
 
     /// Tags a `checkpoint(coalescing: true)` call with the operation that made
@@ -495,6 +527,8 @@ final class Studio {
 
     func stop() {
         engine.core.stop()
+        // Notes held back from a pass that will now never reach them.
+        flushDeferredLiveNotes(all: true)
         isPlaying = false
         timer?.invalidate()
         timer = nil
@@ -511,7 +545,8 @@ final class Studio {
             guard let self else { return }
             self.applyPlayhead(step: Int(self.engine.core.currentStep),
                                pattern: Int(self.engine.core.currentPattern),
-                               slot: Int(self.engine.core.currentChainSlot))
+                               slot: Int(self.engine.core.currentChainSlot),
+                               secondsIntoStep: self.engine.core.secondsIntoStep)
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -520,7 +555,24 @@ final class Studio {
     /// One tick of the playhead: 60 a second from the timer above, and one at a
     /// time from the tests. Lifting it out of the closure is what makes the
     /// follow behavior reachable without a run loop or a live audio engine.
-    func applyPlayhead(step: Int, pattern: Int, slot: Int? = nil) {
+    ///
+    /// `secondsIntoStep` is how far the sequencer already is into `step`, read
+    /// from the core alongside it. The timer fires up to a 60th of a second
+    /// after a step begins, so without it live record would place every
+    /// step's start late by however long the tick took to come.
+    func applyPlayhead(step: Int, pattern: Int, slot: Int? = nil, secondsIntoStep: TimeInterval? = nil) {
+        // A step going backwards is the loop wrapping; a new pattern or chain
+        // slot is the arrangement moving on. Either starts a new pass.
+        let newPass = step < playhead || pattern != playingPattern
+            || (songMode && slot.map { $0 != playingChainSlot } == true)
+        if newPass { playPass += 1 }
+        if let secondsIntoStep {
+            stepStartedAt = clock() - max(secondsIntoStep, 0)
+        } else if newPass || step != playhead {
+            stepStartedAt = clock()
+        }
+        if let slot { playingChainSlot = slot }
+        defer { flushDeferredLiveNotes() }
         playhead = step
         // Before the pattern guard below: a section's repeats all play the same
         // pattern, so the slot moves on boundaries the pattern index doesn't.
@@ -698,7 +750,10 @@ final class Studio {
     /// Writes a note at the cursor and steps down, the way a tracker does.
     /// Typing a run of notes is the whole point, and reaching for an arrow key
     /// between each one would give most of it back.
-    func typeNote(_ note: Int8) {
+    ///
+    /// `steps` is how far it steps down: 1 for typing, `recordStepSize` for a
+    /// MIDI keyboard in step record.
+    func typeNote(_ note: Int8, advancingBy steps: Int = 1) {
         hardwareKeyboardInUse = true
         // Typing walks the cursor away down the track; a rectangle left
         // behind would be a selection nobody is using.
@@ -714,7 +769,7 @@ final class Studio {
         }
         selectedNote = note
         audition(note)
-        advanceCursor()
+        advanceCursor(by: steps)
     }
 
     /// Empties the cell under the cursor and steps down, so holding delete
@@ -735,9 +790,9 @@ final class Studio {
     /// Wraps, unlike the arrow keys: this one runs off the end of a pattern
     /// you're filling in, and stopping dead on the last step would mean
     /// reaching for the mouse to carry on.
-    func advanceCursor() {
+    func advanceCursor(by steps: Int = 1) {
         guard patternLength > 0 else { return }
-        selectedStep = (selectedStep + 1) % patternLength
+        selectedStep = (selectedStep + max(steps, 1)) % patternLength
     }
 
     /// The octaves the keyboard can reach — one source for `shiftOctave` and
