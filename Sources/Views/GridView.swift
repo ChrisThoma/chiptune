@@ -1,6 +1,8 @@
 import SwiftUI
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// The step grid: one column per track, one row per step.
@@ -250,6 +252,7 @@ struct GridView: View {
                 }
             }
         }
+        .task { await selectForScreenshotIfAsked() }
         // The header and step columns are fixed-width chrome: past this size
         // names truncate to "…" and step numbers to "•••".
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -412,6 +415,11 @@ struct GridView: View {
                     }
                 }
                 .padding(.vertical, GridFollow.verticalPadding)
+                .coordinateSpace(.named(GridView.cellsSpace))
+                .overlay(alignment: .topLeading) { selectionOutline(columnWidth: columnWidth) }
+                #if os(macOS)
+                .simultaneousGesture(selectDrag(columnWidth: columnWidth))
+                #endif
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stepsViewportHeight = $0 }
             .modifier(VerticalOffsetReader(offset: $stepsScrollY))
@@ -452,6 +460,57 @@ struct GridView: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+
+    // MARK: Selection
+
+    /// The step rows' own space, which `GridSelectionGeometry` measures in.
+    private static let cellsSpace = "GridCells"
+
+    private func selectionGeometry(columnWidth: CGFloat) -> GridSelectionGeometry {
+        GridSelectionGeometry(columnWidth: columnWidth, rowHeight: rowHeight, gutterWidth: gutterWidth,
+                              trackCount: studio.song.tracks.count, stepCount: studio.patternLength)
+    }
+
+    /// A 2pt white dashed line round the selected cells. Drawn over them and
+    /// never hit, so the cells under it still take clicks.
+    @ViewBuilder
+    private func selectionOutline(columnWidth: CGFloat) -> some View {
+        if let range = studio.selection, !reordering {
+            let frame = selectionGeometry(columnWidth: columnWidth).outline(of: range)
+            RoundedRectangle(cornerRadius: Theme.cellRadius + GridSelectionGeometry.outlineOutset)
+                .stroke(Theme.text, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                .frame(width: frame.width, height: frame.height)
+                .offset(x: frame.minX, y: frame.minY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    #if os(macOS)
+    /// Dragging across cells selects the rectangle from where the drag began
+    /// to where the pointer is. A Mac only: on a touch screen the same drag
+    /// scrolls the rows. Started inside one cell and let go there it is a
+    /// click, which the cell itself answers.
+    private func selectDrag(columnWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(GridView.cellsSpace))
+            .onChanged { value in
+                guard !reordering else { return }
+                let geometry = selectionGeometry(columnWidth: columnWidth)
+                guard let anchor = geometry.cell(at: value.startLocation),
+                      let head = geometry.cell(at: value.location) else { return }
+                studio.select(from: anchor, to: head)
+            }
+    }
+    #endif
+
+    /// `-shotSelection YES`: the Mac screenshot opens with two tracks by four
+    /// steps selected, as a drag would leave them.
+    private func selectForScreenshotIfAsked() async {
+        guard UserDefaults.standard.bool(forKey: "shotSelection") else { return }
+        // After the launch's song has opened and laid out.
+        try? await Task.sleep(for: .seconds(1))
+        studio.select(from: CellPosition(track: 0, step: 4), to: CellPosition(track: 1, step: 7))
     }
 
     // MARK: Reordering
@@ -708,6 +767,14 @@ private struct GridCell: View {
     }
 
     private func tap() {
+        #if os(macOS)
+        // Shift-click grows the selection from its anchor, or from the
+        // cursor, to this cell, and writes nothing.
+        if NSEvent.modifierFlags.contains(.shift) {
+            studio.extendSelection(to: CellPosition(track: track, step: step))
+            return
+        }
+        #endif
         Haptics.gridCell()
         studio.placeCursor(track: track, step: step)
         studio.toggleCell(track: track, step: step)

@@ -35,7 +35,7 @@ struct KeyCatcher: UIViewRepresentable {
                                           modifiers: key.modifierFlags,
                                           octave: studio.octave)
             }
-            guard let action else { return nil }
+            guard let action, studio.claims(action) else { return nil }
             studio.apply(action)
             return action
         }

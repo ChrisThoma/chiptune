@@ -19,6 +19,8 @@ final class ControlHelpTests: XCTestCase {
         switch command.key {
         case .space: text += "Space"
         case .delete: text += "⌫"
+        case .upArrow: text += "↑"
+        case .downArrow: text += "↓"
         default: text += String(command.key.character).uppercased()
         }
         return text
@@ -28,6 +30,8 @@ final class ControlHelpTests: XCTestCase {
         XCTAssertEqual(ControlHelp.chord(.undo), "⌘Z")
         XCTAssertEqual(ControlHelp.chord(.redo), "⇧⌘Z")
         XCTAssertEqual(ControlHelp.chord(.playStop), "Space")
+        XCTAssertEqual(ControlHelp.chord(.transposeUp), "⌥↑")
+        XCTAssertEqual(ControlHelp.chord(.octaveDown), "⌥⇧↓")
         for command in MacMenuCommand.allCases {
             XCTAssertEqual(ControlHelp.chord(command), expectedChord(command), "\(command)")
         }

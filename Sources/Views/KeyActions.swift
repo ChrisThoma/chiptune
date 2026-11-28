@@ -64,6 +64,9 @@ enum KeyAction: Equatable {
     /// user asked to close something — which screen that is, is `ContentView`'s
     /// to know.
     case dismiss
+    /// Escape with nothing presented: drops the selected cells, as a
+    /// spreadsheet's Escape does.
+    case clearSelection
 
     /// `nil` for anything the editor doesn't claim, which the responder chain
     /// then carries on past.
@@ -103,6 +106,9 @@ enum KeyAction: Equatable {
         // Backslash is the tracker convention for a cut. Matched on usage
         // rather than character so a layout that puts it elsewhere still works.
         case .keyboardBackslash: return .toggleNoteOff
+        // Bare Escape only. Matched on usage: UIKit names it
+        // "UIKeyInputEscape" and AppKit sends U+001B.
+        case .keyboardEscape: return modifiers.isEmpty ? .clearSelection : nil
         default: break
         }
 
@@ -236,7 +242,14 @@ extension Studio {
             hardwareKeyboardInUse = true
             shiftOctave(delta)
         case .dismiss: requestDismiss()
+        case .clearSelection: clearSelection()
         }
+    }
+
+    /// Whether the editor takes the press at all. Escape is claimed only with
+    /// cells selected; with none it carries on to whatever else wants it.
+    func claims(_ action: KeyAction) -> Bool {
+        action == .clearSelection ? hasSelection : true
     }
 }
 

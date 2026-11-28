@@ -28,8 +28,9 @@ enum ArrangementEditToggle {
 /// Edit mode. `EditButton` + `.onMove` still handle touch reordering; this is
 /// the trackpad/mouse path HIG 4.6 asks for. The UTType is created on the fly
 /// rather than declared in Info.plist: the drag never leaves this app, so
-/// nothing outside this process needs to resolve the identifier.
-private struct DraggedSection: Codable, Transferable {
+/// nothing outside this process needs to resolve the identifier. The Mac's
+/// arrangement strip (`ArrangementStripView`) drags the same payload.
+struct DraggedSection: Codable, Transferable {
     let id: UUID
 
     static var transferRepresentation: some TransferRepresentation {
@@ -37,7 +38,7 @@ private struct DraggedSection: Codable, Transferable {
     }
 }
 
-private extension UTType {
+extension UTType {
     static var chiptuneArrangementSection: UTType {
         UTType(exportedAs: "dev.individuation.chiptune.arrangement-section")
     }

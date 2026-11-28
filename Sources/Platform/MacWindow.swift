@@ -54,14 +54,24 @@ enum MacWindow {
     /// against the running app, like `ChipLayout.chromeHeight`.
     static var bottomKeysHeight: CGFloat { 1 + 10 + 44 + 8 + keyHeight + 6 + 4 }
 
+    /// The arrangement strip between the pattern row and the grid
+    /// (`ArrangementStripView`): blocks 40pt tall in 6pt of padding.
+    static let arrangementStripHeight: CGFloat = 52
+
+    /// What the strip takes from the grid: its height and the 8pt gap under
+    /// it before the track headers.
+    static var arrangementStripSpace: CGFloat { arrangementStripHeight + 8 }
+
     /// Wide enough for the grid beside the sound column
     /// (`ChipLayout.minimumSideBySideWidth` is 910), tall enough for six
-    /// grid rows above the keyboard.
-    static let minimumSize = CGSize(width: 960, height: 860)
+    /// grid rows above the keyboard and under the arrangement strip. The
+    /// strip raised it from 860: 44pt more than the 16pt the six rows had
+    /// to spare.
+    static let minimumSize = CGSize(width: 960, height: 904)
 
     /// Opens with two octaves, five tracks at the iPad's column width, and
     /// a row or so more than the minimum.
-    static let defaultSize = CGSize(width: 1280, height: 900)
+    static let defaultSize = CGSize(width: 1280, height: 950)
 
     /// The songs sidebar's width. Wide enough for a song name of about 24
     /// characters at the sidebar's 13pt monospaced title, and for its
@@ -97,6 +107,7 @@ enum MacWindow {
         var layout = ChipLayout.pad
         layout.usesSideKeyboard = true
         layout.keysAlongBottom = true
+        layout.recordButtonShown = true
         layout.sideColumnWidth = soundColumnWidth
         layout.keyboardMaxWidth = .infinity
         layout.keyboardHeight = keyHeight
@@ -132,11 +143,12 @@ enum MacWindow {
     }
 
     /// Grid rows that fit above the keyboard: what's left after the chrome,
-    /// the track headers (and the gap under them) and the keyboard, in rows
-    /// with their 2pt gap.
+    /// the arrangement strip, the track headers (and the gap under them) and
+    /// the keyboard, in rows with their 2pt gap.
     static func gridRows(in size: CGSize) -> CGFloat {
         let layout = layout(for: size)
-        let fixed = layout.chromeHeight + layout.trackHeaderHeight + 7 + bottomKeysHeight
+        let fixed = layout.chromeHeight + arrangementStripSpace + layout.trackHeaderHeight + 7
+            + bottomKeysHeight
         return (size.height - fixed) / (layout.gridRowHeight + 2)
     }
 }

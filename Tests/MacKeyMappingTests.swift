@@ -100,7 +100,9 @@ final class MacKeyMappingTests: XCTestCase {
     func testFunctionKeysTypeNothing() {
         XCTAssertNil(action(keyCode: 122, characters: "\u{F704}", flags: .function))
         XCTAssertNil(action(keyCode: 115, characters: "\u{F729}", flags: .function))
-        XCTAssertNil(action(keyCode: 53, characters: "\u{1B}"))
+        // Escape is one character too, and clears the selection rather
+        // than typing.
+        XCTAssertEqual(action(keyCode: 53, characters: "\u{1B}"), .clearSelection)
     }
 
     /// An arrow as AppKit sends it with Shift or Option held: the

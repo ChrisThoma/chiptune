@@ -158,6 +158,30 @@ final class MacWindowLayoutTests: XCTestCase {
                              MacWindow.gridRows(in: MacWindow.minimumSize))
     }
 
+    // MARK: Arrangement strip
+
+    /// The song's sections sit in a 52pt strip between the pattern row and
+    /// the grid, and the rows that fit are counted under it.
+    func testTheArrangementStripCostsGridRoom() {
+        XCTAssertEqual(MacWindow.arrangementStripHeight, 52)
+        XCTAssertGreaterThan(MacWindow.arrangementStripSpace, MacWindow.arrangementStripHeight)
+        let size = MacWindow.defaultSize
+        let layout = MacWindow.layout(for: size)
+        let fixed = layout.chromeHeight + layout.trackHeaderHeight + 7 + MacWindow.bottomKeysHeight
+            + MacWindow.arrangementStripSpace
+        XCTAssertEqual(MacWindow.gridRows(in: size), (size.height - fixed) / (layout.gridRowHeight + 2),
+                       accuracy: 0.001)
+    }
+
+    /// The minimum grows only as much as the strip needs to keep six rows,
+    /// and stays within a 13-inch MacBook Air's usable height.
+    func testTheMinimumHeightIsJustEnoughForSixRowsUnderTheStrip() {
+        let rows = MacWindow.gridRows(in: MacWindow.minimumSize)
+        XCTAssertGreaterThanOrEqual(rows, 6)
+        XCTAssertLessThan(rows, 6.2)
+        XCTAssertLessThanOrEqual(MacWindow.minimumSize.height, 910)
+    }
+
     // MARK: Songs sidebar
 
     /// The sidebar adds its width to the window's minimum rather than taking

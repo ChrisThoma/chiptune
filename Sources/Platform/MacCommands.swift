@@ -81,8 +81,17 @@ struct MacCommands: Commands {
     @FocusedValue(\.macEditor) private var mac
 
     private var state: MacMenuState {
-        mac?.state ?? MacMenuState(hasEditor: false, canChangeSong: false, anyPresented: false,
-                                   canUndo: false, canRedo: false, textEditing: false)
+        guard var state = mac?.state else {
+            return MacMenuState(hasEditor: false, canChangeSong: false, anyPresented: false,
+                                canUndo: false, canRedo: false, textEditing: false)
+        }
+        // Read from the studio here rather than carried in the editor's
+        // snapshot: the menus are rebuilt as these change.
+        if let studio = editor?.studio {
+            state.hasTracks = !studio.song.tracks.isEmpty
+            state.canPaste = studio.canPaste
+        }
+        return state
     }
 
     var body: some Commands {
@@ -110,6 +119,12 @@ struct MacCommands: Commands {
             undoItem(.undo)
             undoItem(.redo)
         }
+        CommandGroup(replacing: .pasteboard) {
+            editItem(.cut)
+            editItem(.copy)
+            editItem(.paste)
+            editItem(.selectAll)
+        }
         // View > Show Songs, where a Mac app keeps its sidebar toggle.
         CommandGroup(replacing: .sidebar) {
             item(.songs, title: MacMenuCommand.songsTitle(sidebarVisible: mac?.songsVisible == true)) { _ in
@@ -120,6 +135,13 @@ struct MacCommands: Commands {
             item(.newPattern) { _ = $0.studio.addPattern() }
             item(.arrangement) { $0.openArrangement() }
             Divider()
+            Menu("Transpose") {
+                transposeItem(.transposeUp)
+                transposeItem(.transposeDown)
+                transposeItem(.octaveUp)
+                transposeItem(.octaveDown)
+            }
+            Divider()
             item(.clearPattern) { $0.confirmClearPattern() }
         }
         CommandMenu("Playback") {
@@ -127,6 +149,8 @@ struct MacCommands: Commands {
             Divider()
             modeItem(.patternMode, song: false)
             modeItem(.songMode, song: true)
+            Divider()
+            item(.cycleRecordMode) { $0.studio.cycleRecordMode() }
         }
         CommandGroup(replacing: .help) {
             item(.help) { _ in mac?.openGuide() }
@@ -164,6 +188,41 @@ struct MacCommands: Commands {
         }
         .keyboardShortcut(command.key, modifiers: command.modifiers)
         .disabled(!state.isEnabled(command))
+    }
+
+    /// Cut, Copy, Paste and Select All. Like ⌘Z they go to the field being
+    /// typed into, if any, as the standard actions down the responder chain;
+    /// otherwise to the grid's cells (`CellEditCommand`).
+    private func editItem(_ command: MacMenuCommand) -> some View {
+        Button(command.title) {
+            if MacTextEditing.isEditingNow {
+                let selector: Selector
+                switch command {
+                case .cut: selector = #selector(NSText.cut(_:))
+                case .copy: selector = #selector(NSText.copy(_:))
+                case .paste: selector = #selector(NSText.paste(_:))
+                default: selector = #selector(NSText.selectAll(_:))
+                }
+                NSApp.sendAction(selector, to: nil, from: nil)
+                return
+            }
+            guard let editor, let cell = command.cellEdit else { return }
+            if [.cut, .paste].contains(command), !editor.canChangeSongNow() { return }
+            editor.endRenaming()
+            cell.perform(on: editor.studio)
+        }
+        .keyboardShortcut(command.key, modifiers: command.modifiers)
+        .disabled(!state.isEnabled(command))
+    }
+
+    /// Pattern > Transpose. The editor reads the same Option-arrows itself
+    /// while the grid has the keys, so these rows mostly show the chord and
+    /// serve a click.
+    private func transposeItem(_ command: MacMenuCommand) -> some View {
+        item(command) { editor in
+            guard let semitones = command.semitones, editor.canChangeSongNow() else { return }
+            editor.studio.transposeSelection(by: semitones)
+        }
     }
 
     /// PATT and SONG, the transport's two modes, with a check on the current

@@ -122,6 +122,11 @@ struct ChipLayout: Equatable {
     /// sideways as before.
     var fixedColumnWidth: CGFloat?
     #endif
+    /// The transport draws the record button (REC / STEP / LIVE) beside
+    /// Play. It arms recording from a MIDI keyboard, and only the Mac reads
+    /// one, so only the Mac's layout (`MacWindow.layout`) turns it on; the
+    /// phone's row has no 64pt to spare at 375pt either.
+    var recordButtonShown = false
     /// The selected track's sound controls live permanently in the side
     /// column instead of arriving over the grid as a sheet. Only the side
     /// arrangement has anywhere to put them.
@@ -338,6 +343,11 @@ struct ChipLayout: Equatable {
     /// floor, so the spacer still pushes BPM to the far end there.
     static let transportTrayGap: CGFloat = 0
 
+    /// What the record button adds beside Play: its width and the gap.
+    private var recordButtonSlot: CGFloat {
+        recordButtonShown ? ChipLayout.playButtonWidth + ChipLayout.chromeRowSpacing : 0
+    }
+
     /// The narrowest the transport row can draw: play, the PATT/SONG/ARR tray,
     /// the BPM stepper, the spacing and spacer between them and the row's own
     /// padding. Nothing in it compresses, so drawn in a window narrower than
@@ -348,6 +358,7 @@ struct ChipLayout: Equatable {
     func transportRowMinimumWidth(stepperEndScale: CGFloat = 1) -> CGFloat {
         ChipLayout.chromeRowPadding * 2
             + ChipLayout.playButtonWidth
+            + recordButtonSlot
             + transportModeTrayWidth
             + ChipLayout.transportTrayGap
             + transportStepperWidth(stepperEndScale: stepperEndScale)
@@ -361,7 +372,7 @@ struct ChipLayout: Equatable {
     /// upper bound on what it needs.
     func transportStackMinimumWidth(stepperEndScale: CGFloat = 1) -> CGFloat {
         ChipLayout.chromeRowPadding * 2
-            + max(ChipLayout.playButtonWidth + ChipLayout.chromeRowSpacing,
+            + max(ChipLayout.playButtonWidth + ChipLayout.chromeRowSpacing + recordButtonSlot,
                   transportModeTrayWidth,
                   transportStepperWidth(stepperEndScale: stepperEndScale))
     }
@@ -380,7 +391,8 @@ struct ChipLayout: Equatable {
     /// them, so it needs the wider of those two rows.
     func transportTwoRowMinimumWidth(stepperEndScale: CGFloat = 1) -> CGFloat {
         ChipLayout.chromeRowPadding * 2
-            + max(ChipLayout.playButtonWidth + ChipLayout.chromeRowSpacing + transportModeTrayWidth,
+            + max(ChipLayout.playButtonWidth + recordButtonSlot + ChipLayout.chromeRowSpacing
+                    + transportModeTrayWidth,
                   transportStepperWidth(stepperEndScale: stepperEndScale))
     }
 

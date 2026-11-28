@@ -78,9 +78,18 @@ struct KeyCatcher: NSViewRepresentable {
         /// equivalent is matched before the key reaches the field being
         /// typed into, so a space in a song name would start playback
         /// instead. Handing the press to the field directly keeps it typing.
+        ///
+        /// The same goes for Option-Up and Option-Down (with or without
+        /// Shift), which Pattern > Transpose shows and which move a field's
+        /// caret to the start or end of its text.
         private static func typeSpaceIntoField(_ event: NSEvent) -> Bool {
-            guard event.keyCode == 49,
-                  MacKeys.modifiers(from: event.modifierFlags).isDisjoint(with: [.command, .control, .alternate]),
+            let modifiers = MacKeys.modifiers(from: event.modifierFlags)
+            let space = event.keyCode == 49
+                && modifiers.isDisjoint(with: [.command, .control, .alternate])
+            let optionArrow = (event.keyCode == 126 || event.keyCode == 125)
+                && modifiers.contains(.alternate)
+                && modifiers.isDisjoint(with: [.command, .control])
+            guard space || optionArrow,
                   let field = event.window?.firstResponder as? NSText else { return false }
             field.keyDown(with: event)
             return true
@@ -103,7 +112,7 @@ struct KeyCatcher: NSViewRepresentable {
                                           modifiers: modifiers,
                                           octave: studio.octave)
             }
-            guard let action else { return false }
+            guard let action, studio.claims(action) else { return false }
             // The Mac repeats a held key itself, at the rate set in System
             // Settings, so there is no `KeyRepeater` here; only the keys that
             // repeat on the iPad (the arrows) act on a repeat. A held letter

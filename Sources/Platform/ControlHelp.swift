@@ -12,6 +12,7 @@ enum ControlHelp {
     enum Control: CaseIterable {
         case songs, hideSongs, undo, redo, songMenu
         case play, stop, patternMode, songMode, arrangement
+        case recordOff, recordStep, recordLive
         case newPattern, stepsDown, stepsUp
         case tempoDown, tempoUp, tempoValue
         case addTrack, moveLeft, moveRight, soundHelp
@@ -29,6 +30,7 @@ enum ControlHelp {
             case .songMode: return .songMode
             case .arrangement: return .arrangement
             case .newPattern: return .newPattern
+            case .recordOff, .recordStep, .recordLive: return .cycleRecordMode
             default: return nil
             }
         }
@@ -55,6 +57,10 @@ enum ControlHelp {
             case .patternMode: return "Loop this pattern"
             case .songMode: return "Play the whole song"
             case .arrangement: return "Set the order patterns play in"
+            // What a click moves to: off, step, live, off.
+            case .recordOff: return "Step record from a MIDI keyboard"
+            case .recordStep: return "Live record while playing"
+            case .recordLive: return "Stop recording"
             case .newPattern: return "New pattern"
             case .stepsDown: return "4 fewer steps"
             case .stepsUp: return "4 more steps"
@@ -100,6 +106,15 @@ enum ControlHelp {
         sidebarVisible ? .hideSongs : .songs
     }
 
+    /// The record button's tooltip, for the mode it is in now.
+    static func record(_ mode: RecordMode) -> Control {
+        switch mode {
+        case .off: return .recordOff
+        case .step: return .recordStep
+        case .live: return .recordLive
+        }
+    }
+
     /// Says what a click will do, as the menu would.
     static func mute(_ trackName: String, muted: Bool) -> String {
         "\(muted ? "Unmute" : "Mute") \(trackName)"
@@ -123,6 +138,8 @@ enum ControlHelp {
         switch command.key {
         case .space: text += "Space"
         case .delete: text += "⌫"
+        case .upArrow: text += "↑"
+        case .downArrow: text += "↓"
         default: text += String(command.key.character).uppercased()
         }
         return text

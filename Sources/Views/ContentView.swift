@@ -29,6 +29,7 @@ enum ScreenshotMode: String, CaseIterable {
     case export = "shotExport"
     case playing = "shotPlaying"
     case pattern = "shotPatternB"
+    case songPlaying = "shotSongPlaying"
 
     static var requested: ScreenshotMode? {
         allCases.first { UserDefaults.standard.bool(forKey: $0.rawValue) }
@@ -634,6 +635,11 @@ struct ContentView: View {
             // plenty of time for the playhead row to be lit by the time the
             // screenshot fires.
             case .playing: studio.play()
+            // SONG playback, so the Mac's arrangement strip marks the section
+            // sounding.
+            case .songPlaying:
+                studio.setSongMode(true)
+                studio.play()
             // Pattern B is the second pattern; `make_song.py` gives it 32
             // steps so this shot can show that patterns aren't all the same
             // length.
@@ -907,6 +913,11 @@ struct ContentView: View {
                 }
                 VStack(spacing: 0) {
                     chrome(layout)
+                    // The song's sections, always in view on a Mac rather
+                    // than only in the ARR popover (`MacWindow` counts its
+                    // height against the grid's rows).
+                    ArrangementStripView(studio: studio)
+                        .simultaneousGesture(TapGesture().onEnded { endRenaming() })
                     editorGrid
                 }
                 Rectangle()

@@ -79,6 +79,30 @@ enum TransportPlayShape {
     }
 }
 
+/// The record button beside Play: off, step record, live record, round
+/// again. Pure, so the words and the armed look are tested without a view.
+enum TransportRecordButton {
+    static let width = ChipLayout.playButtonWidth
+
+    static func label(_ mode: RecordMode) -> String {
+        switch mode {
+        case .off: return "REC"
+        case .step: return "STEP"
+        case .live: return "LIVE"
+        }
+    }
+
+    static func isArmed(_ mode: RecordMode) -> Bool { mode != .off }
+
+    static func accessibilityValue(_ mode: RecordMode) -> String {
+        switch mode {
+        case .off: return "Off"
+        case .step: return "Step record"
+        case .live: return "Live record"
+        }
+    }
+}
+
 /// Play/stop, tempo, and the pattern/song mode switch.
 struct TransportBar: View {
     @Bindable var studio: Studio
@@ -171,6 +195,7 @@ struct TransportBar: View {
     private var row: some View {
         HStack(spacing: ChipLayout.chromeRowSpacing) {
             playButton()
+            recordButton
             modeTray(stretched: false)
             Spacer(minLength: ChipLayout.transportTrayGap)
             tempoStepper(stretched: false)
@@ -183,6 +208,7 @@ struct TransportBar: View {
         VStack(spacing: 8) {
             HStack(spacing: ChipLayout.chromeRowSpacing) {
                 playButton()
+                recordButton
                 modeTray(stretched: false)
                 Spacer(minLength: 0)
             }
@@ -193,7 +219,10 @@ struct TransportBar: View {
     /// Play, the mode tray and BPM, each full width on a row of its own.
     private var stacked: some View {
         VStack(spacing: 8) {
-            playButton(fillsRow: true)
+            HStack(spacing: ChipLayout.chromeRowSpacing) {
+                playButton(fillsRow: true)
+                recordButton
+            }
             modeTray(stretched: true).frame(maxWidth: .infinity)
             tempoStepper(stretched: true)
         }
@@ -237,6 +266,52 @@ struct TransportBar: View {
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Theme.trayRadius))
         .accessibilityLabel(studio.isPlaying ? "Stop" : "Play")
         .chipHelp(studio.isPlaying ? .stop : .play)
+    }
+
+    /// REC, STEP or LIVE: cycles the record mode a MIDI keyboard writes in.
+    /// Outlined in the stop red while armed, plain tray otherwise; no fill
+    /// behind the word either way, so it never reads as a second Play.
+    @ViewBuilder
+    private var recordButton: some View {
+        if layout.recordButtonShown {
+            let mode = studio.recordMode
+            let armed = TransportRecordButton.isArmed(mode)
+            Button {
+                studio.cycleRecordMode()
+            } label: {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(armed ? Theme.accentRed : Theme.dim)
+                        .frame(width: 6, height: 6)
+                    Text(TransportRecordButton.label(mode))
+                        .chipFont(11, weight: .bold)
+                        .foregroundStyle(armed ? Theme.accentRed : Theme.dim)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .frame(width: TransportRecordButton.width, height: trayHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.trayRadius)
+                        .fill(Theme.panel)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.trayRadius)
+                        .strokeBorder(armed ? Theme.accentRed : Color.clear, lineWidth: 1.5)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: Theme.trayRadius))
+            }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .accessibilityLabel("Record")
+            .accessibilityValue(TransportRecordButton.accessibilityValue(mode))
+            .chipHelp(ControlHelp.record(mode))
+            .onAppear {
+                // `-shotRecord YES`: the Mac screenshot shows the button armed.
+                if UserDefaults.standard.bool(forKey: "shotRecord"), studio.recordMode == .off {
+                    studio.recordMode = .step
+                }
+            }
+        }
     }
 
     /// `stretched` drops the fixed segment widths so the tray fills the

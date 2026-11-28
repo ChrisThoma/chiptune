@@ -191,7 +191,6 @@ final class HardwareKeyTests: XCTestCase {
     func testKeysTheEditorDoesntClaimArePassedOn() {
         XCTAssertNil(action(characters: "q"))
         XCTAssertNil(action(.keyboardTab))
-        XCTAssertNil(action(.keyboardEscape))
     }
 
     // MARK: Escape, while something is presented
@@ -229,7 +228,6 @@ final class HardwareKeyTests: XCTestCase {
     /// the "U" at the front is the note row's U (A sharp), so Escape wrote a
     /// note and moved the cursor.
     func testNamedSpecialKeysAreNotReadAsLetters() {
-        XCTAssertNil(action(.keyboardEscape, characters: "UIKeyInputEscape"))
         XCTAssertNil(action(.keyboardHome, characters: "UIKeyInputHome"))
         XCTAssertNil(action(.keyboardPageUp, characters: "UIKeyInputPageUp"))
         XCTAssertNil(action(.keyboardF1, characters: "UIKeyInputF1"))
@@ -238,11 +236,24 @@ final class HardwareKeyTests: XCTestCase {
         XCTAssertEqual(action(.keyboardU, characters: "u"), .type(70))
     }
 
-    /// With nothing presented the editor doesn't claim Escape at all: there's
-    /// nothing to close, and the grid has never used the key.
-    func testEscapeDoesNothingWithNothingPresented() {
-        XCTAssertNil(action(.keyboardEscape))
+    /// With nothing presented Escape clears a selection of cells, as it does
+    /// in a spreadsheet. Cmd+. stays the cancel gesture only.
+    func testEscapeClearsTheSelectionWithNothingPresented() {
+        XCTAssertEqual(action(.keyboardEscape), .clearSelection)
+        XCTAssertEqual(action(.keyboardEscape, characters: "UIKeyInputEscape"), .clearSelection)
+        XCTAssertNil(action(.keyboardEscape, modifiers: .shift))
         XCTAssertNil(action(.keyboardPeriod, modifiers: .command))
+    }
+
+    /// Escape is claimed only while there is a selection to clear, so with
+    /// none it carries on up the chain as it always has.
+    func testEscapeIsClaimedOnlyWithASelection() {
+        XCTAssertFalse(studio.claims(.clearSelection))
+        studio.select(from: CellPosition(track: 0, step: 0), to: CellPosition(track: 0, step: 3))
+        XCTAssertTrue(studio.claims(.clearSelection))
+        XCTAssertTrue(studio.claims(.move(track: 0, step: 1)))
+        studio.apply(.clearSelection)
+        XCTAssertNil(studio.selection)
     }
 
     /// The press and the dismissal are deliberately separated: the catcher is
