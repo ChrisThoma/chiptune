@@ -31,6 +31,13 @@ final class AudioEngine {
     }
 
     deinit {
+        // The render callback holds `scratch` as a raw pointer. Stop the
+        // engine first (it returns once the render thread is out of the
+        // callback) so audio can't write into the freed buffer; tests that
+        // preview notes and then drop their Studio corrupted the heap that way.
+        engine.stop()
+        if let node = sourceNode { engine.detach(node) }
+        sourceNode = nil
         scratch.deallocate()
     }
 
