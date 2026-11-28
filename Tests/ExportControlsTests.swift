@@ -19,6 +19,27 @@ final class ExportControlsVisibilityTests: XCTestCase {
         XCTAssertFalse(ExportControls.showsEnding(.midi))
     }
 
+    /// The Separate channels switch is for a WAV only.
+    func testSeparateChannelsShowsForWavOnly() {
+        XCTAssertTrue(ExportControls.showsSeparateChannels(.wav))
+        XCTAssertFalse(ExportControls.showsSeparateChannels(.video))
+        XCTAssertFalse(ExportControls.showsSeparateChannels(.midi))
+    }
+
+    /// Stems of a song with every track muted would be no files at all;
+    /// with the switch off the silent mix still exports, as before.
+    func testAllMutedBlocksStemsButNotTheMix() {
+        var song = Song(name: "Muted")
+        song.patterns[0].rows[0][0] = 60
+        for t in song.tracks.indices { song.tracks[t].muted = true }
+        var options = ExportOptions()
+        XCTAssertFalse(ExportControls.blocksExport(song: song, options: options))
+        options.separateChannels = true
+        XCTAssertTrue(ExportControls.blocksExport(song: song, options: options))
+        song.tracks[2].muted = false
+        XCTAssertFalse(ExportControls.blocksExport(song: song, options: options))
+    }
+
     func testStyleShowsForVideoOnly() {
         XCTAssertTrue(ExportControls.showsStyle(.video))
         XCTAssertFalse(ExportControls.showsStyle(.wav))

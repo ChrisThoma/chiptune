@@ -21,8 +21,12 @@ enum ExportDestination {
 
     /// Video to Movies, audio and MIDI to Music, a song file to Documents,
     /// anything else to Downloads.
+    /// A stems folder is audio too, so Music.
     static func directory(for url: URL, home: URL = userHome) -> URL {
         let folder: String
+        if ExportFiles.isStemsFolder(url) {
+            return home.appendingPathComponent("Music", isDirectory: true)
+        }
         switch url.pathExtension.lowercased() {
         case ExportOptions.Format.video.fileExtension, "mov": folder = "Movies"
         case ExportOptions.Format.wav.fileExtension, ExportOptions.Format.midi.fileExtension, "midi":

@@ -39,6 +39,13 @@ struct ShareSheet: View {
                         .truncationMode(.middle)
                 }
             }
+            // The finished export can be dragged straight out to Finder or a
+            // DAW, the way a file is on a Mac. The file URL is the drag's
+            // item, so Finder copies it (a stems folder whole) and a DAW
+            // imports it.
+            .contentShape(Rectangle())
+            .onDrag { ExportDrag.itemProvider(for: url) }
+            .help(url == nil ? "" : "Drag to Finder or another app")
             HStack(spacing: 10) {
                 Button("Cancel", role: .cancel) { finish(completed: false, error: nil) }
                     .keyboardShortcut(.cancelAction)
@@ -81,6 +88,18 @@ struct ShareSheet: View {
         reported = true
         onComplete?(completed, error)
         dismiss()
+    }
+}
+
+/// What dragging a finished export out of the app carries.
+enum ExportDrag {
+    /// The export's file URL (a file, or a stems folder), named as the
+    /// export is. Empty when there is nothing to drag.
+    static func itemProvider(for url: URL?) -> NSItemProvider {
+        guard let url else { return NSItemProvider() }
+        let provider = NSItemProvider(object: url as NSURL)
+        provider.suggestedName = url.lastPathComponent
+        return provider
     }
 }
 

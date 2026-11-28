@@ -101,7 +101,8 @@ enum ExportProgressText {
 enum ExportPopoverSize {
     static func heights(for format: ExportOptions.Format) -> (min: CGFloat, ideal: CGFloat) {
         switch format {
-        case .wav: return (min: 420, ideal: 560)
+        // The Separate channels switch and its footer add about 90pt.
+        case .wav: return (min: 420, ideal: 650)
         case .video: return (min: 480, ideal: 620)
         case .midi: return (min: 300, ideal: 340)
         }
@@ -234,6 +235,18 @@ enum ExportControls {
 
     /// Only a video has a picture to style.
     static func showsStyle(_ format: ExportOptions.Format) -> Bool { format == .video }
+
+    /// Only a WAV splits into a file per track (`ExportOptions.writesStems`).
+    static func showsSeparateChannels(_ format: ExportOptions.Format) -> Bool { format == .wav }
+
+    /// Whether the Export button is off because there would be nothing to
+    /// write: the length cap below, or stems of a song whose every track is
+    /// muted, which would be an empty folder. A silent mixed WAV still
+    /// exports, as it always has; its footer says it would be silent.
+    static func blocksExport(song: Song, options: ExportOptions) -> Bool {
+        if options.writesStems && StemExport.fileNames(for: song).isEmpty { return true }
+        return blocksExport(format: options.format, seconds: ExportLength.seconds(song: song, options: options))
+    }
 
     /// Whether the Export button is off because the file couldn't be made:
     /// a video past `VideoExport.maxSeconds` is refused before it renders.
@@ -368,6 +381,19 @@ struct ExportSheet: View {
         }
     }
 
+    private var separateChannelsSection: some View {
+        Section {
+            Toggle("Separate channels", isOn: $studio.exportOptions.separateChannels)
+                .tint(Theme.accentGreen)
+                .disabled(settingsLocked)
+                // Dimmed like the repeats row: the disabled switch barely
+                // shows it.
+                .opacity(settingsLocked ? 0.4 : 1)
+        } footer: {
+            Text("One WAV file for each track, in a folder.")
+        }
+    }
+
     private var styleSection: some View {
         Section {
             stylePicker
@@ -495,6 +521,7 @@ struct ExportSheet: View {
                     // applies to it.
                     if ExportControls.showsRepeats(format) { repeatsSection }
                     if ExportControls.showsEnding(format) { endingSection }
+                    if ExportControls.showsSeparateChannels(format) { separateChannelsSection }
                     if ExportControls.showsStyle(format) { styleSection }
 
                     Section {
@@ -509,7 +536,7 @@ struct ExportSheet: View {
                                 exportLabel
                             }
                             .disabled(startedAttempt != nil || !studio.song.hasNotes
-                                       || ExportControls.blocksExport(format: format, seconds: length))
+                                       || ExportControls.blocksExport(song: studio.song, options: studio.exportOptions))
                             .accessibilityHint(ExportControls.disabledHint(format: format, seconds: length) ?? "")
                         }
                     } footer: {
@@ -566,6 +593,14 @@ struct ExportSheet: View {
                 }
             }
             .tint(Theme.text)
+        }
+        // The screenshot shoot's `-shotExport YES -shotExportStems YES` opens
+        // the panel with Separate channels on. Inert without both.
+        .onAppear {
+            if ScreenshotMode.requested == .export,
+               UserDefaults.standard.bool(forKey: "shotExportStems") {
+                studio.exportOptions.separateChannels = true
+            }
         }
         .onChange(of: studio.completedExportAttempt) { _, completedAttempt in
             if let text = ExportAnnouncement.Render.ended(canceled: studio.lastExportWasCanceled) {

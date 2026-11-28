@@ -203,6 +203,17 @@ final class ChipCore {
     private var dcX: Double = 0
     private var dcY: Double = 0
 
+    /// One track's share of the master filters, for a stem render
+    /// (`render(frames:into:stems:)`): the same lowpass and DC blocker run
+    /// on each track's part alone, laid out as lowpass, DC x, DC y per track.
+    /// Both filters are linear and start from zero with the master's, so
+    /// the parts' outputs add up to the master's input to the clipper.
+    /// Allocated once here, never on the audio thread; the live callback
+    /// never touches them.
+    private let busState: UnsafeMutablePointer<Double>
+    /// Each track's sample this frame, before the filters.
+    private let busInput: UnsafeMutablePointer<Double>
+
     /// How long a sustaining instrument rings when auditioned from the keyboard.
     private static let previewSeconds = 0.9
 
@@ -295,6 +306,10 @@ final class ChipCore {
         transport.initialize(repeating: 0, count: 2)
         chainCursor = .allocate(capacity: 1)
         chainCursor.initialize(to: 0)
+        busState = .allocate(capacity: Chip.maxTracks * 3)
+        busState.initialize(repeating: 0, count: Chip.maxTracks * 3)
+        busInput = .allocate(capacity: Chip.maxTracks)
+        busInput.initialize(repeating: 0, count: Chip.maxTracks)
     }
 
     deinit {
@@ -306,6 +321,8 @@ final class ChipCore {
         voices.deallocate()
         transport.deallocate()
         chainCursor.deallocate()
+        busState.deallocate()
+        busInput.deallocate()
         noiseClocks.deallocate()
         noiseSplits.deallocate()
     }
@@ -915,7 +932,19 @@ final class ChipCore {
 
     /// Renders `frames` mono samples. Used by both the live render callback and
     /// the offline WAV exporter.
-    func render(frames: Int, into out: UnsafeMutablePointer<Float>) {
+    ///
+    /// With `stems`, also writes each track's part of the same samples:
+    /// track `c`'s frame `i` at `stems[c * frames + i]`, for every track up to
+    /// `trackCount`. Rendered in this one pass rather than a pass per track
+    /// with the others muted, because the soft clip at the end is not
+    /// linear: a track clipped on its own is louder than it is in the mix,
+    /// and the parts would not add back up to it. Each part goes through its
+    /// own copy of the linear filters and then takes the clipper's gain for
+    /// that sample (`tanh(1.2 y) / y` of the whole mix), so the parts sum to
+    /// `out` to floating-point rounding. A muted track's part is silence,
+    /// as it is in the mix. `out` is the same with or without `stems`.
+    func render(frames: Int, into out: UnsafeMutablePointer<Float>,
+                stems: UnsafeMutablePointer<Float>? = nil) {
         let sps = samplesPerStep()
         let patterns = Int32(min(max(patternCount, 1), Int32(Chip.maxPatterns)))
         let links = Int32(min(max(chainCount, 1), Int32(Chip.maxChain)))
@@ -954,6 +983,7 @@ final class ChipCore {
             lpState = 0
             dcX = 0
             dcY = 0
+            busState.update(repeating: 0, count: Chip.maxTracks * 3)
         }
 
         for i in 0..<frames {
@@ -984,7 +1014,15 @@ final class ChipCore {
             }
 
             var mix = 0.0
-            for c in 0..<tracks { mix += voiceSample(c) }
+            if stems != nil {
+                for c in 0..<tracks {
+                    let sample = voiceSample(c)
+                    busInput[c] = sample
+                    mix += sample
+                }
+            } else {
+                for c in 0..<tracks { mix += voiceSample(c) }
+            }
             mix *= gain * masterVolume
 
             // The DC blocker below feeds `dcY` back into itself, so a single
@@ -997,6 +1035,10 @@ final class ChipCore {
                 lpState = 0
                 dcX = 0
                 dcY = 0
+                if stems != nil {
+                    busState.update(repeating: 0, count: Chip.maxTracks * 3)
+                    busInput.update(repeating: 0, count: tracks)
+                }
             }
 
             // Gentle lowpass, DC blocker, then a soft clip so stacked channels
@@ -1004,7 +1046,21 @@ final class ChipCore {
             lpState += (mix - lpState) * 0.55
             dcY = lpState - dcX + 0.9985 * dcY
             dcX = lpState
-            out[i] = Float(tanh(dcY * 1.2))
+            let clipped = tanh(dcY * 1.2)
+            out[i] = Float(clipped)
+
+            if let stems {
+                // The clipper's gain at this sample; its limit at silence.
+                let clipGain = abs(dcY) > 1e-12 ? clipped / dcY : 1.2
+                let scale = gain * masterVolume
+                for c in 0..<tracks {
+                    let bus = busState + c * 3
+                    bus[0] += (busInput[c] * scale - bus[0]) * 0.55
+                    bus[2] = bus[0] - bus[1] + 0.9985 * bus[2]
+                    bus[1] = bus[0]
+                    stems[c * frames + i] = Float(bus[2] * clipGain)
+                }
+            }
         }
     }
 }

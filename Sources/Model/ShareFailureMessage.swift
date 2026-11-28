@@ -35,8 +35,10 @@ enum WriteFailureMessage {
 
     /// Named from the file that was offered rather than the sheet's current
     /// format, which may have been switched since the export finished.
+    /// A stems folder is "WAV files", the files the share sheet was given.
     static func fileNoun(for url: URL) -> String {
-        fileNoun(forExtension: url.pathExtension)
+        if ExportFiles.isStemsFolder(url) { return "WAV files" }
+        return fileNoun(forExtension: url.pathExtension)
     }
 
     /// The song's name in quotes, clipped with an ellipsis past `nameLimit`

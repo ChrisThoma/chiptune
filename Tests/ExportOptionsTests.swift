@@ -515,6 +515,33 @@ final class ExportFormatTests: XCTestCase {
         XCTAssertEqual(ExportOptions().format, .wav)
     }
 
+    /// One mixed file is what most people want; stems are asked for.
+    func testSeparateChannelsIsOffByDefault() {
+        XCTAssertFalse(ExportOptions().separateChannels)
+        XCTAssertFalse(ExportOptions().writesStems)
+    }
+
+    /// Only a WAV is split: a video has one soundtrack and a MIDI file
+    /// already keeps each track as its own part.
+    func testOnlyAWavWritesStems() {
+        for format in ExportOptions.Format.allCases {
+            var options = ExportOptions()
+            options.separateChannels = true
+            options.format = format
+            XCTAssertEqual(options.writesStems, format == .wav, "\(format)")
+        }
+    }
+
+    /// The panel ending puts the option back to off with the rest.
+    func testEndingTheExportFlowTurnsSeparateChannelsOff() {
+        let studio = Studio(store: makeTempStore().store, autosaveEnabled: false,
+                            renderer: { _ in .canceled })
+        addTeardownBlock { @MainActor in studio.invalidateTimers() }
+        studio.exportOptions.separateChannels = true
+        studio.endExportFlow()
+        XCTAssertFalse(studio.exportOptions.separateChannels)
+    }
+
     /// Everything that names a format or its file reads it from here, so the
     /// extension, the alert's noun and the sheet's label can't drift apart.
     func testEachFormatNamesItsFile() {

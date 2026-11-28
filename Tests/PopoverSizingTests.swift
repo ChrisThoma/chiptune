@@ -61,6 +61,12 @@ final class ExportPopoverSizeTests: XCTestCase {
 
     /// Repeats and Style stack under the format picker, so a video needs
     /// at least the room a WAV's Repeats and Ending do.
+    /// The Separate channels switch and its footer add about 90pt to the
+    /// WAV form.
+    func testWavIsTallEnoughForSeparateChannels() {
+        XCTAssertGreaterThanOrEqual(ExportPopoverSize.heights(for: .wav).ideal, 650)
+    }
+
     func testVideoIsTallEnoughForRepeatsAndStyle() {
         XCTAssertGreaterThanOrEqual(ExportPopoverSize.heights(for: .video).ideal, 580)
     }

@@ -51,16 +51,22 @@ enum SongDocument {
 
     /// The one file-name base both the song-file and WAV exports use.
     static func safeName(_ song: Song) -> String {
+        let base = truncatedForFileName(sanitizedForFileName(song.name))
+        return base.isEmpty ? "chiptune" : base
+    }
+
+    /// `text` with only letters, digits, spaces, hyphens and underscores
+    /// left, untruncated; "" when nothing is. Shared with the stem export's
+    /// track names, so a song and its tracks are cleaned the same way.
+    static func sanitizedForFileName(_ text: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -_"))
         // Stripping a character out of the middle of a name leaves the spaces
         // that were around it, so "My Song / v2" would become "My Song  v2".
-        let stripped = song.name.components(separatedBy: allowed.inverted).joined()
-        let collapsed = stripped
+        let stripped = text.components(separatedBy: allowed.inverted).joined()
+        return stripped
             .split(separator: " ", omittingEmptySubsequences: true)
             .joined(separator: " ")
             .trimmingCharacters(in: .whitespaces)
-        let base = truncatedForFileName(collapsed)
-        return base.isEmpty ? "chiptune" : base
     }
 
     /// Longest file-name base we will use. File systems cap a name at 255 bytes
@@ -72,12 +78,18 @@ enum SongDocument {
     /// boundary (so CJK names are never split mid-scalar), then drops any
     /// space the cut left at the end. The song's own name is never touched.
     static func truncatedForFileName(_ base: String) -> String {
-        guard base.utf8.count > maxFileNameBytes else { return base }
+        truncated(base, toBytes: maxFileNameBytes)
+    }
+
+    /// `truncatedForFileName` with another budget, for a name built from
+    /// more than one part (a stem's "<song> - <track>").
+    static func truncated(_ base: String, toBytes limit: Int) -> String {
+        guard base.utf8.count > limit else { return base }
         var out = ""
         var bytes = 0
         for ch in base {
             let n = String(ch).utf8.count
-            if bytes + n > maxFileNameBytes { break }
+            if bytes + n > limit { break }
             out.append(ch)
             bytes += n
         }
