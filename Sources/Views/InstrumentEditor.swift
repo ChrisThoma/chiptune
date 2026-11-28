@@ -28,22 +28,9 @@ struct InstrumentEditor: View {
     var keyboardInset: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
     @FocusState private var nameFieldFocused: Bool
-    // Snapshot which track a dialog targets at the moment it's raised, rather
-    // than reading `index` (or `studio.selectedTrack`) again when it resolves:
-    // in the docked layout this view stays alive while the grid's header
-    // buttons keep changing `studio.selectedTrack` underneath it, so a live
-    // read at confirm-time could act on whatever track got selected while the
-    // dialog was still up, not the one the user opened it for.
-    //
-    // The pattern travels with the track for the same reason one dimension up:
-    // in SONG mode the playhead moves `studio.selectedPattern` at every
-    // arrangement boundary, so a live read would empty the track in whichever
-    // pattern happened to be sounding at confirm time.
-    private struct ClearTarget {
-        let track: Int
-        let pattern: Int
-    }
-    @State private var pendingClear: ClearTarget?
+    // Which track (and, for a clear, which pattern) a dialog targets, taken
+    // when it's raised; `TrackClearTarget` says why a live read is wrong.
+    @State private var pendingClear: TrackClearTarget?
     @State private var pendingDeleteIndex: Int?
     /// What the Name field shows. The model only ever holds the clipped name,
     /// so a field bound straight to it never learns that extra keystrokes were
@@ -152,7 +139,7 @@ struct InstrumentEditor: View {
                                 Text(studio.song.fullLabel(for: index))
                                     .font(.headline)
                                     .lineLimit(1)
-                                HelpGuideButton { showingGuide = true }
+                                HelpGuideButton { showingGuide = true }.chipHelp(.soundHelp)
                             }
                         }
                         ToolbarItem(placement: .confirmationAction) {
@@ -170,30 +157,52 @@ struct InstrumentEditor: View {
     }
 
 
+    /// The docked column's heading. On the Mac the column runs up beside
+    /// the song title, so the heading is set a step below the title's 16pt
+    /// bold and given the title row's 44pt height, which centres the two on
+    /// one line (both columns start 4pt down). On an iPad the heading sits
+    /// under the keys, away from the title, and keeps its small caps label.
+    private enum DockedHeading {
+        #if os(macOS)
+        static let textSize: CGFloat = 15
+        static let iconSize: CGFloat = 14
+        static let spacing: CGFloat = 8
+        static let rowHeight: CGFloat? = 44
+        static let bottomPadding: CGFloat = 0
+        #else
+        static let textSize: CGFloat = 11
+        static let iconSize: CGFloat = 11
+        static let spacing: CGFloat = 6
+        static let rowHeight: CGFloat? = nil
+        static let bottomPadding: CGFloat = 6
+        #endif
+    }
+
     /// No navigation bar: the column it sits in is already labeled by the
     /// track header the selection highlights, and a title bar here would read
     /// as a second window inside the editor.
     private var dockedPanel: some View {
         VStack(spacing: 0) {
             if trackExists {
-                HStack(spacing: 6) {
+                HStack(spacing: DockedHeading.spacing) {
                     Image(systemName: "slider.horizontal.3")
-                        .symbolFont(11, weight: .semibold)
+                        .symbolFont(DockedHeading.iconSize, weight: .semibold)
                     Text(studio.song.fullLabel(for: index).uppercased())
-                        .chipFont(11, weight: .bold)
+                        .chipFont(DockedHeading.textSize, weight: .bold)
                         .lineLimit(1)
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(accent)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 6)
+                .frame(height: DockedHeading.rowHeight)
+                .padding(.bottom, DockedHeading.bottomPadding)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Sound settings for \(studio.song.fullLabel(for: index))")
                 // VoiceOver reaches this column only after every grid cell
                 // and the keyboard; as a heading, the rotor jumps straight here.
                 .accessibilityAddTraits(.isHeader)
                 .overlay(alignment: .trailing) {
-                    HelpGuideButton { showingGuide = true }
+                    HelpGuideButton { showingGuide = true }.chipHelp(.soundHelp)
                         .padding(.trailing, 12)
                 }
                 .helpGuide(isPresented: $showingGuide, start: .sound, studio: studio)
@@ -384,7 +393,7 @@ struct InstrumentEditor: View {
                     // Notes live in patterns, so this only empties the one on
                     // screen — the other patterns keep their part.
                     Button("Clear this track in pattern \(studio.pattern.name)", role: .destructive) {
-                        pendingClear = ClearTarget(track: index, pattern: studio.selectedPattern)
+                        pendingClear = TrackClearTarget(track: index, pattern: studio.selectedPattern)
                     }
 
                     Button("Delete track", role: .destructive) {
@@ -402,38 +411,9 @@ struct InstrumentEditor: View {
             .chipFormStyle()
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
-            .reportsPresentation(.trackClear, isPresented: pendingClear != nil, studio: studio)
-            .reportsPresentation(.trackDelete, isPresented: pendingDeleteIndex != nil, studio: studio)
-            .alert(
-                pendingClear.map { "Clear this track in pattern \(studio.song.patterns[safe: $0.pattern]?.name ?? "")?" } ?? "",
-                isPresented: Binding(get: { pendingClear != nil },
-                                     set: { if !$0 { pendingClear = nil } })) {
-                if let target = pendingClear {
-                    Button("Clear track", role: .destructive) {
-                        studio.clearTrack(target.track, in: target.pattern)
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(ConfirmationCopy.clearTrack)
-            }
-            .alert(
-                pendingDeleteIndex.map { ConfirmationCopy.deleteTrackTitle(studio.song.fullLabel(for: $0)) } ?? "",
-                isPresented: Binding(get: { pendingDeleteIndex != nil },
-                                      set: { if !$0 { pendingDeleteIndex = nil } })) {
-                if let target = pendingDeleteIndex {
-                    Button("Delete track", role: .destructive) {
-                        // Dismiss first and remove on the next main-actor turn, so
-                        // SwiftUI never re-renders this sheet's bindings against
-                        // the deleted index.
-                        dismiss()
-                        DispatchQueue.main.async { studio.removeTrack(at: target) }
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(ConfirmationCopy.deleteTrack)
-            }
+            .trackConfirmations(studio: studio, pendingClear: $pendingClear,
+                                pendingDelete: $pendingDeleteIndex,
+                                beforeDelete: { dismiss() })
             .onChange(of: nameFieldFocused) { _, focused in
                 guard docked else { return }
                 onNameFocusChange?(focused)

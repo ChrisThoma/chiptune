@@ -236,6 +236,7 @@ struct TransportBar: View {
         // Matches the fill's own corners so the glow doesn't spill past it.
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Theme.trayRadius))
         .accessibilityLabel(studio.isPlaying ? "Stop" : "Play")
+        .chipHelp(studio.isPlaying ? .stop : .play)
     }
 
     /// `stretched` drops the fixed segment widths so the tray fills the
@@ -256,6 +257,7 @@ struct TransportBar: View {
             .buttonStyle(.plain)
             .hoverEffect(.highlight)
             .accessibilityLabel("Arrangement")
+            .chipHelp(.arrangement)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                 arrFrame = $0
             }
@@ -273,7 +275,8 @@ struct TransportBar: View {
                     onTapValue: {
                         tempoText = String(Int(studio.song.tempo))
                         editingTempo = true
-                    })
+                    },
+                    help: .init(decrease: .tempoDown, increase: .tempoUp, value: .tempoValue))
             .frame(maxWidth: stretched ? .infinity : nil)
             .chipTray()
     }
@@ -307,6 +310,7 @@ struct TransportBar: View {
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
         .accessibilityLabel(title == ControlLabel.patt ? "Pattern" : "Song")
+        .chipHelp(title == ControlLabel.patt ? .patternMode : .songMode)
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 }

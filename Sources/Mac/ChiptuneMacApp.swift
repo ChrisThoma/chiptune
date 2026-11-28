@@ -19,11 +19,15 @@ struct ChiptuneMacApp: App {
     }
 
     var body: some Scene {
-        Window("Chiptune", id: "editor") {
+        Window(MacWindowTitle.appName, id: "editor") {
             AppRoot(studio: $studio, pendingImport: $pendingImport, scenePhase: scenePhase)
                 .frame(minWidth: MacWindow.minimumSize.width,
                        minHeight: MacWindow.minimumSize.height)
                 .background(WindowFrameKeeper())
+                // The song being edited, as a document window's title is;
+                // read through the studio, so a rename or a song switch
+                // retitles the window.
+                .navigationTitle(MacWindowTitle.title(songName: studio?.song.name))
                 .onChange(of: studio != nil) { _, _ in appDelegate.studio = studio }
         }
         .defaultSize(MacWindow.defaultSize)

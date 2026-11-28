@@ -63,6 +63,36 @@ enum MacWindow {
     /// a row or so more than the minimum.
     static let defaultSize = CGSize(width: 1280, height: 900)
 
+    /// The songs sidebar's width. Wide enough for a song name of about 24
+    /// characters at the sidebar's 13pt monospaced title, and for its
+    /// tempo-and-date line, without truncating either; Notes and Music
+    /// open their sidebars at about the same width. Any wider and the
+    /// minimum window with it open passes 1280pt.
+    static let songsSidebarWidth: CGFloat = 240
+
+    /// The window's minimum with the sidebar open or closed. The sidebar
+    /// (and its 1pt rule) adds to the minimum rather than taking from the
+    /// editor: below `minimumSize.width` the transport row and the grid's
+    /// four starter tracks stop fitting beside the sound column.
+    static func minimumSize(songsSidebar: Bool) -> CGSize {
+        guard songsSidebar else { return minimumSize }
+        return CGSize(width: minimumSize.width + songsSidebarWidth + 1, height: minimumSize.height)
+    }
+
+    /// What the grid, its chrome and the sound column share: the window,
+    /// less the sidebar and its rule when it's open. The piano isn't in
+    /// here; it runs under the sidebar too.
+    static func editorWidth(in size: CGSize, songsSidebar: Bool) -> CGFloat {
+        songsSidebar ? size.width - songsSidebarWidth - 1 : size.width
+    }
+
+    /// The window's content width after the sidebar is shown or hidden:
+    /// widened to the sidebar's minimum if it was narrower, otherwise left
+    /// alone. Hiding never shrinks a window someone sized.
+    static func contentWidth(current: CGFloat, songsSidebar: Bool) -> CGFloat {
+        max(current, minimumSize(songsSidebar: songsSidebar).width)
+    }
+
     static func layout(for size: CGSize) -> ChipLayout {
         var layout = ChipLayout.pad
         layout.usesSideKeyboard = true
@@ -108,6 +138,86 @@ enum MacWindow {
         let layout = layout(for: size)
         let fixed = layout.chromeHeight + layout.trackHeaderHeight + 7 + bottomKeysHeight
         return (size.height - fixed) / (layout.gridRowHeight + 2)
+    }
+}
+
+/// Holds the editor window to `MacWindow.minimumSize(songsSidebar:)`.
+///
+/// The scene's own minimum (`.contentMinSize` from the root frame) is the
+/// sidebar-closed one; this raises it while the sidebar is open, and widens
+/// a window that is narrower than that: one restored from its frame
+/// autosave at the closed minimum, or one the sidebar is shown in.
+struct MacWindowWidth: NSViewRepresentable {
+    let songsSidebar: Bool
+
+    func makeNSView(context: Context) -> NSView { Probe() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        guard let probe = view as? Probe else { return }
+        probe.songsSidebar = songsSidebar
+    }
+
+    /// Widens the editor window ahead of the sidebar appearing, so the
+    /// first layout with it already has the room.
+    @MainActor
+    static func ensure(songsSidebar: Bool) {
+        guard let window = NSApp.windows.first(where: { $0.frameAutosaveName == WindowFrameKeeper.autosaveName })
+        else { return }
+        fit(window, songsSidebar: songsSidebar)
+    }
+
+    @MainActor
+    fileprivate static func fit(_ window: NSWindow, songsSidebar: Bool) {
+        let minimum = MacWindow.minimumSize(songsSidebar: songsSidebar)
+        if window.contentMinSize != minimum { window.contentMinSize = minimum }
+        guard !window.styleMask.contains(.fullScreen) else { return }
+        let content = window.contentRect(forFrameRect: window.frame)
+        let width = MacWindow.contentWidth(current: content.width, songsSidebar: songsSidebar)
+        guard width > content.width else { return }
+        var frame = window.frameRect(forContentRect: NSRect(x: content.minX, y: content.minY,
+                                                            width: width, height: content.height))
+        // Grows to the right, unless that would run off the screen.
+        if let visible = window.screen?.visibleFrame, frame.maxX > visible.maxX {
+            frame.origin.x = max(visible.minX, visible.maxX - frame.width)
+        }
+        window.setFrame(frame, display: true)
+    }
+
+    private final class Probe: NSView {
+        var songsSidebar = false {
+            didSet { if songsSidebar != oldValue { apply() } }
+        }
+        private var observer: NSObjectProtocol?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            guard let window else { return }
+            // A resize from anywhere (the frame autosave restoring a
+            // narrower size, SwiftUI re-applying its minimum) is checked.
+            observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.apply() }
+                }
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+
+        private func apply() {
+            guard let window else { return }
+            MacWindowWidth.fit(window, songsSidebar: songsSidebar)
+        }
+    }
+}
+
+/// The window's title: the song being edited, or the app's name before a
+/// studio has opened one.
+enum MacWindowTitle {
+    static let appName = "Chiptune"
+
+    static func title(songName: String?) -> String {
+        let trimmed = songName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? appName : trimmed
     }
 }
 

@@ -399,6 +399,7 @@ struct GridView: View {
         .chipMenuStyle()
         .hoverEffect(.highlight)
         .accessibilityLabel("Add track")
+        .chipHelp(.addTrack)
     }
 
     private func steps(columnWidth: CGFloat) -> some View {
@@ -775,6 +776,12 @@ private struct TrackHeader: View {
     var move: (Int) -> Void = { _ in }
     @Environment(\.chipLayout) private var layout
     @State private var showingEditor = false
+    #if os(macOS)
+    /// The right-click menu's Clear and Delete confirmations, kept apart
+    /// from the sound column's own so neither clears the other's report.
+    @State private var pendingClear: TrackClearTarget?
+    @State private var pendingDelete: Int?
+    #endif
 
     /// The two stacked buttons share the header box, keeping the name row a
     /// little taller than the mute row at any size.
@@ -832,6 +839,7 @@ private struct TrackHeader: View {
             // reaches the header's drag gesture instead of a dead button.
             .allowsHitTesting(!reordering)
             .accessibilityLabel(name)
+            .chipHelp(ControlHelp.track(name))
             .accessibilityAddTraits(SelectionAccessibility.traits(selected: selected))
             .accessibilityHint(selected && !layout.docksInstrumentEditor
                                ? "Opens sound settings"
@@ -884,7 +892,8 @@ private struct TrackHeader: View {
         .scaleEffect(lifted ? 1.06 : 1)
         .shadow(color: .black.opacity(lifted ? 0.6 : 0), radius: 10, y: 4)
         // Duplicate and delete used to sit in a long-press menu here; they
-        // live in the sound settings now, and the long press reorders. The
+        // live in the sound settings now, and the long press reorders. (The
+        // Mac offers them again on a right-click, below.) The
         // move is offered to VoiceOver directly, since a drag isn't reachable.
         .accessibilityActions {
             if index > 0 {
@@ -894,6 +903,26 @@ private struct TrackHeader: View {
                 Button("Move right") { move(index + 1) }
             }
         }
+        #if os(macOS)
+        // A right-click gives the sound column's track actions, the mute and
+        // the one-column moves. Nothing in reorder mode, where a long press
+        // has nothing to offer either.
+        .overlay {
+            MacTrackMenuCatcher(isEnabled: !reordering,
+                                onOpen: { studio.selectedTrack = index },
+                                sections: { menuSections },
+                                perform: performMenuAction)
+        }
+        .trackConfirmations(studio: studio, pendingClear: $pendingClear,
+                            pendingDelete: $pendingDelete,
+                            clearSurface: .trackMenuClear, deleteSurface: .trackMenuDelete)
+        // A song opened from Finder while a confirmation is up has other
+        // tracks; the question was about the old one.
+        .onChange(of: studio.song.id) { _, _ in
+            pendingClear = nil
+            pendingDelete = nil
+        }
+        #endif
         .reportsPresentation(.trackSound, isPresented: showingEditor, studio: studio)
         // A popover at regular width, anchored here so the controls sit beside
         // the track they change and the grid stays visible behind them. On a
@@ -912,6 +941,33 @@ private struct TrackHeader: View {
             InstrumentEditor(studio: studio, index: index, popover: false)
         }
     }
+
+    #if os(macOS)
+    /// The menu bar's rule: nothing changes the song while a dialog holds
+    /// state read from it. Read live, as the menu opens and again as a row
+    /// is chosen.
+    private var canChangeSongNow: Bool {
+        EditorPresentation.canChangeSong(songBoundPresented: studio.songBoundPresenters.isPresented)
+    }
+
+    private var menuSections: [[TrackMenu.Item]] {
+        TrackMenu.sections(track: index, song: studio.song, pattern: studio.selectedPattern,
+                           canChangeSong: canChangeSongNow)
+    }
+
+    private func performMenuAction(_ action: TrackMenu.Action) {
+        guard TrackMenu.allows(action, track: index, song: studio.song,
+                               pattern: studio.selectedPattern,
+                               canChangeSong: canChangeSongNow) else { return }
+        switch action {
+        case .duplicate: studio.duplicateTrack(at: index)
+        case .clear(let pattern): pendingClear = TrackClearTarget(track: index, pattern: pattern)
+        case .delete: pendingDelete = index
+        case .toggleMute: studio.toggleMute(track: index)
+        case .move(let destination): move(destination)
+        }
+    }
+    #endif
 
     /// `showingEditor` seen by one presenter only: the sheet in the
     /// scrolling editor, the popover (a sheet at compact width) elsewhere.
@@ -942,6 +998,7 @@ private struct TrackHeader: View {
         // activation; a value change is, so the label stays put and the
         // state moves into a toggle value instead.
         .accessibilityLabel("Mute \(name)")
+        .chipHelp(ControlHelp.mute(name, muted: muted))
         .accessibilityValue(muted ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
     }
@@ -981,6 +1038,7 @@ private struct TrackHeader: View {
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
         .disabled(!enabled)
+        .chipHelp(destination < index ? .moveLeft : .moveRight)
         // The header already offers these as actions; two copies of each
         // would only lengthen the swipe through the row.
         .accessibilityHidden(true)

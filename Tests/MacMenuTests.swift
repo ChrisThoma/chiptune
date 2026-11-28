@@ -123,10 +123,41 @@ final class MacMenuTests: XCTestCase {
     func testAnythingPresentedDimsTheScreensAndPlayback() {
         var state = idle
         state.anyPresented = true
-        for command in [MacMenuCommand.songs, .exportMedia, .arrangement, .help,
+        for command in [MacMenuCommand.exportMedia, .arrangement, .help,
                         .playStop, .patternMode, .songMode] {
             XCTAssertFalse(state.isEnabled(command), "\(command)")
         }
         XCTAssertTrue(state.isEnabled(.newSong), "The library and export survive a song change")
+    }
+
+    // MARK: Songs sidebar
+
+    /// View > Show Songs is the Mac's sidebar chord, ⌃⌘S, as in Finder,
+    /// Mail and Notes; the File menu's ⇧⌘O sheet is gone rather than kept
+    /// as a second way in.
+    func testSongsIsTheSidebarChord() {
+        XCTAssertEqual(MacMenuCommand.songs.key, "s")
+        XCTAssertEqual(MacMenuCommand.songs.modifiers, [.control, .command])
+        XCTAssertFalse(MacMenuCommand.allCases.contains {
+            $0.key == "o" && $0.modifiers == [.command, .shift]
+        }, "⇧⌘O no longer opens anything")
+    }
+
+    /// The row says what choosing it will do.
+    func testSongsTitleFollowsTheSidebar() {
+        XCTAssertEqual(MacMenuCommand.songsTitle(sidebarVisible: false), "Show Songs")
+        XCTAssertEqual(MacMenuCommand.songsTitle(sidebarVisible: true), "Hide Songs")
+        XCTAssertEqual(MacMenuCommand.songs.title, "Show Songs")
+    }
+
+    /// Showing or hiding the sidebar neither presents anything nor changes
+    /// the song, so nothing over the editor dims it.
+    func testTheSongsSidebarToggleIsNeverDimmedByAPresentation() {
+        var state = idle
+        state.anyPresented = true
+        state.canChangeSong = false
+        XCTAssertTrue(state.isEnabled(.songs))
+        state.hasEditor = false
+        XCTAssertFalse(state.isEnabled(.songs))
     }
 }

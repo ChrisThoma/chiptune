@@ -10,6 +10,14 @@ struct ChipStepper: View {
     let range: ClosedRange<Int>
     let onChange: (Int) -> Void
     var onTapValue: (() -> Void)?
+    /// Hover tooltips for the ends and the tappable value (Mac only).
+    var help: Help?
+
+    struct Help {
+        var decrease: ControlHelp.Control
+        var increase: ControlHelp.Control
+        var value: ControlHelp.Control? = nil
+    }
     @Environment(\.chipLayout) private var layout
     // See TransportBar's `trayHeight`: the ratio scales for Dynamic Type,
     // the layout supplies the phone/pad base.
@@ -36,6 +44,7 @@ struct ChipStepper: View {
             .accessibilityLabel("Decrease \(label)")
             .accessibilityValue("Current value \(value)")
             .disabled(!canDecrease)
+            .chipHelp(help.map { ControlHelp.text($0.decrease) } ?? "")
 
             Group {
                 if let onTapValue {
@@ -46,6 +55,7 @@ struct ChipStepper: View {
                         .accessibilityLabel(label)
                         .accessibilityValue("\(value)")
                         .accessibilityHint("Double tap to edit")
+                        .chipHelp(help?.value.map { ControlHelp.text($0) } ?? "")
                 } else {
                     readout
                         .allowsHitTesting(false)
@@ -67,6 +77,7 @@ struct ChipStepper: View {
             .accessibilityLabel("Increase \(label)")
             .accessibilityValue("Current value \(value)")
             .disabled(!canIncrease)
+            .chipHelp(help.map { ControlHelp.text($0.increase) } ?? "")
         }
     }
 

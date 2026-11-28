@@ -12,10 +12,14 @@ struct MacEditorActions: Equatable {
     var state: MacMenuState
     var isPlaying: Bool
     var songMode: Bool
+    /// The songs sidebar is open, for View > Show/Hide Songs.
+    var songsVisible: Bool
     let openGuide: () -> Void
+    let toggleSongs: () -> Void
 
     static func == (lhs: MacEditorActions, rhs: MacEditorActions) -> Bool {
         lhs.state == rhs.state && lhs.isPlaying == rhs.isPlaying && lhs.songMode == rhs.songMode
+            && lhs.songsVisible == rhs.songsVisible
     }
 }
 
@@ -88,7 +92,6 @@ struct MacCommands: Commands {
         CommandGroup(replacing: .newItem) {
             item(.newSong) { $0.studio.newSong() }
             item(.open) { MacFilePanels.open(into: $0.studio) }
-            item(.songs) { $0.openSongs() }
             Divider()
             item(.duplicateSong) { $0.studio.duplicateSong() }
         }
@@ -106,6 +109,12 @@ struct MacCommands: Commands {
         CommandGroup(replacing: .undoRedo) {
             undoItem(.undo)
             undoItem(.redo)
+        }
+        // View > Show Songs, where a Mac app keeps its sidebar toggle.
+        CommandGroup(replacing: .sidebar) {
+            item(.songs, title: MacMenuCommand.songsTitle(sidebarVisible: mac?.songsVisible == true)) { _ in
+                mac?.toggleSongs()
+            }
         }
         CommandMenu("Pattern") {
             item(.newPattern) { _ = $0.studio.addPattern() }

@@ -104,7 +104,8 @@ With a hardware keyboard attached, the grid works like a tracker:
 synth and SwiftUI views, with AppKit in place of the UIKit pieces
 (`Sources/Platform/`). The grid sits top left with the selected track's
 sound controls beside it, and a full-width piano runs along the bottom, two
-octaves when the window is wide enough. The menu bar carries every
+octaves when the window is wide enough. Your songs sit in a sidebar on the
+left (View > Show Songs, ⌃⌘S). The menu bar carries every
 command, the keyboard works as it does on an iPad, a right-click does what a
 long press does on iOS, and exports go through a save panel or the share
 menu. `.chipsong` files open from Finder or by dropping them on the window.

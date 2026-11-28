@@ -157,5 +157,58 @@ final class MacWindowLayoutTests: XCTestCase {
         XCTAssertGreaterThan(MacWindow.gridRows(in: MacWindow.defaultSize),
                              MacWindow.gridRows(in: MacWindow.minimumSize))
     }
+
+    // MARK: Songs sidebar
+
+    /// The sidebar adds its width to the window's minimum rather than taking
+    /// it from the editor, so at the smallest window the grid, its chrome
+    /// and the sound column get exactly what they get without it.
+    func testTheSidebarAddsToTheMinimumWidth() {
+        XCTAssertEqual(MacWindow.minimumSize(songsSidebar: false), MacWindow.minimumSize)
+        let open = MacWindow.minimumSize(songsSidebar: true)
+        XCTAssertEqual(open.height, MacWindow.minimumSize.height)
+        XCTAssertEqual(MacWindow.editorWidth(in: open, songsSidebar: true), MacWindow.minimumSize.width)
+        XCTAssertEqual(MacWindow.editorWidth(in: MacWindow.defaultSize, songsSidebar: false),
+                       MacWindow.defaultSize.width)
+        XCTAssertEqual(MacWindow.editorWidth(in: MacWindow.defaultSize, songsSidebar: true),
+                       MacWindow.defaultSize.width - MacWindow.songsSidebarWidth - 1)
+    }
+
+    /// Small enough to open on a 1280pt-wide display, the narrowest a
+    /// supported Mac runs at by default.
+    func testTheMinimumWithTheSidebarFitsA1280Display() {
+        XCTAssertLessThanOrEqual(MacWindow.minimumSize(songsSidebar: true).width, 1280)
+        XCTAssertGreaterThanOrEqual(MacWindow.songsSidebarWidth, 200)
+    }
+
+    /// The starter song's four tracks still fit beside the sound column with
+    /// the sidebar open at the minimum width.
+    func testFourTracksFitBesideTheSidebarAtTheMinimumWidth() {
+        let size = MacWindow.minimumSize(songsSidebar: true)
+        let layout = MacWindow.layout(for: size)
+        let row = layout.gridRowWidth(columnWidth: MacWindow.trackColumnWidth, tracks: 4, canAddTrack: true)
+        XCTAssertLessThanOrEqual(row, MacWindow.editorWidth(in: size, songsSidebar: true)
+                                    - MacWindow.soundColumnWidth - layout.sideGapWidth)
+    }
+
+    /// The piano runs under the sidebar too, so its octaves and keys key off
+    /// the whole window, not the editor beside the sidebar.
+    func testThePianoKeysOffTheWholeWindowWithTheSidebarOpen() {
+        let size = MacWindow.minimumSize(songsSidebar: true)
+        XCTAssertEqual(MacWindow.layout(for: size).keyboardOctaves, 2)
+        XCTAssertEqual(MacWindow.keysFrame(in: size).width,
+                       size.width - 2 * ChipLayout.keyboardHorizontalPadding)
+    }
+
+    /// Showing the sidebar in a window narrower than its minimum widens the
+    /// window to that minimum; a wide enough window keeps its width, and
+    /// hiding never shrinks it.
+    func testShowingTheSidebarWidensOnlyANarrowWindow() {
+        let needed = MacWindow.minimumSize(songsSidebar: true).width
+        XCTAssertEqual(MacWindow.contentWidth(current: 960, songsSidebar: true), needed)
+        XCTAssertEqual(MacWindow.contentWidth(current: needed + 100, songsSidebar: true), needed + 100)
+        XCTAssertEqual(MacWindow.contentWidth(current: 960, songsSidebar: false), 960)
+        XCTAssertEqual(MacWindow.contentWidth(current: 1500, songsSidebar: false), 1500)
+    }
 }
 #endif

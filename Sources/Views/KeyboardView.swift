@@ -101,6 +101,7 @@ struct KeyboardView: View {
                 .buttonStyle(PadStyle())
                 .disabled(octave <= Studio.octaveRange.lowerBound)
                 .accessibilityLabel("Octave down")
+                .chipHelp(.octaveDown)
                 .accessibilityValue("\(octave - 1)")
 
                 Button {
@@ -111,6 +112,7 @@ struct KeyboardView: View {
                 .buttonStyle(PadStyle())
                 .disabled(octave >= Studio.octaveRange.upperBound)
                 .accessibilityLabel("Octave up")
+                .chipHelp(.octaveUp)
                 .accessibilityValue("\(octave - 1)")
             }
 
@@ -159,6 +161,7 @@ struct KeyboardView: View {
             }
             .buttonStyle(PadStyle(active: armed))
             .accessibilityLabel("Rest")
+            .chipHelp(armed ? .restDisarm : .restArm)
             .accessibilityAddTraits(SelectionAccessibility.traits(selected: armed))
             .accessibilityHint(armed ? "Disarms, back to the note you had" : "Writes a rest")
         }
@@ -202,6 +205,7 @@ struct KeyboardView: View {
         // answers by reversing the list: B above C, "No key" at the bottom.
         .menuOrder(.fixed)
         .accessibilityLabel("Key")
+        .chipHelp(.key)
         .accessibilityValue(KeyMark.buttonValue(current))
     }
 

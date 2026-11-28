@@ -111,7 +111,8 @@ struct PatternBar: View {
             ChipStepper(label: "STEPS",
                         value: studio.patternLength,
                         range: Chip.patternLengthRange,
-                        onChange: { studio.setPatternLength(studio.patternLength + $0 * 4) })
+                        onChange: { studio.setPatternLength(studio.patternLength + $0 * 4) },
+                        help: .init(decrease: .stepsDown, increase: .stepsUp))
                 .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
                 .chipTray()
     }
@@ -228,6 +229,7 @@ struct PatternBar: View {
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
         .accessibilityLabel("Add pattern")
+        .chipHelp(.newPattern)
     }
 
     private func chip(index: Int, pattern: Pattern) -> some View {

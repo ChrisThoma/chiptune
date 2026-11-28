@@ -79,10 +79,39 @@ extension SongListView {
     #endif
 }
 
+/// The order the Mac's songs sidebar keeps its rows in while it stays open.
+///
+/// The library comes newest first, and opening a song saves it, so a plain
+/// reload would move the row just clicked to the top, out from under the
+/// pointer. Rows already shown keep their places, songs new to the list
+/// (a new song, an import, a duplicate) arrive at the top in the library's
+/// order, and deleted ones leave. The library's copy of each song is the one
+/// returned, so a rename shows.
+enum SongSidebarOrder {
+    static func merge(shown: [UUID], library: [Song]) -> [Song] {
+        let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let known = Set(shown)
+        let arrived = library.filter { !known.contains($0.id) }
+        return arrived + shown.compactMap { byID[$0] }
+    }
+}
+
 /// Browse, open, duplicate and delete saved songs. Everything is autosaved, so
 /// this is the whole library rather than a list of things you remembered to save.
+///
+/// A sheet on iOS. On the Mac it is a sidebar beside the editor instead
+/// (`Style.sidebar`), which stays open while songs are opened from it: the
+/// same rows, actions, alerts and claims, without the navigation chrome, and
+/// asking `mayChangeSong` before anything that would swap the open song.
 struct SongListView: View {
+    enum Style { case sheet, sidebar }
+
     @Bindable var studio: Studio
+    var style: Style = .sheet
+    /// Asked before the sidebar opens, creates, imports or deletes the open
+    /// song, or renames it. The sheet is only ever up when nothing else is,
+    /// so it never needs to ask.
+    var mayChangeSong: () -> Bool = { true }
     @Environment(\.dismiss) private var dismiss
     @State private var songs: [Song] = []
     /// Song queued for deletion, held while the confirmation is up.
@@ -105,6 +134,92 @@ struct SongListView: View {
     @State private var dropTargeted = false
 
     var body: some View {
+        presented
+        .preferredColorScheme(.dark)
+        .onAppear { reload() }
+        // The sidebar outlives song changes made elsewhere (File > New,
+        // an import, Duplicate, a delete), so it re-reads the library then.
+        .onChange(of: studio.song.id) { _, _ in
+            if style == .sidebar { reload() }
+        }
+        // On iOS 26 iPhone and on every iPad this presents as a popover, and
+        // UIKit drops `.cancel`-role actions from a popover, so a
+        // confirmationDialog here would leave no way out but tapping
+        // outside. `.alert` always presents modally and keeps both buttons.
+        .alert("Delete “\(pendingDelete?.name ?? "")”?",
+               isPresented: Binding(isPresenting: $pendingDelete)) {
+            Button("Delete song", role: .destructive) {
+                if let song = pendingDelete, song.id != studio.song.id || mayChangeSong() {
+                    studio.delete(song)
+                }
+                claimDeleteError()
+                pendingDelete = nil
+                reload()
+            }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("This can't be undone.")
+        }
+        .songFileImporter(isPresented: $showingImporter, studio: studio) { imported in
+            if imported {
+                finish()
+            } else {
+                claimImportError()
+            }
+        }
+        // Deferred one runloop tick, the same as the file importer and the
+        // drop destination above: presenting this alert in the same
+        // transaction as the share sheet's own dismissal can make SwiftUI
+        // drop the alert's presentation.
+        .songShareSheet(for: studio, onFailure: { message in
+            DispatchQueue.main.async { shareFailure = message }
+        })
+        #if os(iOS)
+        .background {
+            AlertTextFieldBridge(isPresented: renaming != nil) { field in
+                SongNameFieldAccessibility.apply(to: field)
+                SongRenameAlertStyle.apply(to: field)
+            }
+        }
+        #endif
+        .alert("Rename song", isPresented: Binding(isPresenting: $renaming)) {
+            TextField("Name", text: $renameText)
+            Button("Cancel", role: .cancel) { renaming = nil }
+            Button("Rename") {
+                if let song = renaming, song.id != studio.song.id || mayChangeSong() {
+                    studio.rename(song, to: renameText)
+                }
+                claimStorageError()
+                renaming = nil
+                reload()
+            }
+            // A blank name, or one that collides with a different existing
+            // song's name, is rejected by the model; gray the button out
+            // instead of letting it dismiss and silently do nothing.
+            .disabled({
+                let trimmed = renameText.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty { return true }
+                return songs.contains { $0.id != renaming?.id && $0.name == trimmed }
+            }())
+        }
+        // Failures raised in here get their own presenters, bound to local
+        // state rather than to the studio; see `claimStorageError()`.
+        .errorAlert("Save failed", message: $saveError)
+        .errorAlert("Delete failed", message: $deleteFailure)
+        .errorAlert("Import failed", message: $importFailure)
+        .errorAlert("Share failed", message: $shareFailure)
+        .errorAlert(UnreadableSongs.title, message: $unreadableNotice)
+    }
+
+    @ViewBuilder
+    private var presented: some View {
+        switch style {
+        case .sheet: sheet
+        case .sidebar: sidebar
+        }
+    }
+
+    private var sheet: some View {
         NavigationStack {
             Group {
                 if songs.isEmpty {
@@ -143,14 +258,7 @@ struct SongListView: View {
                 // importer defers: importing (and dismissing) inside the
                 // drop's own transaction can make SwiftUI drop the error
                 // alert's presentation.
-                DispatchQueue.main.async {
-                    if studio.importDropped(drop) {
-                        reload()
-                        dismiss()
-                    } else {
-                        claimImportError()
-                    }
-                }
+                DispatchQueue.main.async { importDropped(drop) }
                 return true
             } isTargeted: { dropTargeted = $0 }
             .overlay {
@@ -181,17 +289,7 @@ struct SongListView: View {
                 }
                 ToolbarItem(id: "SongListView.AddMenu", placement: SongListView.addPlacement) {
                     Menu {
-                        Button {
-                            studio.newSong()
-                            dismiss()
-                        } label: {
-                            Label("New song", systemImage: "doc.badge.plus")
-                        }
-                        Button {
-                            showingImporter = true
-                        } label: {
-                            Label("Import song…", systemImage: "square.and.arrow.down")
-                        }
+                        addMenuItems
                     } label: {
                         Image(systemName: "plus")
                             .accessibilityLabel("Add")
@@ -208,71 +306,6 @@ struct SongListView: View {
             .tint(Theme.text)
         }
         .macSheetSize(width: 560, height: 620)
-        .preferredColorScheme(.dark)
-        .onAppear { reload() }
-        // On iOS 26 iPhone and on every iPad this presents as a popover, and
-        // UIKit drops `.cancel`-role actions from a popover, so a
-        // confirmationDialog here would leave no way out but tapping
-        // outside. `.alert` always presents modally and keeps both buttons.
-        .alert("Delete “\(pendingDelete?.name ?? "")”?",
-               isPresented: Binding(isPresenting: $pendingDelete)) {
-            Button("Delete song", role: .destructive) {
-                if let song = pendingDelete { studio.delete(song) }
-                claimDeleteError()
-                pendingDelete = nil
-                reload()
-            }
-            Button("Cancel", role: .cancel) { pendingDelete = nil }
-        } message: {
-            Text("This can't be undone.")
-        }
-        .songFileImporter(isPresented: $showingImporter, studio: studio) { imported in
-            if imported {
-                dismiss()
-            } else {
-                claimImportError()
-            }
-        }
-        // Deferred one runloop tick, the same as the file importer and the
-        // drop destination above: presenting this alert in the same
-        // transaction as the share sheet's own dismissal can make SwiftUI
-        // drop the alert's presentation.
-        .songShareSheet(for: studio, onFailure: { message in
-            DispatchQueue.main.async { shareFailure = message }
-        })
-        #if os(iOS)
-        .background {
-            AlertTextFieldBridge(isPresented: renaming != nil) { field in
-                SongNameFieldAccessibility.apply(to: field)
-                SongRenameAlertStyle.apply(to: field)
-            }
-        }
-        #endif
-        .alert("Rename song", isPresented: Binding(isPresenting: $renaming)) {
-            TextField("Name", text: $renameText)
-            Button("Cancel", role: .cancel) { renaming = nil }
-            Button("Rename") {
-                if let song = renaming { studio.rename(song, to: renameText) }
-                claimStorageError()
-                renaming = nil
-                reload()
-            }
-            // A blank name, or one that collides with a different existing
-            // song's name, is rejected by the model; gray the button out
-            // instead of letting it dismiss and silently do nothing.
-            .disabled({
-                let trimmed = renameText.trimmingCharacters(in: .whitespaces)
-                if trimmed.isEmpty { return true }
-                return songs.contains { $0.id != renaming?.id && $0.name == trimmed }
-            }())
-        }
-        // Failures raised in here get their own presenters, bound to local
-        // state rather than to the studio; see `claimStorageError()`.
-        .errorAlert("Save failed", message: $saveError)
-        .errorAlert("Delete failed", message: $deleteFailure)
-        .errorAlert("Import failed", message: $importFailure)
-        .errorAlert("Share failed", message: $shareFailure)
-        .errorAlert(UnreadableSongs.title, message: $unreadableNotice)
     }
 
     /// Moves a storage failure off the studio and onto this sheet's alert.
@@ -314,7 +347,10 @@ struct SongListView: View {
     }
 
     private func reload() {
-        songs = studio.loadLibrary()
+        let library = studio.loadLibrary()
+        songs = style == .sidebar
+            ? SongSidebarOrder.merge(shown: songs.map(\.id), library: library)
+            : library
         // An unread-song notice still waiting on the editor (launch alert not
         // yet shown) moves onto this sheet, the one presenter that is visible.
         if let notice = studio.unreadableSongsNotice {
@@ -323,12 +359,179 @@ struct SongListView: View {
         }
     }
 
+    /// The sheet closes once it has done its job; the sidebar stays.
+    private func finish() {
+        if style == .sheet { dismiss() }
+    }
+
+    private func open(_ song: Song) {
+        if song.id != studio.song.id {
+            guard mayChangeSong() else { return }
+            studio.open(song)
+        }
+        finish()
+    }
+
+    private func importDropped(_ drop: SongDrop) {
+        guard mayChangeSong() else { return }
+        if studio.importDropped(drop) {
+            reload()
+            finish()
+        } else {
+            claimImportError()
+        }
+    }
+
+    /// New song and Import song…, the "+" menu's two rows in the sheet's
+    /// toolbar and the sidebar's header.
+    @ViewBuilder
+    private var addMenuItems: some View {
+        Button {
+            guard mayChangeSong() else { return }
+            studio.newSong()
+            finish()
+        } label: {
+            Label("New song", systemImage: "doc.badge.plus")
+        }
+        Button {
+            guard mayChangeSong() else { return }
+            showingImporter = true
+        } label: {
+            Label("Import song…", systemImage: "square.and.arrow.down")
+        }
+    }
+
+    // MARK: Sidebar
+
+    /// The Mac's sidebar: a SONGS header with the same "+" menu, then a row
+    /// per song. The open song is marked with the transport's ▸ and its name
+    /// in bold, the way the editor marks a selected pattern, rather than a
+    /// coloured row band; right-click has every per-song action.
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text("SONGS")
+                    .chipFont(12, weight: .bold)
+                    .foregroundStyle(Theme.dim)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Menu {
+                    addMenuItems
+                } label: {
+                    Image(systemName: "plus")
+                        .symbolFont(15, weight: .semibold)
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(PressDimStyle())
+                #if os(macOS)
+                .menuIndicator(.hidden)
+                #endif
+                .fixedSize()
+                .accessibilityLabel("Add")
+                .chipHelp("New song or import one")
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .frame(height: 48)
+
+            Rectangle()
+                .fill(Theme.grid.opacity(0.5))
+                .frame(height: 1)
+
+            if songs.isEmpty {
+                Text("No songs yet. Songs save themselves as you go.")
+                    .chipFont(12, weight: .regular)
+                    .foregroundStyle(Theme.dim)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(songs) { song in
+                            sidebarRow(song)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                .scrollIndicators(.automatic)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.background)
+        // Dropping a song file here imports it, as in the sheet.
+        .dropDestination(for: SongDrop.self) { drops, _ in
+            guard let drop = drops.first else { return false }
+            DispatchQueue.main.async { importDropped(drop) }
+            return true
+        } isTargeted: { dropTargeted = $0 }
+        .overlay {
+            SongDropBorder(isTargeted: dropTargeted)
+        }
+    }
+
+    private func sidebarRow(_ listed: Song) -> some View {
+        let isOpen = listed.id == studio.song.id
+        // The open song as it is now: its name is typed in the title bar and
+        // its tempo nudged in the transport, ahead of the next autosave.
+        let song = isOpen ? studio.song : listed
+
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("▸")
+                .chipFont(13, weight: .bold)
+                .foregroundStyle(Theme.accentGreen)
+                .opacity(isOpen ? 1 : 0)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(song.name)
+                    .chipFont(13, weight: isOpen ? .bold : .medium)
+                    .foregroundStyle(isOpen ? Theme.text : Theme.text.opacity(0.85))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(sidebarDetail(song))
+                    .chipFont(10, weight: .regular)
+                    .foregroundStyle(Theme.dim)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 12)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { open(listed) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { open(listed) }
+        .draggable(SongFile(song: listed))
+        .contextMenu {
+            renameAction(listed)
+            duplicateAction(listed)
+            shareAction(listed)
+            Divider()
+            deleteAction(listed)
+        }
+    }
+
+    /// The sheet's detail line, fitted to the sidebar: the date without its
+    /// year when it's this year's.
+    private func sidebarDetail(_ song: Song) -> String {
+        let sameYear = Calendar.current.isDate(song.modified, equalTo: Date(), toGranularity: .year)
+        let date = sameYear
+            ? song.modified.formatted(.dateTime.month(.abbreviated).day())
+            : song.modified.formatted(.dateTime.month(.abbreviated).year())
+        return "\(Format.bpm(song.tempo)) · \(Format.count(song.patterns.count, "pattern")) · \(date)"
+    }
+
     private func row(_ song: Song) -> some View {
         let isOpen = song.id == studio.song.id
 
         return Button {
-            if !isOpen { studio.open(song) }
-            dismiss()
+            open(song)
         } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -382,6 +585,7 @@ struct SongListView: View {
 
     private func renameAction(_ song: Song) -> some View {
         Button {
+            guard song.id != studio.song.id || mayChangeSong() else { return }
             renameText = song.name
             renaming = song
         } label: {
@@ -411,6 +615,7 @@ struct SongListView: View {
     private func deleteAction(_ song: Song) -> some View {
         // Asks first rather than acting on the tap — a song is not recoverable.
         Button(role: .destructive) {
+            guard song.id != studio.song.id || mayChangeSong() else { return }
             pendingDelete = song
         } label: {
             Label("Delete", systemImage: "trash")

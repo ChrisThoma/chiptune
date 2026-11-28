@@ -54,13 +54,15 @@ struct KeyCatcher: NSViewRepresentable {
                       !(window.firstResponder is NSText) else { return }
                 window.makeFirstResponder(self)
             }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
                 guard let self else { return event }
                 switch event.type {
                 case .keyDown:
                     if Self.typeSpaceIntoField(event) { return nil }
                     return self.handleKey(event) ? nil : event
-                case .leftMouseDown:
+                // A right-click too, so a track header's menu acts on a
+                // committed name rather than one still being typed.
+                case .leftMouseDown, .rightMouseDown:
                     self.endTextEditingIfClickedAway(event)
                     return event
                 default: return event

@@ -314,6 +314,11 @@ struct ContentView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingSongs = false
+    #if os(macOS)
+    /// The Mac's songs sidebar, in place of the iOS sheet; kept across
+    /// launches (`MacSongsSidebar`).
+    @State private var songsSidebarVisible = MacSongsSidebar.isVisible(in: .standard)
+    #endif
     @State private var showingArrangement = false
     @State private var showingShare = false
     // Snapshot which pattern the clear dialog targets at the moment it's
@@ -405,6 +410,9 @@ struct ContentView: View {
             // Here rather than beside `\.editor` below, whose modifier chain
             // is already at the type checker's limit.
             .focusedSceneValue(\.macEditor, macEditorActions)
+            // The window can't be dragged narrower than the editor plus an
+            // open sidebar.
+            .background(MacWindowWidth(songsSidebar: songsSidebarVisible))
             #endif
             // Dropping a song file on the editor opens it, the same as
             // picking it in the importer, and a file that isn't a song gets
@@ -614,7 +622,12 @@ struct ContentView: View {
         .task {
             switch ScreenshotMode.requested {
             case .arrangement: showingArrangement = true
-            case .library: showingSongs = true
+            case .library:
+                #if os(macOS)
+                setSongsSidebar(visible: true)
+                #else
+                showingSongs = true
+                #endif
             case .export: showingExport = true
             // The shot is taken several seconds after launch, so starting the
             // transport here — same call the PLAY button makes — leaves
@@ -679,7 +692,30 @@ struct ContentView: View {
                 textEditing: MacTextEditing.shared.isEditing),
             isPlaying: studio.isPlaying,
             songMode: studio.songMode,
-            openGuide: { openGuide() })
+            songsVisible: songsSidebarVisible,
+            openGuide: { openGuide() },
+            toggleSongs: { setSongsSidebar(visible: !songsSidebarVisible) })
+    }
+
+    /// The songs button and View > Show Songs. Not a presentation, so
+    /// nothing over the editor blocks it; the window widens first if the
+    /// sidebar wouldn't otherwise fit (`MacWindow.contentWidth`).
+    private func setSongsSidebar(visible: Bool) {
+        if visible { MacWindowWidth.ensure(songsSidebar: true) }
+        songsSidebarVisible = visible
+        MacSongsSidebar.setVisible(visible, in: .standard)
+    }
+
+    /// Whether the sidebar may swap the open song now: not while a dialog
+    /// holds state about this one (the same guard as File > New), and with
+    /// a title-bar rename closed out first, as the sheet did before opening.
+    private func sidebarMayChangeSong() -> Bool {
+        guard EditorPresentation.canChangeSong(songBoundPresented: songBoundPresented) else {
+            NSSound.beep()
+            return false
+        }
+        endRenaming()
+        return true
     }
 
     /// Help > Chiptune Help, behind the same guard as the other screens.
@@ -859,6 +895,16 @@ struct ContentView: View {
     private func bottomKeysEditor(_ layout: ChipLayout) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                // The songs sidebar pushes the grid right and stops at the
+                // piano, which keeps the full width (`MacWindow`).
+                if songsSidebarVisible {
+                    SongListView(studio: studio, style: .sidebar,
+                                 mayChangeSong: { sidebarMayChangeSong() })
+                        .frame(width: MacWindow.songsSidebarWidth)
+                    Rectangle()
+                        .fill(Theme.grid.opacity(0.5))
+                        .frame(width: 1)
+                }
                 VStack(spacing: 0) {
                     chrome(layout)
                     editorGrid
@@ -1046,8 +1092,9 @@ struct ContentView: View {
     /// Still comfortably tappable at either size, and dimmed rather than
     /// hidden when there's nothing to undo, so the row doesn't reflow as you
     /// edit.
-    private func historyButton(_ symbol: String, label: String, enabled: Bool,
-                               width: CGFloat, action: @escaping () -> Void) -> some View {
+    private func historyButton(_ symbol: String, label: String, help: ControlHelp.Control,
+                               enabled: Bool, width: CGFloat,
+                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .symbolFont(15, weight: .semibold)
@@ -1061,6 +1108,7 @@ struct ContentView: View {
         // A dimmed undo/redo shouldn't glow as if it were live.
         .hoverEffectDisabled(!enabled)
         .accessibilityLabel(label)
+        .chipHelp(help)
     }
 
     /// Commits whatever is in the name field and closes the undo run, for the
@@ -1088,7 +1136,11 @@ struct ContentView: View {
             // Browsing saved songs used to be buried two levels into the •••
             // menu, which made it feel like the app had no library at all.
             Button {
+                #if os(macOS)
+                setSongsSidebar(visible: !songsSidebarVisible)
+                #else
                 openSongs()
+                #endif
             } label: {
                 Image(systemName: "music.note.list")
                     .symbolFont(layout.titleIconGlyphSize)
@@ -1099,6 +1151,12 @@ struct ContentView: View {
             .buttonStyle(PressDimStyle())
             .hoverEffect(.highlight)
             .accessibilityLabel("Songs")
+            #if os(macOS)
+            .accessibilityValue(songsSidebarVisible ? "Shown" : "Hidden")
+            .chipHelp(ControlHelp.songs(sidebarVisible: songsSidebarVisible))
+            #else
+            .chipHelp(.songs)
+            #endif
 
             // Bound through `setSongName` rather than at `song.name` directly,
             // so a rename is one undo step. Reading straight from the model
@@ -1137,10 +1195,10 @@ struct ContentView: View {
 
             // Both close any open rename first, so undo lands on the step the
             // user can see rather than on one still being typed.
-            historyButton("arrow.uturn.backward", label: "Undo",
+            historyButton("arrow.uturn.backward", label: "Undo", help: .undo,
                           enabled: studio.canUndo,
                           width: layout.historyButtonWidth) { endRenaming(); studio.undo() }
-            historyButton("arrow.uturn.forward", label: "Redo",
+            historyButton("arrow.uturn.forward", label: "Redo", help: .redo,
                           enabled: studio.canRedo,
                           width: layout.historyButtonWidth) { endRenaming(); studio.redo() }
 
@@ -1259,6 +1317,7 @@ struct ContentView: View {
             }
             .chipMenuStyle()
             .accessibilityLabel("Song menu")
+            .chipHelp(.songMenu)
             // Anchored to the menu it was chosen from, so the list appears
             // where the finger already is; a phone gets it as a sheet.
             .popover(isPresented: $showingKeyboardHelp) {

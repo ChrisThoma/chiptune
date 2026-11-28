@@ -7,22 +7,24 @@ import SwiftUI
 /// the enabled rules are tested without a menu bar.
 enum MacMenuCommand: CaseIterable {
     // File
-    case newSong, open, songs, duplicateSong, exportSong, exportMedia
+    case newSong, open, duplicateSong, exportSong, exportMedia
     // Edit
     case undo, redo
     // Pattern
     case newPattern, arrangement, clearPattern
     // Playback
     case playStop, patternMode, songMode
+    // View: shows or hides the songs sidebar.
+    case songs
     // Help
     case help
 
     var key: KeyEquivalent {
         switch self {
         case .newSong, .newPattern: return "n"
-        case .open, .songs: return "o"
+        case .open: return "o"
         case .duplicateSong: return "d"
-        case .exportSong: return "s"
+        case .exportSong, .songs: return "s"
         case .exportMedia: return "e"
         case .undo, .redo: return "z"
         case .arrangement: return "a"
@@ -42,8 +44,11 @@ enum MacMenuCommand: CaseIterable {
         case .newSong, .open, .duplicateSong, .exportMedia, .undo, .clearPattern,
              .patternMode, .songMode, .help:
             return .command
-        case .songs, .exportSong, .redo, .newPattern, .arrangement:
+        case .exportSong, .redo, .newPattern, .arrangement:
             return [.command, .shift]
+        // The Mac's sidebar chord (Finder, Mail, Notes).
+        case .songs:
+            return [.control, .command]
         case .playStop:
             return []
         }
@@ -53,7 +58,7 @@ enum MacMenuCommand: CaseIterable {
         switch self {
         case .newSong: return "New Song"
         case .open: return "Open…"
-        case .songs: return "Songs…"
+        case .songs: return Self.songsTitle(sidebarVisible: false)
         case .duplicateSong: return "Duplicate Song"
         case .exportSong: return "Export Song…"
         case .exportMedia: return "Export Audio or Video…"
@@ -67,6 +72,11 @@ enum MacMenuCommand: CaseIterable {
         case .songMode: return "Play Song (SONG)"
         case .help: return "Chiptune Help"
         }
+    }
+
+    /// View > Show Songs or Hide Songs: what choosing the row will do.
+    static func songsTitle(sidebarVisible: Bool) -> String {
+        sidebarVisible ? "Hide Songs" : "Show Songs"
     }
 }
 
@@ -98,9 +108,12 @@ struct MacMenuState: Equatable {
         // changing under them, as on iOS.
         case .newSong, .open, .duplicateSong, .exportSong, .newPattern, .clearPattern:
             return canChangeSong
+        // The sidebar neither presents anything nor changes the song.
+        case .songs:
+            return true
         // A second presentation is ignored, and Space behind a sheet does
         // nothing on iOS.
-        case .songs, .exportMedia, .arrangement, .help, .playStop, .patternMode, .songMode:
+        case .exportMedia, .arrangement, .help, .playStop, .patternMode, .songMode:
             return !anyPresented
         }
     }

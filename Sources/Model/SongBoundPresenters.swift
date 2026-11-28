@@ -10,6 +10,9 @@ struct SongBoundPresenters: Equatable {
         /// Docked beside the grid the editor is not the popover the grid
         /// reports as `.trackSound`, so it reports these itself.
         case trackClear, trackDelete
+        /// The same two alerts raised from the Mac's right-click menu on a
+        /// track header, which the grid hosts apart from the sound column.
+        case trackMenuClear, trackMenuDelete
         /// The guide holds no song state, but it covers the editor from places
         /// nothing else reports, such as the docked sound panel.
         case guide
