@@ -4,6 +4,7 @@ Patterny môžu mať 4 až 64 krokov a dajú sa spájať do aranžmánu. Skladba
 
 PÍSANIE
 • Skladajte v mriežke nôt so 4 až 64 krokmi na pattern
+• Vyberte tóninu skladby a klavír očísluje noty, ktoré sa do nej hodia, od 1 do 7
 • Nastavte stopu tak, aby noty boli krátko odseknuté alebo doznievali
 • Tempo zadajte číslom alebo ho posúvajte po krokoch
 • Akúkoľvek zmenu ľahko vrátite späť

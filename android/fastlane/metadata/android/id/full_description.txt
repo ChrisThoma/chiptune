@@ -4,6 +4,7 @@ Pola bisa diatur dari 4 sampai 64 langkah dan dirangkai menjadi aransemen. Denga
 
 MENULIS
 • Menulis di grid not dengan 4 sampai 64 langkah per pola
+• Pilih nada dasar lagumu, lalu piano memberi nomor 1 sampai 7 pada not yang cocok
 • Atur agar not berhenti singkat atau dibiarkan berbunyi
 • Atur tempo dengan mengetik angkanya atau menggesernya satu langkah demi satu langkah
 • Urungkan perubahan apa pun dengan mudah

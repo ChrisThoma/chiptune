@@ -4,6 +4,7 @@ Mönster kan vara från 4 till 64 steg och kedjas ihop till ett arrangemang. Så
 
 SKRIV
 • Komponera i ett rutnät av toner med 4 till 64 steg per mönster
+• Välj tonart för din låt, så numrerar pianot tonerna som passar, från 1 till 7
 • Anpassa spåret så att toner klipps av kort eller får klinga ut
 • Ställ in tempot genom att skriva det eller justera det ett steg i taget
 • Ångra enkelt alla ändringar

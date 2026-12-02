@@ -4,6 +4,7 @@ Els patrons es poden configurar de 4 a 64 passos i encadenar en un arranjament. 
 
 ESCRIURE
 • Compon en una graella de notes de 4 a 64 passos per patró
+• Tria la tonalitat de la cançó i el piano numera de l'1 al 7 les notes que hi encaixen
 • Talla les notes curtes o deixa-les ressonar
 • Escriu el tempo o canvia'l pas a pas
 • Desfés qualsevol canvi fàcilment

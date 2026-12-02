@@ -4,6 +4,7 @@ Vzorce (patterns) lahko nastavite od 4 do 64 korakov in jih povežete v aranžma
 
 PISANJE
 • Komponirajte na mreži not s 4 do 64 koraki na vzorec
+• Izberite tonaliteto pesmi in klavir oštevilči note, ki sodijo vanjo, od 1 do 7
 • Note skrajšajte ali jih pustite zveneti
 • Tempo vpišite ali ga spreminjajte korak za korakom
 • Vsako spremembo preprosto razveljavite

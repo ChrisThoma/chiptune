@@ -4,6 +4,7 @@ Mønstre kan sættes fra 4 til 64 trin og kædes sammen til et arrangement. Så 
 
 SKRIV
 • Komponer i et gitter af noder med 4 til 64 trin pr. mønster
+• Vælg tonearten for din sang, så nummererer klaveret de noder, der passer, fra 1 til 7
 • Tilpas dit spor, så noder klippes kort eller får lov at klinge ud
 • Indstil tempoet ved at skrive det eller justere det et trin ad gangen
 • Fortryd nemt alle ændringer
