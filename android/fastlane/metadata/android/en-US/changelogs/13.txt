@@ -1,0 +1,1 @@
+Pick your song's key with the new KEY button above the piano. The piano then numbers the notes in that key from 1 to 7, so you can see which ones fit.
