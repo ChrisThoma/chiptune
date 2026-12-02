@@ -54,7 +54,27 @@ class MusicalKeyTest {
         assertEquals("C maj", MusicalKey(0, MusicalKey.Scale.MAJOR).shortLabel)
         assertEquals("F# min", MusicalKey(6, MusicalKey.Scale.MINOR).shortLabel)
         assertEquals("C major", MusicalKey(0, MusicalKey.Scale.MAJOR).spokenLabel)
-        assertEquals("A# minor", MusicalKey(10, MusicalKey.Scale.MINOR).spokenLabel)
+        assertEquals("B flat minor", MusicalKey(10, MusicalKey.Scale.MINOR).spokenLabel)
+    }
+
+    @Test fun rootNamesUseFlatsForMajorAndSharpsForMinorWhereConventional() {
+        val major = listOf("C", "D\u266D", "D", "E\u266D", "E", "F", "F#", "G", "A\u266D", "A", "B\u266D", "B")
+        val minor = listOf("C", "C#", "D", "E\u266D", "E", "F", "F#", "G", "G#", "A", "B\u266D", "B")
+        assertEquals(major, (0..11).map { MusicalKey.rootName(it, MusicalKey.Scale.MAJOR) })
+        assertEquals(minor, (0..11).map { MusicalKey.rootName(it, MusicalKey.Scale.MINOR) })
+    }
+
+    @Test fun flatAndSharpKeysInButtonAndSpokenLabels() {
+        assertEquals("B\u266D maj", MusicalKey(10, MusicalKey.Scale.MAJOR).shortLabel)
+        assertEquals("E\u266D min", MusicalKey(3, MusicalKey.Scale.MINOR).shortLabel)
+        assertEquals("B flat major", MusicalKey(10, MusicalKey.Scale.MAJOR).spokenLabel)
+        assertEquals("F sharp minor", MusicalKey(6, MusicalKey.Scale.MINOR).spokenLabel)
+        assertEquals("C sharp minor", MusicalKey(1, MusicalKey.Scale.MINOR).spokenLabel)
+        assertEquals("D flat major", MusicalKey(1, MusicalKey.Scale.MAJOR).spokenLabel)
+        for (r in 0..11) for (sc in MusicalKey.Scale.entries) {
+            val spoken = MusicalKey(r, sc).spokenLabel
+            assertFalse(spoken, spoken.contains("\u266D") || spoken.contains("#"))
+        }
     }
 
     @Test fun cMajorDegreesRunOneToSevenOnTheWhiteKeys() {

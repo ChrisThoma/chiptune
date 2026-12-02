@@ -72,15 +72,28 @@ struct MusicalKey: Codable, Equatable, Hashable {
         Self.pitchClass(midi) == root
     }
 
-    private var rootName: String {
-        NoteName.names[Self.pitchClass(root)]
+    private static let majorRoots = ["C", "D\u{266D}", "D", "E\u{266D}", "E", "F", "F#", "G", "A\u{266D}", "A", "B\u{266D}", "B"]
+    private static let minorRoots = ["C", "C#", "D", "E\u{266D}", "E", "F", "F#", "G", "G#", "A", "B\u{266D}", "B"]
+
+    /// The conventional spelling of a key's root: flats for most major keys,
+    /// sharps for most minor ones. Only key names use it; the grid keeps
+    /// `NoteName.names`.
+    static func rootName(_ root: Int, scale: Scale) -> String {
+        let names = scale == .major ? majorRoots : minorRoots
+        return names[((root % 12) + 12) % 12]
     }
 
-    /// "C maj", "F# min": fits the KEY button.
+    private var rootName: String { Self.rootName(root, scale: scale) }
+
+    /// "C maj", "B\u{266D} maj", "F# min": fits the KEY button.
     var shortLabel: String { "\(rootName) \(scale.shortName)" }
 
-    /// "C major": what VoiceOver reads.
-    var spokenLabel: String { "\(rootName) \(scale.spokenName)" }
+    /// "B flat major", "F sharp minor": what VoiceOver reads.
+    var spokenLabel: String {
+        let spoken = rootName.replacingOccurrences(of: "\u{266D}", with: " flat")
+            .replacingOccurrences(of: "#", with: " sharp")
+        return "\(spoken) \(scale.spokenName)"
+    }
 }
 
 /// Text for the KEY button and the piano keys' VoiceOver values, kept out of

@@ -71,8 +71,9 @@ PU1, PU2, TRI, NOI = 0, 1, 2, 3
 
 
 class Song:
-    def __init__(self, name, tempo):
-        self.name, self.tempo = name, tempo
+    def __init__(self, name, tempo, key=None):
+        # key: (pitch class 0-11, "major"|"minor") or None
+        self.name, self.tempo, self.key = name, tempo, key
         self.tracks, self.patterns, self.arrangement = [], [], []
 
     def track(self, kind, instrument, name=None):
@@ -102,9 +103,12 @@ class Song:
                                  "patternID": pattern["id"], "repeats": repeats})
 
     def json(self):
-        return {"id": uid(f"sample {self.name}"), "name": self.name,
-                "tempo": self.tempo, "modified": 0, "tracks": self.tracks,
-                "patterns": self.patterns, "arrangement": self.arrangement}
+        d = {"id": uid(f"sample {self.name}"), "name": self.name,
+             "tempo": self.tempo, "modified": 0, "tracks": self.tracks,
+             "patterns": self.patterns, "arrangement": self.arrangement}
+        if self.key:
+            d["key"] = {"root": self.key[0], "scale": self.key[1]}
+        return d
 
 
 # --- Sky Arcade -------------------------------------------------------------
@@ -179,7 +183,7 @@ def sky_arcade():
 # fits minor and major chords alike), the tune and the pad held.
 
 def rainy_waltz():
-    s = Song("Rainy Waltz", 100)
+    s = Song("Rainy Waltz", 100, key=(9, "minor"))
     s.track(PU1, inst(1, 0.55, 0.35, sustain=True), "Melody")
     s.track(PU1, inst(3, 0.25, 1.2, sustain=True), "Pad")
     s.track(PU2, inst(1, 0.45, 0.2, arpeggio=[0, 7]), "Pah")
@@ -236,7 +240,7 @@ def rainy_waltz():
 # channel set, so the arrangement is the thing to look at.
 
 def tower_climb():
-    s = Song("Tower Climb", 140)
+    s = Song("Tower Climb", 140, key=(2, "minor"))
     s.track(PU1, inst(2, 0.8, 0.35))                    # Lead
     s.track(PU2, inst(1, 0.6, 0.5))                     # Harmony
     s.track(TRI, inst(2, 0.9, 0.22))                    # Pluck bass

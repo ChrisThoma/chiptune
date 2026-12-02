@@ -79,6 +79,14 @@ final class HelpGuideTests: XCTestCase {
         XCTAssertFalse(text("Hold", in: .sound).isEmpty)
     }
 
+    func testKeyEntryFollowsTheOctaveArrows() {
+        let notes = terms(.notes)
+        let arrows = notes.firstIndex(of: "‹ ›")
+        XCTAssertNotNil(arrows)
+        XCTAssertEqual(notes[(arrows ?? 0) + 1], "KEY")
+        XCTAssertTrue(text("KEY", in: .notes).contains("1 to 7"))
+    }
+
     func testTrackIsDefinedBeforeTheChannels() {
         XCTAssertEqual(terms(.tracks).first, "Track")
     }

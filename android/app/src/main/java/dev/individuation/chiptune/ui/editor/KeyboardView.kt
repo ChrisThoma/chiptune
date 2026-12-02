@@ -184,7 +184,7 @@ private fun KeyButton(editor: Editor) {
                 )
                 for (root in MusicalKey.ROOTS) {
                     val choice = MusicalKey(root, page)
-                    KeyMenuRow(NoteName.NAMES[root], checked = key == choice, spoken = choice.spokenLabel) { choose(choice) }
+                    KeyMenuRow(MusicalKey.rootName(root, page), checked = key == choice, spoken = choice.spokenLabel) { choose(choice) }
                 }
             }
         }
@@ -343,30 +343,67 @@ private fun PianoKey(
 }
 
 /** A scale degree on an in-key piano key: big and heavy so the scale reads
- * at a glance, the root's 1 a size up and in the track colour. */
+ * at a glance, the root's 1 a size up. [DegreeMark] picks the ink: the root
+ * is in the track colour on a black key, and dark with a bar beneath it on a
+ * white key, where no track colour is readable. */
 @Composable
 private fun DegreeNumber(degree: Int, black: Boolean, selected: Boolean, accent: Color, base: Float, keyWidth: androidx.compose.ui.unit.Dp) {
-    val root = degree == 1
-    val wanted = base * if (root) DEGREE_ROOT_SCALE else DEGREE_SCALE
+    val mark = DegreeMark.style(degree, black, selected)
+    val wanted = base * if (degree == 1) DEGREE_ROOT_SCALE else DEGREE_SCALE
     // A mono digit is 0.6 em wide; keep it inside the key (a narrow black key
     // first) with 2dp each side, at whatever font scale is in force.
     val fontScale = LocalDensity.current.fontScale
     val fits = ((keyWidth.value - 4f) / (0.6f * fontScale)).coerceAtLeast(1f)
-    val color = when {
-        // The selected key is filled with the accent, root or not.
-        selected -> ChipColors.onLight
-        root -> accent
-        black -> ChipColors.text
-        else -> ChipColors.onLight
+    val size = minOf(wanted, fits)
+    fun ink(ink: DegreeMark.Ink) = when (ink) {
+        DegreeMark.Ink.DARK -> ChipColors.onLight
+        DegreeMark.Ink.LIGHT -> ChipColors.text
+        DegreeMark.Ink.ACCENT -> accent
     }
-    Text(
-        degree.toString(),
-        // Black isn't bundled; Compose draws the bundled Bold, the heaviest cut.
-        style = chipFont(minOf(wanted, fits), FontWeight.Black),
-        color = color,
-        maxLines = 1,
-        softWrap = false,
-    )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            degree.toString(),
+            // Black isn't bundled; Compose draws the bundled Bold, the heaviest cut.
+            style = chipFont(size, FontWeight.Black),
+            color = ink(mark.ink),
+            maxLines = 1,
+            softWrap = false,
+        )
+        mark.rootBar?.let { bar ->
+            // About one digit wide, so it reads as an underline, not a stripe.
+            Box(
+                Modifier
+                    .padding(top = 1.dp)
+                    .width((size * 0.6f * fontScale).dp)
+                    .height(maxOf(2f, size * 0.12f * fontScale).dp)
+                    .background(ink(bar), RoundedCornerShape(1.dp)),
+            )
+        }
+    }
+}
+
+/** How a scale-degree number is drawn on a piano key. Against the white
+ * key's 0.88 grey every track colour is too faint to read (amber 1.18:1,
+ * cyan 1.26:1, violet 1.97:1, red 2.30:1; WCAG wants 3:1 for a mark), so
+ * there the root's 1 is dark like the other degrees (14.5:1) and a dark bar
+ * beneath it marks the root. On a black key the track colours read well
+ * (5.3-10.3:1) and the root keeps its colour. Mirrors DegreeMark in
+ * KeyboardView.swift. */
+internal data class DegreeMark(val ink: Ink, val rootBar: Ink?) {
+    enum class Ink { DARK, LIGHT, ACCENT }
+
+    companion object {
+        fun style(degree: Int, black: Boolean, selected: Boolean): DegreeMark {
+            val root = degree == 1
+            val bar = if (root && !black) Ink.DARK else null
+            return when {
+                // The selected key is filled with the accent, root or not.
+                selected -> DegreeMark(Ink.DARK, bar)
+                black -> DegreeMark(if (root) Ink.ACCENT else Ink.LIGHT, null)
+                else -> DegreeMark(Ink.DARK, bar)
+            }
+        }
+    }
 }
 
 private const val DEGREE_SCALE = 1.8f

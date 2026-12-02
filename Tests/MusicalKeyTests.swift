@@ -76,6 +76,7 @@ final class MusicalKeyTests: XCTestCase {
     func testKeyButtonText() {
         XCTAssertEqual(KeyMark.buttonLabel(nil), "KEY")
         XCTAssertEqual(KeyMark.buttonLabel(MusicalKey(root: 6, scale: .minor)), "F# min")
+        XCTAssertEqual(KeyMark.buttonLabel(MusicalKey(root: 10, scale: .major)), "B\u{266D} maj")
         XCTAssertEqual(KeyMark.buttonValue(nil), "none")
         XCTAssertEqual(KeyMark.buttonValue(MusicalKey(root: 0, scale: .major)), "C major")
     }
@@ -87,6 +88,33 @@ final class MusicalKeyTests: XCTestCase {
         XCTAssertEqual(MusicalKey(root: 6, scale: .minor).shortLabel, "F# min")
         XCTAssertEqual(MusicalKey(root: 0, scale: .major).spokenLabel, "C major")
         XCTAssertEqual(MusicalKey(root: 9, scale: .minor).spokenLabel, "A minor")
+    }
+
+    func testRootNamesUseFlatsForMajorAndSharpsForMinorWhereConventional() {
+        let major = ["C", "D\u{266D}", "D", "E\u{266D}", "E", "F", "F#", "G", "A\u{266D}", "A", "B\u{266D}", "B"]
+        let minor = ["C", "C#", "D", "E\u{266D}", "E", "F", "F#", "G", "G#", "A", "B\u{266D}", "B"]
+        XCTAssertEqual((0..<12).map { MusicalKey.rootName($0, scale: .major) }, major)
+        XCTAssertEqual((0..<12).map { MusicalKey.rootName($0, scale: .minor) }, minor)
+    }
+
+    func testFlatAndSharpKeysInButtonAndSpokenLabels() {
+        XCTAssertEqual(MusicalKey(root: 10, scale: .major).shortLabel, "B\u{266D} maj")
+        XCTAssertEqual(MusicalKey(root: 3, scale: .minor).shortLabel, "E\u{266D} min")
+        XCTAssertEqual(MusicalKey(root: 10, scale: .major).spokenLabel, "B flat major")
+        XCTAssertEqual(MusicalKey(root: 6, scale: .minor).spokenLabel, "F sharp minor")
+        XCTAssertEqual(MusicalKey(root: 1, scale: .minor).spokenLabel, "C sharp minor")
+        XCTAssertEqual(MusicalKey(root: 8, scale: .minor).spokenLabel, "G sharp minor")
+        XCTAssertEqual(MusicalKey(root: 1, scale: .major).spokenLabel, "D flat major")
+        XCTAssertFalse((0..<12).flatMap { r in MusicalKey.Scale.allCases.map { MusicalKey(root: r, scale: $0).spokenLabel } }
+            .contains { $0.contains("\u{266D}") || $0.contains("#") })
+    }
+
+    func testSampleSongKeys() throws {
+        let songs = SampleSongs.bundled.load()
+        let byName = Dictionary(uniqueKeysWithValues: songs.map { ($0.name, $0.key) })
+        XCTAssertEqual(byName["Rainy Waltz"] ?? nil, MusicalKey(root: 9, scale: .minor))
+        XCTAssertEqual(byName["Tower Climb"] ?? nil, MusicalKey(root: 2, scale: .minor))
+        XCTAssertNil(byName["Sky Arcade"] ?? nil)
     }
 
     // MARK: Saving

@@ -1107,5 +1107,9 @@
       "patternID": "9AE78D11-8A77-5FD2-88D3-2FFBA08CF90D",
       "repeats": 1
     }
-  ]
+  ],
+  "key": {
+    "root": 9,
+    "scale": "minor"
+  }
 }

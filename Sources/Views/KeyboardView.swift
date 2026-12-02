@@ -184,9 +184,9 @@ struct KeyboardView: View {
                             studio.setKey(choice)
                         } label: {
                             if current == choice {
-                                Label(NoteName.names[root], systemImage: "checkmark")
+                                Label(MusicalKey.rootName(root, scale: scale), systemImage: "checkmark")
                             } else {
-                                Text(NoteName.names[root])
+                                Text(MusicalKey.rootName(root, scale: scale))
                             }
                         }
                     }
@@ -210,20 +210,36 @@ struct KeyboardView: View {
     }
 
     /// The scale degree, so a key's notes read at a glance without
-    /// recolouring any key. The root takes the track's colour, except on the
-    /// lit key, where it would vanish into the fill.
+    /// recolouring any key. `DegreeMark` picks the ink: the root is a size
+    /// up, in the track colour on a black key, and dark with a bar beneath it
+    /// on a white key, where no track colour is readable.
     private func degreeLabel(_ degree: Int, black: Bool, selected: Bool, accent: Color) -> some View {
-        let root = degree == 1
-        return Text("\(degree)")
-            .chipFont(layout.keyLabelSize * (root ? 2.2 : 1.8), weight: .black)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .foregroundStyle(selected ? Theme.onLight
-                             : root ? accent
-                             : black ? Theme.text : Theme.onLight)
-            .padding(.horizontal, 2)
-            .allowsHitTesting(false)
+        let mark = DegreeMark.style(degree: degree, black: black, selected: selected)
+        let size = layout.keyLabelSize * (degree == 1 ? 2.2 : 1.8)
+        return VStack(spacing: 1) {
+            Text("\(degree)")
+                .chipFont(size, weight: .black)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .foregroundStyle(ink(mark.ink, accent: accent))
+            if let bar = mark.rootBar {
+                // About one digit wide, so it reads as an underline, not a stripe.
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(ink(bar, accent: accent))
+                    .frame(width: size * 0.6, height: max(2, size * 0.12))
+            }
+        }
+        .padding(.horizontal, 2)
+        .allowsHitTesting(false)
+    }
+
+    private func ink(_ ink: DegreeMark.Ink, accent: Color) -> Color {
+        switch ink {
+        case .dark: Theme.onLight
+        case .light: Theme.text
+        case .accent: accent
+        }
     }
 
     private func key(midi: Int, black: Bool) -> some View {
@@ -301,5 +317,28 @@ struct PadStyle: ButtonStyle {
                     .fill(active ? Theme.text : Theme.panelHigh)
             )
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// How a scale-degree number is drawn on a piano key. Against the white
+/// key's 0.88 grey every track colour is too faint to read (amber 1.18:1,
+/// cyan 1.26:1, violet 1.97:1, red 2.30:1; WCAG wants 3:1 for a mark), so
+/// there the root's 1 is dark like the other degrees (14.5:1) and a dark bar
+/// beneath it marks the root. On a black key the track colours read well
+/// (5.3-10.3:1) and the root keeps its colour.
+struct DegreeMark: Equatable {
+    enum Ink: Equatable { case dark, light, accent }
+
+    let ink: Ink
+    /// The underline marking the root on a white key; nil for no bar.
+    let rootBar: Ink?
+
+    static func style(degree: Int, black: Bool, selected: Bool) -> DegreeMark {
+        let root = degree == 1
+        let bar: Ink? = root && !black ? .dark : nil
+        // The selected key is filled with the accent, root or not.
+        if selected { return DegreeMark(ink: .dark, rootBar: bar) }
+        if black { return DegreeMark(ink: root ? .accent : .light, rootBar: nil) }
+        return DegreeMark(ink: .dark, rootBar: bar)
     }
 }

@@ -37,6 +37,7 @@ object HelpGuide {
             listOf(
                 Entry("Keys", "Tap a key to hear that note and pick it. It stays picked until you choose another."),
                 Entry("‹ ›", "Move the keys down or up an octave."),
+                Entry(ControlLabel.KEY, "Pick the key your song is in. The piano numbers the notes in that key from 1 to 7, and 1 is the root note. Notes outside the key still play."),
                 Entry("Steps", "Each row of the grid is one step. Tap a step to place the picked note there. Tap it with the same note picked to clear it, or with another note to change it."),
                 Entry("Hold a note", "Opens a menu where you can play it or pick an effect."),
                 Entry("Effects", "A slide, vibrato, glide or bend changes how a note's pitch moves. Hold a note to pick one. A MIDI file plays them as plain notes."),
