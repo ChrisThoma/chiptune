@@ -125,6 +125,8 @@ struct KeyboardView: View {
             VStack(spacing: 1) {
                 Text(NoteName.label(studio.selectedNote))
                     .chipFont(15, weight: .bold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(Theme.color(for: studio.selectedKind))
                 // The full label: this slot is flexible, and it's the readout
                 // that says where a tap is about to land.
@@ -193,8 +195,12 @@ struct KeyboardView: View {
                 }
             }
         } label: {
+            // Never truncated: "E\u{266D} maj" is wider than "C maj" (the flat
+            // falls back to a wider font), and the Duo's side column cut it to
+            // "E\u{266D} m…". The note readout beside it gives way instead.
             Text(KeyMark.buttonLabel(current)).chipFont(12)
                 .lineLimit(1)
+                .fixedSize()
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         // The button menu style hands the label to the environment's button
@@ -207,6 +213,7 @@ struct KeyboardView: View {
         .accessibilityLabel("Key")
         .chipHelp(.key)
         .accessibilityValue(KeyMark.buttonValue(current))
+        .layoutPriority(1)
     }
 
     /// The scale degree, so a key's notes read at a glance without
