@@ -75,6 +75,14 @@ class HelpGuideTest {
         assertEquals(1, all.count { it.term == "Hold" })
     }
 
+    @Test fun keyEntryFollowsTheOctaveArrows() {
+        val notes = HelpGuide.sections.first { it.id == HelpGuide.SectionId.NOTES }.entries
+        val arrows = notes.indexOfFirst { it.term == "\u2039 \u203A" }
+        assertTrue(arrows >= 0)
+        assertEquals(ControlLabel.KEY, notes[arrows + 1].term)
+        assertTrue(notes[arrows + 1].text.contains("1 to 7"))
+    }
+
     @Test fun trackIsDefinedBeforeTheChannels() {
         val tracks = HelpGuide.sections.first { it.id == HelpGuide.SectionId.TRACKS }
         assertEquals("Track", tracks.entries.first().term)

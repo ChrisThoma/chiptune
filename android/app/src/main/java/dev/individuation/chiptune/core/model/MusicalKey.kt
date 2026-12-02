@@ -29,17 +29,27 @@ data class MusicalKey(
     /** 1…7 counted from the root, or null for a note outside the scale. */
     fun degree(midi: Int): Int? = scale.steps.indexOf(interval(midi)).takeIf { it >= 0 }?.plus(1)
 
-    private val rootName: String get() = NoteName.NAMES[Math.floorMod(root, 12)]
+    private val rootName: String get() = rootName(root, scale)
 
-    /** The KEY button's label: "C maj", "F# min". */
+    /** The KEY button's label: "B\u266D maj", "F# min". */
     val shortLabel: String get() = "$rootName ${scale.shortName}"
 
-    /** What TalkBack reads: "C major". */
-    val spokenLabel: String get() = "$rootName ${scale.fullName}"
+    /** What TalkBack reads: "B flat major", "F sharp minor". */
+    val spokenLabel: String
+        get() = "${rootName.replace("\u266D", " flat").replace("#", " sharp")} ${scale.fullName}"
 
     val isValid: Boolean get() = root in ROOTS
 
     companion object {
         val ROOTS: IntRange = 0..11
+
+        private val MAJOR_ROOTS = listOf("C", "D\u266D", "D", "E\u266D", "E", "F", "F#", "G", "A\u266D", "A", "B\u266D", "B")
+        private val MINOR_ROOTS = listOf("C", "C#", "D", "E\u266D", "E", "F", "F#", "G", "G#", "A", "B\u266D", "B")
+
+        /** The conventional spelling of a key's root: flats for most major
+         * keys, sharps for most minor ones. Only key names use it; the grid
+         * keeps [NoteName.NAMES]. */
+        fun rootName(root: Int, scale: Scale): String =
+            (if (scale == Scale.MAJOR) MAJOR_ROOTS else MINOR_ROOTS)[Math.floorMod(root, 12)]
     }
 }

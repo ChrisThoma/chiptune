@@ -1,6 +1,7 @@
 package dev.individuation.chiptune.core.studio
 
 import dev.individuation.chiptune.core.model.Chip
+import dev.individuation.chiptune.core.model.MusicalKey
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.model.SongDocument
 import java.util.UUID
@@ -40,6 +41,13 @@ class StudioSampleSongsTest {
     @Test fun theBundledSampleFilesDecodeThroughTheImportPath() {
         assertEquals(listOf("Sky Arcade", "Rainy Waltz", "Tower Climb"), sampleSongs.map { it.name })
         assertEquals("fixed ids, so a reseed can tell them apart", 3, sampleSongs.map { it.id }.toSet().size)
+    }
+
+    @Test fun theSamplesCarryTheirKeys() {
+        val keys = sampleSongs.associate { it.name to it.key }
+        assertEquals(MusicalKey(9, MusicalKey.Scale.MINOR), keys["Rainy Waltz"])
+        assertEquals(MusicalKey(2, MusicalKey.Scale.MINOR), keys["Tower Climb"])
+        assertNull(keys["Sky Arcade"])
     }
 
     @Test fun aFirstLaunchSeedsFirstLoopAndTheSamplesWithFirstLoopOpenAndFirst() {

@@ -1712,5 +1712,9 @@
       "patternID": "F6896FC6-1B12-5A19-9F0A-2CB28EA9C0BB",
       "repeats": 1
     }
-  ]
+  ],
+  "key": {
+    "root": 2,
+    "scale": "minor"
+  }
 }
