@@ -4,6 +4,7 @@ Patterny mohou mít 4 až 64 kroků a dají se řadit do aranžmá. Skladba tak 
 
 PSANÍ
 • Skládejte v mřížce not se 4 až 64 kroky na pattern
+• Vyberte tóninu skladby a klavír očísluje noty, které se do ní hodí, od 1 do 7
 • Nastavte stopu tak, aby noty byly krátce useknuté nebo dozněly
 • Tempo zadejte číslem nebo ho posouvejte po krocích
 • Jakoukoli změnu snadno vrátíte zpět

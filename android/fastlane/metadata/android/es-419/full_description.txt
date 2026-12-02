@@ -4,6 +4,7 @@ Los patrones se ajustan de 4 a 64 pasos y se pueden encadenar en un arreglo. As�
 
 ESCRIBIR
 • Compón en una cuadrícula de notas con 4 a 64 pasos por patrón
+• Elige la tonalidad de tu canción y el piano numera del 1 al 7 las notas que encajan
 • Ajusta tu pista para cortar las notas o dejarlas sonar
 • Fija el tempo escribiéndolo o cambiándolo de paso en paso
 • Deshaz cualquier cambio fácilmente

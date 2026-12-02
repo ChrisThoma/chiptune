@@ -4,6 +4,7 @@ Pattern-urile pot avea între 4 și 64 de pași și pot fi legate într-un aranj
 
 COMPUNE
 • Compui pe o grilă de note, cu 4 până la 64 de pași pe pattern
+• Stabilești tonalitatea cântecului, iar pianul numerotează de la 1 la 7 notele care se potrivesc
 • Alegi dacă notele se opresc scurt sau continuă să răsune
 • Setezi tempoul tastându-l sau ajustându-l pas cu pas
 • Anulezi ușor orice modificare

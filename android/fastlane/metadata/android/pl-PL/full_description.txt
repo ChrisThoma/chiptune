@@ -4,6 +4,7 @@ Patterny mają od 4 do 64 kroków i można je łączyć w aranżację. Dzięki t
 
 PISANIE
 • Komponuj na siatce nut, od 4 do 64 kroków na pattern
+• Wybierz tonację utworu, a pianino ponumeruje pasujące nuty od 1 do 7
 • Ustaw ścieżkę tak, by nuty urywały się krótko albo wybrzmiewały
 • Ustaw tempo, wpisując je lub zmieniając krok po kroku
 • Łatwo cofnij każdą zmianę

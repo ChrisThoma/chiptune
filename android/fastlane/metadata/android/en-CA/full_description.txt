@@ -4,6 +4,7 @@ Patterns are customizable from 4 to 64 steps and can be chained into an arrangem
 
 WRITE
 • Compose on a grid of notes with 4 to 64 steps per pattern
+• Pick your song's key and the piano numbers the notes that fit, 1 to 7
 • Customize your track to cut notes short or let them ring
 • Set the tempo by typing it or nudging it a step at a time
 • Easily undo any changes

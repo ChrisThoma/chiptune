@@ -4,6 +4,7 @@ Mønstre kan ha fra 4 til 64 steg og settes sammen til et arrangement. Slik kan 
 
 SKRIV
 • Komponer i et rutenett av noter med 4 til 64 steg per mønster
+• Velg tonearten til låten din, så nummererer pianoet notene som passer, fra 1 til 7
 • Tilpass sporet slik at noter kuttes kort eller får klinge ut
 • Sett tempoet ved å skrive det inn eller justere det ett steg av gangen
 • Angre enkelt alle endringer

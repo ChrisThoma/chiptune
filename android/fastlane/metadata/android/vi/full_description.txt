@@ -4,6 +4,7 @@ Pattern có thể đặt từ 4 đến 64 bước và nối lại thành bố c�
 
 VIẾT NHẠC
 • Soạn nhạc trên lưới nốt với 4 đến 64 bước mỗi pattern
+• Chọn tông của bài hát và đàn piano sẽ đánh số 1 đến 7 cho các nốt hợp với tông đó
 • Tùy chỉnh để nốt ngắt sớm hoặc ngân dài
 • Đặt tempo bằng cách nhập số hoặc chỉnh từng bước một
 • Dễ dàng hoàn tác mọi thay đổi

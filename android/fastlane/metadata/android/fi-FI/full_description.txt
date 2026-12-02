@@ -4,6 +4,7 @@ Kuvion pituudeksi voi valita 4 ja 64 askeleen väliltä, ja kuviot voi ketjuttaa
 
 KIRJOITA
 • Sävellä nuottiruudukossa, jossa kuvion pituus on 4 ja 64 askeleen välillä
+• Valitse kappaleen sävellaji, niin piano numeroi siihen sopivat nuotit 1:stä 7:ään
 • Muokkaa raitaa niin, että nuotit katkeavat lyhyesti tai saavat soida
 • Aseta tempo kirjoittamalla se tai säätämällä sitä askel kerrallaan
 • Peru mikä tahansa muutos helposti

@@ -4,6 +4,7 @@ Patronen zijn in te stellen van 4 tot 64 stappen en kun je achter elkaar zetten 
 
 SCHRIJVEN
 • Componeer op een notenraster met 4 tot 64 stappen per patroon
+• Kies de toonsoort van je nummer en de piano nummert de passende noten van 1 tot 7
 • Stel je track zo in dat noten kort afbreken of doorklinken
 • Stel het tempo in door het te typen of stap voor stap bij te stellen
 • Maak elke wijziging eenvoudig ongedaan

@@ -4,6 +4,7 @@ I pattern si possono impostare da 4 a 64 passi e unire in un arrangiamento. Cos�
 
 SCRIVI
 • Componi su una griglia di note da 4 a 64 passi per pattern
+• Scegli la tonalità della tua canzone e il pianoforte numera da 1 a 7 le note che stanno bene
 • Personalizza la traccia per troncare le note o lasciarle risuonare
 • Imposta il tempo digitandolo o regolandolo un passo alla volta
 • Annulla facilmente qualsiasi modifica

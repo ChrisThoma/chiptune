@@ -4,6 +4,7 @@ Les motifs se règlent de 4 à 64 pas et s'enchaînent dans un arrangement. Un m
 
 ÉCRIRE
 • Composez sur une grille de notes, de 4 à 64 pas par motif
+• Choisissez la tonalité de votre morceau et le piano numérote de 1 à 7 les notes qui conviennent
 • Réglez votre piste pour couper les notes net ou les laisser résonner
 • Réglez le tempo en saisissant sa valeur ou en l'ajustant cran par cran
 • Annulez facilement n'importe quelle modification

@@ -4,6 +4,7 @@ A patternek hossza 4 és 64 lépés között állítható, és dalszerkezetté f
 
 ÍRÁS
 • Komponálj egy hangrácson, patternenként 4 és 64 közötti lépéssel
+• Válaszd ki a dalod hangnemét, és a zongora 1-től 7-ig megszámozza a beleillő hangokat
 • Állítsd be a sávot, hogy a hangok röviden elhalljanak vagy kicsengjenek
 • Add meg a tempót begépelve, vagy állítsd lépésenként
 • Bármely változtatást könnyen visszavonhatsz

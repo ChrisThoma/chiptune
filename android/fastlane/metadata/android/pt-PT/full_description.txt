@@ -4,6 +4,7 @@ Os padrões vão de 4 a 64 passos e podem ser encadeados num arranjo. Assim, uma
 
 ESCREVER
 • Componha numa grelha de notas com 4 a 64 passos por padrão
+• Escolha a tonalidade da sua música e o piano numera de 1 a 7 as notas que encaixam
 • Ajuste a faixa para cortar as notas ou deixá-las soar
 • Defina o andamento escrevendo o valor ou ajustando um passo de cada vez
 • Desfaça qualquer alteração com facilidade

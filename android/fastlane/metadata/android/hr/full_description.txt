@@ -4,6 +4,7 @@ Patterni se mogu podesiti od 4 do 64 koraka i povezati u aranžman. Tako skladba
 
 PISANJE
 • Skladajte na mreži nota s 4 do 64 koraka po patternu
+• Odaberite tonalitet pjesme i klavir će brojevima od 1 do 7 označiti note koje se uklapaju
 • Skratite note ili ih pustite da odzvanjaju
 • Upišite tempo ili ga mijenjajte korak po korak
 • Lako poništite svaku promjenu

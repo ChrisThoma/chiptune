@@ -4,6 +4,7 @@ Pattern'ler 4 ile 64 adım arasında ayarlanabilir ve bir aranjmanda art arda ba
 
 YAZMA
 • Pattern başına 4 ile 64 adımlık bir nota ızgarasında beste yapın
+• Şarkınızın tonunu seçin, piyano da o tona uyan notaları 1'den 7'ye kadar numaralandırır
 • Notaları kısa kesin ya da çınlamaya bırakın
 • Tempoyu yazarak girin ya da adım adım değiştirin
 • Her değişikliği kolayca geri alın
