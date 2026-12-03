@@ -23,6 +23,8 @@ pattern is 4 to 64 steps long, and patterns can differ in length.
 
 Hold a note to give it an effect: slide up, slide down, vibrato, glide or bend in. The cell shows a small mark for it. Effects move the pitch in steps sixty times a second, the way NES trackers do, so a slide down on the triangle makes a kick drum.
 
+The KEY button above the piano picks the key your song is in. The piano numbers the notes in that key from 1 to 7, and 1 is the root note. Notes outside the key still play.
+
 An **arrangement** chains patterns into a full song. Each section names a
 pattern and a repeat count, and the sections play in order, so a piece can have
 an intro, a verse and a chorus rather than a single loop. `PATT` auditions the
