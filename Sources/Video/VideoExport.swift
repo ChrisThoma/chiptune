@@ -86,7 +86,7 @@ enum VideoExport {
         let audio = WavExport.render(audioRequest, to: soundtrack)
         guard case .success = audio else { return audio }
 
-        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline)
+        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: request.theme)
         let draw = hooks.draw ?? { renderer.draw(frame: $0, in: $1) }
         let encoded = await encode(timeline: timeline, draw: draw, soundtrack: soundtrack,
                                    to: partial, request: request)

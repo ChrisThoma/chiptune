@@ -24,6 +24,8 @@ final class VideoFrameRenderer {
     private let layout: VideoLayout
     private let pulse: ChannelPulse
     private let cachesBackdrop: Bool
+    /// The editor theme's colours, taken when the export starts.
+    private let palette: Palette
     /// The Cartridge's still parts, drawn on the first frame. See
     /// `drawCoverBackdrop`.
     private var backdrop: CGImage?
@@ -33,13 +35,15 @@ final class VideoFrameRenderer {
 
     /// `cachesBackdrop` false draws every part of every frame, the picture a
     /// test compares the cached frames against. The app never passes it.
-    init(song: Song, options: ExportOptions, timeline: VideoTimeline, cachesBackdrop: Bool = true) {
+    init(song: Song, options: ExportOptions, timeline: VideoTimeline, theme: EditorTheme = .current,
+         cachesBackdrop: Bool = true) {
         var song = song
         song.normalize()
         self.song = song
         style = options.videoStyle
         self.timeline = timeline
         self.cachesBackdrop = cachesBackdrop
+        palette = Palette(theme)
         layout = VideoLayout(trackCount: song.tracks.count)
         pulse = ChannelPulse(song: song, timeline: timeline)
     }
@@ -65,7 +69,7 @@ final class VideoFrameRenderer {
     /// Flat Theme.background. A soft radial lift was tried and H.264 turned
     /// it into visible blocks on a dark field this close to black.
     private func drawBackground(in context: CGContext) {
-        context.setFillColor(Palette.background.cg)
+        context.setFillColor(palette.background.cg)
         context.fill(CGRect(origin: .zero, size: VideoLayout.size))
     }
 
@@ -81,7 +85,7 @@ final class VideoFrameRenderer {
         context.saveGState()
         context.clip(to: layout.gridRect)
         let band = PlatformBezierPath(roundedRect: grid.band, cornerRadius: layout.cellRadius + 4)
-        Palette.text.withAlpha(0.10 * CGFloat(grid.bandLight)).platformColor.setFill()
+        palette.text.withAlpha(0.10 * CGFloat(grid.bandLight)).platformColor.setFill()
         band.fill()
 
         for row in grid.rows {
@@ -106,10 +110,10 @@ final class VideoFrameRenderer {
 
     private func drawGridHeader(pattern: Pattern, step: Int) {
         let header = layout.headerRect
-        Self.text(Self.drawnName(song.name), size: layout.titleFontSize, weight: .bold, color: Palette.text,
+        Self.text(Self.drawnName(song.name), size: layout.titleFontSize, weight: .bold, color: palette.text,
                   in: CGRect(x: header.minX, y: header.minY, width: header.width, height: 72))
         let readout = "\(pattern.name)  ·  STEP \(String(format: "%02d", step))  ·  \(Int(song.tempo)) BPM"
-        Self.text(readout, size: layout.subtitleFontSize, weight: .semibold, color: Palette.dim,
+        Self.text(readout, size: layout.subtitleFontSize, weight: .semibold, color: palette.dim,
                   in: CGRect(x: header.minX, y: header.minY + 86, width: header.width, height: 44))
     }
 
@@ -117,7 +121,7 @@ final class VideoFrameRenderer {
         for index in song.tracks.indices {
             let track = song.tracks[index]
             let cell = layout.columnHeaderRect(track: index)
-            let color = Self.dimsName(of: track, in: .grid) ? Palette.dim : Palette.channel(track.kind)
+            let color = Self.dimsName(of: track, in: .grid) ? palette.dim : palette.channel(track.kind)
             Self.text(song.label(for: index), size: layout.columnHeaderFontSize, weight: .bold,
                       color: color, in: cell, alignment: .center)
         }
@@ -130,10 +134,10 @@ final class VideoFrameRenderer {
     /// whole row toward the background.
     private func drawRow(pattern: Pattern, step: Int, centerY: CGFloat, light: Double) {
         guard light > 0.004 else { return }
-        let bg = Palette.background
+        let bg = palette.background
         let gutter = layout.gutterRect(centerY: centerY)
         Self.text(String(format: "%02d", step), size: layout.gutterFontSize, weight: .medium,
-                  color: (step % 4 == 0 ? Palette.text : Palette.dim).blended(over: bg, light),
+                  color: (step % 4 == 0 ? palette.text : palette.dim).blended(over: bg, light),
                   in: gutter, alignment: .center)
 
         for index in song.tracks.indices {
@@ -146,17 +150,17 @@ final class VideoFrameRenderer {
             let label = Self.cellLabel(pattern: pattern, track: index, step: step)
             let labelColor: RGBA
             if filled {
-                let base = note == Chip.noteOff ? Palette.dim : Palette.channel(track.kind)
+                let base = note == Chip.noteOff ? palette.dim : palette.channel(track.kind)
                 fill = track.muted ? base.withAlpha(0.35).flattened(over: bg) : base
-                labelColor = (track.muted ? Palette.text : Palette.onLight).withAlpha(0.85).flattened(over: fill)
+                labelColor = (track.muted ? palette.text : palette.onLight).withAlpha(0.85).flattened(over: fill)
             } else {
-                fill = step % 4 == 0 ? Palette.panelHigh : Palette.panel
-                labelColor = Palette.dim.withAlpha(0.6).flattened(over: fill)
+                fill = step % 4 == 0 ? palette.panelHigh : palette.panel
+                labelColor = palette.dim.withAlpha(0.6).flattened(over: fill)
             }
             fill.blended(over: bg, light).platformColor.setFill()
             shape.fill()
             if !filled {
-                Palette.grid.withAlpha(0.6).flattened(over: fill).blended(over: bg, light).platformColor.setStroke()
+                palette.grid.withAlpha(0.6).flattened(over: fill).blended(over: bg, light).platformColor.setStroke()
                 shape.lineWidth = 2
                 shape.stroke()
             }
@@ -247,7 +251,7 @@ final class VideoFrameRenderer {
         context.restoreGState()
 
         // The label itself, on the app's own background.
-        Palette.background.platformColor.setFill()
+        palette.background.platformColor.setFill()
         PlatformBezierPath(roundedRect: layout.labelRect, cornerRadius: 12).fill()
 
         // The arrow moulded under the label: a slightly sunken triangle with
@@ -332,7 +336,7 @@ final class VideoFrameRenderer {
 
         let titleRect = layout.coverTitleRect
         let title = Self.drawnName(song.name)
-        Self.text(title, size: layout.coverTitleFontSize, weight: .bold, color: Palette.text,
+        Self.text(title, size: layout.coverTitleFontSize, weight: .bold, color: palette.text,
                   in: titleRect, lines: 2)
         // The tempo line sits under the title as drawn, so a one-line title
         // doesn't leave a gap where a second line would go. Measuring the
@@ -345,7 +349,7 @@ final class VideoFrameRenderer {
         meta.origin.y = min(meta.minY, titleRect.minY + titleLines * titleFont.lineHeight + 8)
         let length = VideoClock.total(timeline.seconds)
         Self.text("\(Int(song.tempo)) BPM  ·  \(length)", size: layout.coverMetaFontSize, weight: .semibold,
-                  color: Palette.dim, in: meta)
+                  color: palette.dim, in: meta)
     }
 
     /// The parts of a Cartridge frame that move, over its backdrop.
@@ -357,42 +361,44 @@ final class VideoFrameRenderer {
             let segments = layout.coverBarSegments(track: index)
             let lit = ChannelPulse.litSegments(level: levels[safe: index] ?? 0, of: segments.count)
             for (row, segment) in segments.enumerated() {
-                let color = row < lit ? Self.segmentColor(Palette.channel(track.kind), row: row, of: segments.count)
-                                      : Palette.panelHigh
+                let color = row < lit
+                    ? Self.segmentColor(palette.channel(track.kind), row: row, of: segments.count,
+                                        over: palette.background)
+                    : palette.panelHigh
                 color.platformColor.setFill()
                 PlatformBezierPath(roundedRect: segment, cornerRadius: Self.segmentRadius).fill()
             }
             let silent = Self.dimsName(of: track, in: .cover)
             let labelRect = layout.coverBarLabelRect(track: index)
             Self.text(song.label(for: index), size: layout.coverLabelFontSize, weight: .bold,
-                      color: silent ? Palette.dim : Palette.channel(track.kind), in: labelRect, alignment: .center)
+                      color: silent ? palette.dim : palette.channel(track.kind), in: labelRect, alignment: .center)
         }
 
         let track = layout.coverProgressRect
-        Palette.panelHigh.platformColor.setFill()
+        palette.panelHigh.platformColor.setFill()
         PlatformBezierPath(roundedRect: track, cornerRadius: track.height / 2).fill()
         let done = min(1, Double(timeline.sample(frame: frame)) / Double(max(timeline.totalSamples, 1)))
         if done > 0 {
             let fill = CGRect(x: track.minX, y: track.minY,
                               width: max(track.width * CGFloat(done), track.height), height: track.height)
-            Palette.text.platformColor.setFill()
+            palette.text.platformColor.setFill()
             PlatformBezierPath(roundedRect: fill, cornerRadius: track.height / 2).fill()
         }
         let times = layout.coverTimeRect
         let elapsed = min(Double(timeline.sample(frame: frame)) / WavExport.sampleRate, timeline.seconds)
         let elapsedText = VideoClock.elapsed(elapsed, total: timeline.seconds,
                                              isFinalFrame: frame >= timeline.totalFrames - 1)
-        Self.text(elapsedText, size: 28, weight: .semibold, color: Palette.dim, in: times)
-        Self.text(length, size: 28, weight: .semibold, color: Palette.dim, in: times, alignment: .right)
+        Self.text(elapsedText, size: 28, weight: .semibold, color: palette.dim, in: times)
+        Self.text(length, size: 28, weight: .semibold, color: palette.dim, in: times, alignment: .right)
     }
 
     static let segmentRadius: CGFloat = 6
 
     /// A lit segment's colour: the channel's at the bottom, a little darker
     /// up the stack, as the app icon's bars are.
-    static func segmentColor(_ channel: RGBA, row: Int, of count: Int) -> RGBA {
+    static func segmentColor(_ channel: RGBA, row: Int, of count: Int, over background: RGBA) -> RGBA {
         let height = CGFloat(row) / CGFloat(max(count - 1, 1))
-        return channel.withAlpha(1 - 0.2 * height).flattened(over: Palette.background)
+        return channel.withAlpha(1 - 0.2 * height).flattened(over: background)
     }
 
     /// Whether a track's name is drawn dim, as one the soundtrack doesn't
@@ -406,7 +412,7 @@ final class VideoFrameRenderer {
 
     private func drawTag() {
         Self.text("Made with Chiptune", size: VideoLayout.tagFontSize, weight: .semibold,
-                  color: Palette.dim.withAlpha(0.8).flattened(over: Palette.background),
+                  color: palette.dim.withAlpha(0.8).flattened(over: palette.background),
                   in: VideoLayout.tagRect)
     }
 
@@ -503,17 +509,26 @@ struct RGBA: Equatable {
     var cg: CGColor { CGColor(colorSpace: Palette.colorSpace, components: [r, g, b, a]) ?? platformColor.cgColor }
 }
 
-/// `Theme`, read once.
-enum Palette {
+/// `Theme`'s colours for one export, in the editor theme given: read once
+/// per renderer, so a theme picked between exports reaches the next video.
+struct Palette {
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-    static let background = RGBA(Theme.background)
-    static let panel = RGBA(Theme.panel)
-    static let panelHigh = RGBA(Theme.panelHigh)
-    static let grid = RGBA(Theme.grid)
-    static let text = RGBA(Theme.text)
-    static let dim = RGBA(Theme.dim)
-    static let onLight = RGBA(Theme.onLight)
-    private static let channels = ChannelKind.allCases.map { RGBA(Theme.color(for: $0)) }
+    let background: RGBA
+    let panel: RGBA
+    let panelHigh: RGBA
+    let grid: RGBA
+    let text = RGBA(Theme.text)
+    let dim = RGBA(Theme.dim)
+    let onLight = RGBA(Theme.onLight)
+    private let channels: [RGBA]
 
-    static func channel(_ kind: ChannelKind) -> RGBA { channels[kind.rawValue] }
+    init(_ theme: EditorTheme) {
+        background = RGBA(theme.background.color)
+        panel = RGBA(theme.panel.color)
+        panelHigh = RGBA(theme.panelHigh.color)
+        grid = RGBA(theme.grid.color)
+        channels = ChannelKind.allCases.map { RGBA(theme.channel($0).color) }
+    }
+
+    func channel(_ kind: ChannelKind) -> RGBA { channels[kind.rawValue] }
 }

@@ -32,7 +32,9 @@ final class VideoFrameParityTests: XCTestCase {
         options.format = .video
         options.videoStyle = style
         let timeline = VideoTimeline(song: song, options: options)
-        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline)
+        // The goldens are Classic; the test host shares the app's defaults,
+        // so a theme picked on this simulator must not leak in.
+        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: .classic)
         let width = Int(VideoLayout.size.width), height = Int(VideoLayout.size.height)
         // Made as VideoExport makes each frame: sRGB BGRA, flipped so y runs down.
         let context = try XCTUnwrap(CGContext(

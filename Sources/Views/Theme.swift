@@ -1,13 +1,18 @@
 import SwiftUI
 
 enum Theme {
-    static let background = Color(red: 0.05, green: 0.05, blue: 0.09)
-    static let panel = Color(red: 0.10, green: 0.10, blue: 0.16)
-    static let panelHigh = Color(red: 0.15, green: 0.15, blue: 0.23)
-    static let grid = Color(red: 0.20, green: 0.20, blue: 0.30)
+    /// The chosen editor theme (`EditorTheme`). The chrome and channel colours
+    /// below follow it; the rest are fixed. Read through `ThemeSelection`, so a
+    /// view that draws one redraws when the choice changes.
+    static var current: EditorTheme { EditorTheme.current }
+
+    static var background: Color { current.background.color }
+    static var panel: Color { current.panel.color }
+    static var panelHigh: Color { current.panelHigh.color }
+    static var grid: Color { current.grid.color }
     static let text = Color(red: 0.88, green: 0.90, blue: 0.96)
     static let dim = Color(red: 0.50, green: 0.52, blue: 0.62)
-    static let divider = grid.opacity(0.8)
+    static var divider: Color { grid.opacity(0.8) }
 
     /// Selected states fill with `text`, so anything drawn on top of them needs
     /// a dark foreground rather than the usual light-on-near-black pair.
@@ -30,15 +35,10 @@ enum Theme {
 
     /// One accent per channel kind. Tracks are colored by the sound they make,
     /// so two triangle tracks share a color and are told apart by their number.
-    static let channelColors: [Color] = [
-        Color(red: 1.00, green: 0.35, blue: 0.45),   // pulse 1 — red
-        Color(red: 1.00, green: 0.78, blue: 0.25),   // pulse 2 — amber
-        Color(red: 0.30, green: 0.85, blue: 1.00),   // triangle — cyan
-        Color(red: 0.70, green: 0.55, blue: 1.00),   // noise — violet
-    ]
+    static var channelColors: [Color] { current.channels.map(\.color) }
 
     static func color(for kind: ChannelKind) -> Color {
-        channelColors[kind.rawValue.clamped(to: 0...(channelColors.count - 1))]
+        current.channel(kind).color
     }
 
     /// Every 4th step is a beat, so it gets a brighter lane.

@@ -163,6 +163,9 @@ struct ExportRequest: Sendable {
     var progress: @Sendable (Double) -> Void = { _ in }
     /// Polled at chunk boundaries. Returning true abandons the render.
     var isCanceled: @Sendable () -> Bool = { false }
+    /// The editor theme a video is drawn in, taken when the request is made
+    /// so the export doesn't read the live choice from its rendering thread.
+    var theme: EditorTheme = .current
 }
 
 /// Picks the writer for the format the export sheet chose. Studio's default

@@ -1286,6 +1286,21 @@ struct ContentView: View {
                         Label("Keyboard shortcuts", systemImage: "keyboard")
                     }
                 }
+                // The editor's colours. Every themed `Theme` colour reads the
+                // selection, so the whole editor redraws on a pick.
+                Menu {
+                    Picker("Theme", selection: Binding(
+                        get: { ThemeSelection.shared.theme.id },
+                        set: { ThemeSelection.shared.select(EditorTheme.named($0)) }
+                    )) {
+                        ForEach(EditorTheme.all) { theme in
+                            Text(theme.name).tag(theme.id)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("Theme", systemImage: "paintpalette")
+                }
                 Button {
                     showingGuide = true
                 } label: {

@@ -1769,12 +1769,17 @@ final class Studio {
             self.completedExportAttempt = attempt
         }
 
+        // Read here, on the main actor, rather than as the request's default
+        // inside the detached task: a video is drawn in the theme on screen
+        // when Export was tapped.
+        let theme = Theme.current
         Task.detached(priority: .userInitiated) {
             let result = await renderer(ExportRequest(
                 song: song,
                 options: options,
                 progress: progress,
-                isCanceled: { token.isCanceled }))
+                isCanceled: { token.isCanceled },
+                theme: theme))
             await MainActor.run { finish(result) }
         }
         return attempt
