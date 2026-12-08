@@ -19,7 +19,7 @@ final class ExportControlsVisibilityTests: XCTestCase {
         XCTAssertFalse(ExportControls.showsEnding(.midi))
     }
 
-    /// The Separate channels switch is for a WAV only.
+    /// The Separate tracks switch is for a WAV only.
     func testSeparateChannelsShowsForWavOnly() {
         XCTAssertTrue(ExportControls.showsSeparateChannels(.wav))
         XCTAssertFalse(ExportControls.showsSeparateChannels(.video))
@@ -38,6 +38,29 @@ final class ExportControlsVisibilityTests: XCTestCase {
         XCTAssertTrue(ExportControls.blocksExport(song: song, options: options))
         song.tracks[2].muted = false
         XCTAssertFalse(ExportControls.blocksExport(song: song, options: options))
+    }
+
+    /// With stems on and every track muted the button is off, so the footer
+    /// says why instead of calling the export silent, and VoiceOver hears it.
+    func testAllMutedStemsSayWhyTheButtonIsOff() {
+        var song = Song(name: "Muted")
+        song.patterns[0].rows[0][0] = 60
+        for t in song.tracks.indices { song.tracks[t].muted = true }
+        var options = ExportOptions()
+        XCTAssertEqual(ExportNotesFooter.text(for: song, options: options),
+                       "Every track with notes is muted, so the export would be silent.")
+        options.separateChannels = true
+        XCTAssertEqual(ExportNotesFooter.text(for: song, options: options),
+                       "Every track is muted, so there are no files to export.")
+        XCTAssertEqual(ExportControls.disabledHint(song: song, options: options),
+                       "Every track is muted, so there are no files to export.")
+    }
+
+    /// A failed stems export names what it was making: several WAV files.
+    func testAFailedStemsExportSaysFiles() {
+        let error = NSError(domain: "test", code: 1)
+        XCTAssertTrue(WriteFailureMessage.export(name: "Song", error: error, format: .wav,
+                                                 leftForeground: false, stems: true).contains("WAV files"))
     }
 
     func testStyleShowsForVideoOnly() {

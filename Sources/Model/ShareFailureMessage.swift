@@ -98,12 +98,13 @@ extension WriteFailureMessage {
     /// the same way would fail the same way. A named cause (permission,
     /// space) is still named. A WAV renders on the CPU and isn't affected.
     static func export(name: String, error: Error, format: ExportOptions.Format,
-                       leftForeground: Bool) -> String {
+                       leftForeground: Bool, stems: Bool = false) -> String {
         let ns = error as NSError
         if format == .video, cause(of: ns) == .other, leftForeground || wasInterrupted(ns) {
             return "Couldn't export \(shown(name)). Keep Chiptune open while the video renders."
         }
-        return export(name: name, error: error, file: format.fileNoun)
+        // Stems are several files, named as the share sheet's failure names them.
+        return export(name: name, error: error, file: stems ? "WAV files" : format.fileNoun)
     }
 
     static func wasInterrupted(_ ns: NSError) -> Bool {

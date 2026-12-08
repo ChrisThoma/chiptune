@@ -231,6 +231,13 @@ enum UnmodifiedKeyHelp {
         Row(keys: "Return", action: "Type the selected note"),
         Row(keys: "\\", action: "Arm or disarm a rest"),
         Row(keys: "Delete", action: "Clear the step"),
+        // Not unmodified, but the Cmd-hold overlay can't show these either:
+        // Shift and Option aren't Command chords, and Cut, Copy and Paste come
+        // from the system's Edit menu rather than from EditorShortcut.
+        Row(keys: "Shift + arrows", action: "Select steps"),
+        Row(keys: "Option + ↑ ↓", action: "Move the notes up or down a semitone"),
+        Row(keys: "Option + Shift + ↑ ↓", action: "Move the notes up or down an octave"),
+        Row(keys: "⌘X ⌘C ⌘V", action: "Cut, copy or paste the steps"),
     ]
 }
 

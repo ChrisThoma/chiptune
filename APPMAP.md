@@ -82,7 +82,7 @@ If several are supplied, enum order wins: arrangement, instrument, library, expo
 
 These combine with the above rather than replacing it:
 
-- `-shotExport YES -shotExportStems YES` opens Export with Separate channels (stems) on (`ExportSheet`).
+- `-shotExport YES -shotExportStems YES` opens Export with Separate tracks (stems) on (`ExportSheet`).
 - `-shotSelection YES` selects PU1-PU2 steps 4-7 about a second after launch, drawing the dashed selection outline (`GridView`).
 - `-shotRecord YES` arms the Mac transport's record button in STEP (`TransportBar`; Mac only, the button isn't drawn elsewhere).
 

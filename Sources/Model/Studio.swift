@@ -1764,7 +1764,8 @@ final class Studio {
             case .failed(let error):
                 self.exportError = WriteFailureMessage.export(
                     name: song.name, error: error,
-                    format: options.format, leftForeground: leftForeground)
+                    format: options.format, leftForeground: leftForeground,
+                    stems: options.writesStems)
             }
             self.completedExportAttempt = attempt
         }

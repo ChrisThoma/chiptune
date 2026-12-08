@@ -244,7 +244,7 @@ enum ExportFiles {
     /// from anything else and the one the user sees is named for the song.
     static let stemsFolderName = "stems"
 
-    /// tmp/<song id>/stems/<song name>/, where "Separate channels" writes.
+    /// tmp/<song id>/stems/<song name>/, where "Separate tracks" writes.
     /// Not created here: the render clears and makes it.
     static func stemsFolder(for song: Song) -> URL {
         FileManager.default.temporaryDirectory

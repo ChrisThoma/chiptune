@@ -17,6 +17,20 @@ enum ExportNotesFooter {
 }
 
 extension ExportNotesFooter {
+    /// Stems of a song whose every track is muted are no files at all, and
+    /// the button is off (`ExportControls.blocksExport`), so say that rather
+    /// than call the export silent.
+    static let noStemsToExport = "Every track is muted, so there are no files to export."
+
+    /// The footer for the sheet's current options: `text(for:format:)`,
+    /// unless stems have nothing to write.
+    static func text(for song: Song, options: ExportOptions) -> String? {
+        if options.writesStems, song.hasNotes, StemExport.fileNames(for: song).isEmpty {
+            return noStemsToExport
+        }
+        return text(for: song, format: options.format)
+    }
+
     /// What sits under the Export button for `format`. A WAV keeps the notes
     /// above. A MIDI file still carries a muted or 0% track's notes (at
     /// volume 0; "silent" to the user, who sets it as 0%), or, for such a
@@ -101,7 +115,7 @@ enum ExportProgressText {
 enum ExportPopoverSize {
     static func heights(for format: ExportOptions.Format) -> (min: CGFloat, ideal: CGFloat) {
         switch format {
-        // The Separate channels switch and its footer add about 90pt.
+        // The Separate tracks switch and its footer add about 90pt.
         case .wav: return (min: 420, ideal: 650)
         case .video: return (min: 480, ideal: 620)
         case .midi: return (min: 300, ideal: 340)
@@ -261,6 +275,15 @@ enum ExportControls {
         blocksExport(format: format, seconds: seconds) ? ExportLength.tooLongForVideo : nil
     }
 
+    /// The same, for the sheet's current options: stems with every track
+    /// muted are the other reason the button is off.
+    static func disabledHint(song: Song, options: ExportOptions) -> String? {
+        if options.writesStems, song.hasNotes, StemExport.fileNames(for: song).isEmpty {
+            return ExportNotesFooter.noStemsToExport
+        }
+        return disabledHint(format: options.format, seconds: ExportLength.seconds(song: song, options: options))
+    }
+
     /// Whether the Export button comes back once the render it started has
     /// finished. A failed or canceled one frees it for another try. One that
     /// left a file keeps it: the panel is coming down for the share sheet,
@@ -383,14 +406,19 @@ struct ExportSheet: View {
 
     private var separateChannelsSection: some View {
         Section {
-            Toggle("Separate channels", isOn: $studio.exportOptions.separateChannels)
+            Toggle("Separate tracks", isOn: $studio.exportOptions.separateChannels)
                 .tint(Theme.accentGreen)
                 .disabled(settingsLocked)
                 // Dimmed like the repeats row: the disabled switch barely
                 // shows it.
                 .opacity(settingsLocked ? 0.4 : 1)
         } footer: {
+            // The Mac saves a folder; iOS hands each file to the share sheet.
+            #if os(macOS)
             Text("One WAV file for each track, in a folder.")
+            #else
+            Text("One WAV file for each track.")
+            #endif
         }
     }
 
@@ -537,10 +565,10 @@ struct ExportSheet: View {
                             }
                             .disabled(startedAttempt != nil || !studio.song.hasNotes
                                        || ExportControls.blocksExport(song: studio.song, options: studio.exportOptions))
-                            .accessibilityHint(ExportControls.disabledHint(format: format, seconds: length) ?? "")
+                            .accessibilityHint(ExportControls.disabledHint(song: studio.song, options: studio.exportOptions) ?? "")
                         }
                     } footer: {
-                        if let text = ExportNotesFooter.text(for: studio.song, format: format) {
+                        if let text = ExportNotesFooter.text(for: studio.song, options: studio.exportOptions) {
                             Text(text)
                         }
                     }
@@ -595,7 +623,7 @@ struct ExportSheet: View {
             .tint(Theme.text)
         }
         // The screenshot shoot's `-shotExport YES -shotExportStems YES` opens
-        // the panel with Separate channels on. Inert without both.
+        // the panel with Separate tracks on. Inert without both.
         .onAppear {
             if ScreenshotMode.requested == .export,
                UserDefaults.standard.bool(forKey: "shotExportStems") {

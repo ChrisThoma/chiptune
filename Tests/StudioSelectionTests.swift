@@ -181,6 +181,34 @@ final class StudioSelectionTests: XCTestCase {
         XCTAssertEqual(pasteboard.read(), CellBlock(notes: [[64]], effects: nil))
     }
 
+    /// Until a hardware key is pressed the grid draws no cursor, so with
+    /// nothing selected there is no cell the person can see to act on. Cut,
+    /// Copy and Paste then do nothing, and the Edit menu offers none of them.
+    func testWithNoVisibleCursorAndNoSelectionClipboardCommandsDoNothing() {
+        seed()
+        studio.hardwareKeyboardInUse = false
+        pasteboard.write(CellBlock(notes: [[72]], effects: nil)!)
+        studio.cutSelection()
+        studio.paste()
+        XCTAssertEqual(notes(0, 0..<2), [60, Chip.noteOff])
+        XCTAssertEqual(undoDepth(), 0)
+        XCTAssertEqual(pasteboard.read(), CellBlock(notes: [[72]], effects: nil), "copy didn't overwrite it")
+        XCTAssertFalse(CellEditCommand.cut.isAvailable(in: studio))
+        XCTAssertFalse(CellEditCommand.copy.isAvailable(in: studio))
+        XCTAssertFalse(CellEditCommand.paste.isAvailable(in: studio))
+        XCTAssertTrue(CellEditCommand.selectAll.isAvailable(in: studio))
+    }
+
+    /// A selection is visible whether or not a key has been pressed.
+    func testASelectionIsActedOnWithoutAKeyPress() {
+        seed()
+        studio.hardwareKeyboardInUse = false
+        studio.selectAll()
+        XCTAssertTrue(CellEditCommand.copy.isAvailable(in: studio))
+        studio.copySelection()
+        XCTAssertEqual(pasteboard.read()?.width, studio.song.tracks.count)
+    }
+
     // MARK: Cut and delete
 
     func testCutCopiesThenEmptiesTheRangeAsOneUndoStep() {
@@ -381,9 +409,10 @@ final class StudioSelectionTests: XCTestCase {
 
     // MARK: The Edit commands
 
-    /// Paste is dimmed until something is on the pasteboard; the rest always
-    /// have the cursor's cell to work on.
+    /// Paste is dimmed until something is on the pasteboard; once a key has
+    /// shown the cursor, the rest have its cell to work on.
     func testEditCommandAvailability() {
+        cursor(track: 0, step: 0)
         XCTAssertTrue(CellEditCommand.copy.isAvailable(in: studio))
         XCTAssertTrue(CellEditCommand.cut.isAvailable(in: studio))
         XCTAssertTrue(CellEditCommand.selectAll.isAvailable(in: studio))
@@ -401,6 +430,7 @@ final class StudioSelectionTests: XCTestCase {
         CellEditCommand.paste.perform(on: studio)
         XCTAssertEqual(studio.note(track: 1, step: 1), 67)
         studio.clearSelection()
+        cursor(track: 0, step: 0)
         CellEditCommand.copy.perform(on: studio)
         XCTAssertEqual(pasteboard.read(), CellBlock(notes: [[60]], effects: nil))
     }

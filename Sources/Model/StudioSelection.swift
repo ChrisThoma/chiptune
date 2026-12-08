@@ -40,7 +40,16 @@ extension Studio {
     /// Whether Paste has anything to work with, for enabling its menu item.
     /// Asked of the pasteboard without reading it, so drawing a menu never
     /// raises iOS's paste-permission prompt.
-    var canPaste: Bool { !song.tracks.isEmpty && pasteboard.mayHaveCells }
+    var canPaste: Bool { hasVisibleTarget && pasteboard.mayHaveCells }
+
+    /// Whether there are cells on screen for Cut, Copy and Paste to act on: a
+    /// selection, or the cursor, which the grid only draws once a hardware
+    /// key has been pressed. Without either, a touch-only iPad would edit a
+    /// cell nobody can see.
+    var hasVisibleTarget: Bool {
+        guard !song.tracks.isEmpty else { return false }
+        return selection != nil || hardwareKeyboardInUse
+    }
 
     /// A drag across the grid: `anchor` is where it started, `head` where the
     /// pointer is now. Both are pulled inside the pattern, and the cursor
@@ -141,6 +150,7 @@ extension Studio {
     /// What was pasted ends up selected, so it can be transposed or copied on
     /// straight away.
     func paste() {
+        guard hasVisibleTarget else { return }
         clampCursor()
         guard let block = pasteboard.read(), let id = selectedPatternIDForSelection else { return }
         let origin = selection?.topLeft ?? CellPosition(track: selectedTrack, step: selectedStep)
@@ -193,6 +203,7 @@ extension Studio {
     /// What a block edit acts on: the selection, or the cursor's cell.
     private func editRange() -> CellRange? {
         if let selection { return selection }
+        guard hardwareKeyboardInUse else { return nil }
         clampCursor()
         guard !song.tracks.isEmpty, patternLength > 0 else { return nil }
         let here = CellPosition(track: selectedTrack, step: selectedStep)
@@ -238,13 +249,14 @@ extension Studio {
 enum CellEditCommand: CaseIterable {
     case cut, copy, paste, selectAll
 
-    /// Whether the command would do anything. Cut and Copy work on the cell
-    /// under the cursor when nothing is selected, so they only need a track
-    /// to work on; Paste also needs something on the pasteboard.
+    /// Whether the command would do anything. Cut and Copy work on the
+    /// selection, or on the cell under the cursor once the grid shows one;
+    /// Paste also needs something on the pasteboard.
     func isAvailable(in studio: Studio) -> Bool {
         guard !studio.song.tracks.isEmpty else { return false }
         switch self {
-        case .cut, .copy, .selectAll: return true
+        case .selectAll: return true
+        case .cut, .copy: return studio.hasVisibleTarget
         case .paste: return studio.canPaste
         }
     }

@@ -2,7 +2,7 @@ import XCTest
 import UniformTypeIdentifiers
 @testable import Chiptune
 
-/// "Separate channels": one WAV per track, in a folder named for the song,
+/// "Separate tracks": one WAV per track, in a folder named for the song,
 /// so the parts can be mixed again in a DAW. The stems come out of the same
 /// render as the mix (`ChipCore.render(frames:into:stems:)`), so they are
 /// the mix taken apart, not each track played on its own: laid on top of
