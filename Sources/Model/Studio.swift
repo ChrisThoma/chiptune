@@ -1460,8 +1460,12 @@ final class Studio {
         guard saveNow() else { return }
         resetHistory()
         song = Song(name: Song.defaultName)
+        reorderingTracks = false
+        editingArrangement = false
         selectedPattern = 0
+        songMode = false
         pushAll()
+        engine.core.setSongMode(false)
         // The only path that counts: First Loop, the samples, duplicates and
         // imports never come through here.
         store.rememberNewSong(song.id)
@@ -1602,6 +1606,8 @@ final class Studio {
         } else {
             song = Song(name: Song.defaultName)
         }
+        reorderingTracks = false
+        editingArrangement = false
         selectedPattern = 0
         songMode = false
         pushAll()
