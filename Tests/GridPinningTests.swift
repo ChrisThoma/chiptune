@@ -61,4 +61,14 @@ final class GridPinningTests: XCTestCase {
                            GridPinning.cursorRingWidth / 2)
         }
     }
+
+    /// The selection outline is drawn over the rows, so once the grid
+    /// scrolls sideways it is cut off where the pinned step numbers start
+    /// covering the columns, rather than crossing them.
+    func testSelectionOutlineIsClippedAtThePinnedStrip() {
+        XCTAssertEqual(GridPinning.outlineClipMinX(gutterWidth: 28, scrollX: 0), 0)
+        XCTAssertEqual(GridPinning.outlineClipMinX(gutterWidth: 28, scrollX: -12), 0, "a bounce past the start")
+        XCTAssertEqual(GridPinning.outlineClipMinX(gutterWidth: 28, scrollX: 100),
+                       100 + GridPinning.stripWidth(gutterWidth: 28))
+    }
 }

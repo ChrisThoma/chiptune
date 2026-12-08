@@ -44,6 +44,15 @@ enum GridPinning {
         guard scrollX > 0 else { return (leading: 0, width: gutterWidth) }
         return (leading: -rowInset, width: stripWidth(gutterWidth: gutterWidth))
     }
+
+    /// Where the selection outline starts showing, in the rows' own space.
+    /// Once the grid scrolls the pinned strip covers the columns up to here,
+    /// and an outline drawn over the rows would otherwise cross the step
+    /// numbers. At rest nothing is clipped: the outline may spill into the gap.
+    static func outlineClipMinX(gutterWidth: CGFloat, scrollX: CGFloat) -> CGFloat {
+        guard scrollX > 0 else { return 0 }
+        return scrollX + stripWidth(gutterWidth: gutterWidth)
+    }
 }
 
 /// Where the grid scrolls sideways when the song or its track count changes
@@ -416,7 +425,14 @@ struct GridView: View {
                 }
                 .padding(.vertical, GridFollow.verticalPadding)
                 .coordinateSpace(.named(GridView.cellsSpace))
-                .overlay(alignment: .topLeading) { selectionOutline(columnWidth: columnWidth) }
+                .overlay(alignment: .topLeading) {
+                    selectionOutline(columnWidth: columnWidth)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .mask(alignment: .topLeading) {
+                            Rectangle().padding(.leading, GridPinning.outlineClipMinX(
+                                gutterWidth: gutterWidth, scrollX: scrollX))
+                        }
+                }
                 #if os(macOS)
                 .simultaneousGesture(selectDrag(columnWidth: columnWidth))
                 #endif

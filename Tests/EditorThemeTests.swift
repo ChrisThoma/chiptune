@@ -51,13 +51,13 @@ final class EditorThemeTests: XCTestCase {
     /// Spot-checks the hex table against the spec, one theme in full.
     func testLavaMatchesTheSpecHex() throws {
         let lava = try XCTUnwrap(EditorTheme.all.first { $0.id == "lava" })
-        XCTAssertEqual(lava.channels, [ThemeRGB(hex: 0x6C68C3), ThemeRGB(hex: 0xD64406),
+        XCTAssertEqual(lava.channels, [ThemeRGB(hex: 0x8682CE), ThemeRGB(hex: 0xDD622E),
                                        ThemeRGB(hex: 0xE79A6B), ThemeRGB(hex: 0xFD9950)])
         XCTAssertEqual(lava.background, ThemeRGB(hex: 0x090816))
         XCTAssertEqual(lava.panel, ThemeRGB(hex: 0x121127))
         XCTAssertEqual(lava.panelHigh, ThemeRGB(hex: 0x1C1B37))
         XCTAssertEqual(lava.grid, ThemeRGB(hex: 0x2A294C))
-        XCTAssertEqual(ThemeRGB(hex: 0x6C68C3), ThemeRGB(108 / 255.0, 104 / 255.0, 195 / 255.0))
+        XCTAssertEqual(ThemeRGB(hex: 0x8682CE), ThemeRGB(134 / 255.0, 130 / 255.0, 206 / 255.0))
     }
 
     // MARK: Contrast
@@ -67,6 +67,21 @@ final class EditorThemeTests: XCTestCase {
             for (index, channel) in theme.channels.enumerated() {
                 let ratio = ThemeRGB.contrast(channel, theme.background)
                 XCTAssertGreaterThanOrEqual(ratio, 4.0, "\(theme.id) channel \(index): \(ratio)")
+            }
+        }
+    }
+
+    /// The grid writes note names in Theme.onLight at 85% over the channel
+    /// colour (GridView, VideoFrameRenderer), so each fill has to carry it.
+    func testNoteNamesHaveFourAndAHalfToOneContrastOnEveryChannelColour() {
+        let ink = ThemeRGB(0.06, 0.06, 0.10)
+        for theme in EditorTheme.all {
+            for (index, fill) in theme.channels.enumerated() {
+                let text = ThemeRGB(ink.r * 0.85 + fill.r * 0.15,
+                                    ink.g * 0.85 + fill.g * 0.15,
+                                    ink.b * 0.85 + fill.b * 0.15)
+                let ratio = ThemeRGB.contrast(text, fill)
+                XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(theme.id) channel \(index): \(ratio)")
             }
         }
     }

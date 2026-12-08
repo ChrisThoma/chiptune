@@ -53,8 +53,8 @@ class EditorThemeTest {
         assertEquals(0xFF121127, lava.panel)
         assertEquals(0xFF1C1B37, lava.panelHigh)
         assertEquals(0xFF2A294C, lava.grid)
-        assertEquals(0xFF6C68C3, lava.channel(ChannelKind.PULSE1))
-        assertEquals(0xFFD64406, lava.channel(ChannelKind.PULSE2))
+        assertEquals(0xFF8682CE, lava.channel(ChannelKind.PULSE1))
+        assertEquals(0xFFDD622E, lava.channel(ChannelKind.PULSE2))
         assertEquals(0xFFE79A6B, lava.channel(ChannelKind.TRIANGLE))
         assertEquals(0xFFFD9950, lava.channel(ChannelKind.NOISE))
     }
@@ -72,6 +72,24 @@ class EditorThemeTest {
             for (kind in ChannelKind.entries) {
                 val ratio = EditorThemes.contrastRatio(theme.channel(kind), theme.background)
                 assertTrue("${theme.id} ${kind.shortName}: $ratio", ratio >= 4.0)
+            }
+        }
+    }
+
+    /** Note names are drawn in ChipColors.onLight at 85% over the channel colour. */
+    @Test fun noteNamesHaveFourAndAHalfToOneContrastOnEveryChannelColour() {
+        val ink = 0xFF0F0F1AL
+        fun mix(shift: Int, fill: Long): Long {
+            val a = (ink shr shift) and 0xFF
+            val b = (fill shr shift) and 0xFF
+            return Math.round(a * 0.85 + b * 0.15).toLong()
+        }
+        for (theme in EditorThemes.all) {
+            for (kind in ChannelKind.entries) {
+                val fill = theme.channel(kind)
+                val text = 0xFF000000L or (mix(16, fill) shl 16) or (mix(8, fill) shl 8) or mix(0, fill)
+                val ratio = EditorThemes.contrastRatio(text, fill)
+                assertTrue("${theme.id} ${kind.shortName}: $ratio", ratio >= 4.5)
             }
         }
     }
