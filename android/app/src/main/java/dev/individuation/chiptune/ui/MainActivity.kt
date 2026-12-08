@@ -12,6 +12,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.individuation.chiptune.ChiptuneApp
@@ -21,7 +24,9 @@ import dev.individuation.chiptune.platform.KeyboardShortcutGroups
 import dev.individuation.chiptune.ui.editor.HardwareKeyHost
 import dev.individuation.chiptune.ui.layout.ScreenshotMode
 import dev.individuation.chiptune.ui.layout.SizeClass
+import dev.individuation.chiptune.ui.theme.ChipColors
 import dev.individuation.chiptune.ui.theme.ChiptuneTheme
+import dev.individuation.chiptune.ui.theme.LaunchThemes
 
 class MainActivity : ComponentActivity(), HardwareKeyHost {
     /** Set by the editor while it's on screen (see `HardwareKeyHandling.kt`). */
@@ -55,7 +60,14 @@ class MainActivity : ComponentActivity(), HardwareKeyHost {
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
+        // The chosen theme's window, so the frames before Compose's first one
+        // aren't Classic.
+        LaunchThemes.apply(this, ChipColors.theme)
         super.onCreate(savedInstanceState)
+        // Android 13+ draws its splash from the style named here, next launch.
+        lifecycleScope.launch {
+            snapshotFlow { ChipColors.theme }.collect { LaunchThemes.rememberForSplash(this@MainActivity, it) }
+        }
         // A recreated activity still holds the intent that already imported.
         if (savedInstanceState == null) handleIncoming(intent)
         val screenshot = if (BuildConfig.DEBUG) screenshotMode(intent) else null

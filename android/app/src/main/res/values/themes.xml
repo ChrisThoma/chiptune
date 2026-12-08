@@ -7,5 +7,39 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- One per editor theme (LaunchThemes.kt): the window drawn before
+         Compose's first frame is the chosen theme's background. Classic is
+         Theme.Chiptune itself. -->
+    <style name="Theme.Chiptune.Daybreak">
+        <item name="android:windowBackground">#081016</item>
+    </style>
+    <style name="Theme.Chiptune.Candy">
+        <item name="android:windowBackground">#0B0816</item>
+    </style>
+    <style name="Theme.Chiptune.Fairy">
+        <item name="android:windowBackground">#0D0816</item>
+    </style>
+    <style name="Theme.Chiptune.Peach">
+        <item name="android:windowBackground">#160813</item>
+    </style>
+    <style name="Theme.Chiptune.Prism">
+        <item name="android:windowBackground">#0F0816</item>
+    </style>
+    <style name="Theme.Chiptune.Arcade">
+        <item name="android:windowBackground">#140816</item>
+    </style>
+    <style name="Theme.Chiptune.Lava">
+        <item name="android:windowBackground">#090816</item>
+    </style>
+    <style name="Theme.Chiptune.Cosmos">
+        <item name="android:windowBackground">#080D16</item>
+    </style>
+    <style name="Theme.Chiptune.Lagoon">
+        <item name="android:windowBackground">#080916</item>
+    </style>
+    <style name="Theme.Chiptune.Dusk">
+        <item name="android:windowBackground">#080E16</item>
+    </style>
+
     <color name="window_background">#0D0D17</color>
 </resources>
