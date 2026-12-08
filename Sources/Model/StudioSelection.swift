@@ -11,6 +11,11 @@ struct CellSelectionState: Equatable {
     /// edit that swaps the pattern under an unchanged index (deleting the
     /// pattern before it, say).
     var patternID: UUID
+    /// Set while a track move has split the selected tracks apart: the
+    /// selection is not shown or acted on, but it remembers its tracks so a
+    /// later move or Undo that puts them side by side again brings it back.
+    /// Ending reorder mode with it still split clears it.
+    var held: Studio.TrackSelectionMemory? = nil
 }
 
 /// Selecting a rectangle of cells, and the block edits that act on it.
@@ -30,7 +35,8 @@ extension Studio {
     /// deleted or the pattern shortened under it trims it), or nil when
     /// nothing is selected. What the grid draws and every block edit acts on.
     var selection: CellRange? {
-        guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        guard let state = selectionState, state.held == nil,
+              state.patternID == selectedPatternIDForSelection else { return nil }
         return CellRange(anchor: state.anchor, head: state.head)
             .clipped(trackCount: song.tracks.count, length: patternLength)
     }
@@ -108,13 +114,14 @@ extension Studio {
 
     /// Which tracks the selection covers, by id, taken before a change that
     /// can move columns (reorder, duplicate, remove, undo, redo).
-    struct TrackSelectionMemory {
+    struct TrackSelectionMemory: Equatable {
         let ids: [UUID]
         let ascending: Bool
     }
 
     func rememberSelectedTracks() -> TrackSelectionMemory? {
         guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        if let held = state.held { return held }
         let range = CellRange(anchor: state.anchor, head: state.head)
         let ids = range.tracks.compactMap { song.tracks[safe: $0]?.id }
         guard !ids.isEmpty else { return nil }
@@ -123,15 +130,30 @@ extension Studio {
 
     /// After the columns moved: the selection goes with the tracks the person
     /// selected, keeping its steps. When those tracks no longer sit side by
-    /// side (something was moved or duplicated into the middle) it is cleared
-    /// rather than guessed at; a selection spanning a track that is gone
-    /// shrinks to the ones left unless `shrinking` is false, which clears it.
-    func followSelectedTracks(_ memory: TrackSelectionMemory?, shrinking: Bool) {
+    /// side (something was moved or duplicated into the middle) it is not
+    /// guessed at: with `holdingWhenSplit` (a track move, Undo, Redo) it is
+    /// held out of sight until a later move puts them back together, since
+    /// moving a track several slots with the header arrows passes through
+    /// such an order on the way; otherwise it is cleared. A selection
+    /// spanning a track that is gone shrinks to the ones left unless
+    /// `shrinking` is false, which clears it.
+    func followSelectedTracks(_ memory: TrackSelectionMemory?, shrinking: Bool,
+                              holdingWhenSplit: Bool = false) {
         guard let memory, let state = selectionState else { return }
         let now = memory.ids.compactMap { id in song.tracks.firstIndex { $0.id == id } }
         guard !now.isEmpty, shrinking || now.count == memory.ids.count,
-              let low = now.min(), let high = now.max(), high - low + 1 == now.count else {
+              let low = now.min(), let high = now.max() else {
             clearSelection()
+            return
+        }
+        guard high - low + 1 == now.count else {
+            if holdingWhenSplit, now.count == memory.ids.count {
+                var held = state
+                held.held = memory
+                selectionState = held
+            } else {
+                clearSelection()
+            }
             return
         }
         let first = memory.ascending ? low : high, last = memory.ascending ? high : low
@@ -146,6 +168,12 @@ extension Studio {
     /// from the one the person drew, so it goes instead.
     func dropSelectionIfItNoLongerFits() {
         guard let state = selectionState else { return }
+        // A held selection is kept by track id, not by column; it is checked
+        // again when it comes back.
+        if state.held != nil {
+            if state.patternID != selectedPatternIDForSelection { clearSelection() }
+            return
+        }
         let drawn = CellRange(anchor: state.anchor, head: state.head)
         if state.patternID != selectedPatternIDForSelection
             || drawn.clipped(trackCount: song.tracks.count, length: patternLength) != drawn {
@@ -231,7 +259,7 @@ extension Studio {
 
     /// The stored selection, if it still belongs to the pattern on screen.
     private func currentSelectionState() -> CellSelectionState? {
-        guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        guard let state = selectionState, state.held == nil, state.patternID == selectedPatternIDForSelection else { return nil }
         return state
     }
 

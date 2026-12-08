@@ -454,7 +454,7 @@ final class Studio {
         // itself into whatever was undone. Same for a named run: typing after
         // an undo must not fold into the step the undo just restored.
         history.closeFolding()
-        followSelectedTracks(selectedTracks, shrinking: false)
+        followSelectedTracks(selectedTracks, shrinking: false, holdingWhenSplit: true)
         dropSelectionIfItNoLongerFits()
         revealRequest.bump(.undoRedo)
     }
@@ -1409,7 +1409,7 @@ final class Studio {
         // track now owns its voice, and nothing aimed at the right index
         // could stop it.
         engine.core.releaseAll()
-        followSelectedTracks(selectedTracks, shrinking: false)
+        followSelectedTracks(selectedTracks, shrinking: false, holdingWhenSplit: true)
         if let selectedID, let moved = song.tracks.firstIndex(where: { $0.id == selectedID }) {
             selectedTrack = moved
         }
@@ -1473,7 +1473,12 @@ final class Studio {
         reorderingTracks = true
     }
 
-    func endReorderingTracks() { reorderingTracks = false }
+    /// Done, or a tap on the dimmed cells. A selection whose tracks the moves
+    /// left split apart goes now: there is no rectangle that covers just them.
+    func endReorderingTracks() {
+        reorderingTracks = false
+        if selectionState?.held != nil { clearSelection() }
+    }
 
     func setEditingArrangement(_ editing: Bool) { editingArrangement = editing }
 
