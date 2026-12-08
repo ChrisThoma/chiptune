@@ -7,6 +7,8 @@ import dev.individuation.chiptune.core.audio.ExportResult
 import dev.individuation.chiptune.core.audio.WavExport
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.studio.WriteFailureMessage
+import dev.individuation.chiptune.core.theme.EditorTheme
+import dev.individuation.chiptune.core.theme.EditorThemes
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -29,6 +31,9 @@ class VideoJob(
     val progress: (Double) -> Unit,
     /** Polled once per frame. */
     val isCanceled: () -> Boolean,
+    /** The theme the frames are drawn in: the request's, from when the
+     * export started. */
+    val theme: EditorTheme = EditorThemes.default,
 )
 
 /** Draws and encodes a [VideoJob]'s frames with its soundtrack into its
@@ -113,6 +118,7 @@ object VideoExport {
                     }
                 },
                 isCanceled = request.isCanceled,
+                theme = request.theme,
             )
             val encoded = try {
                 writer.write(job)

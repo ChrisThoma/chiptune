@@ -24,6 +24,7 @@ import dev.individuation.chiptune.platform.ScreenOnExportKeepAlive
 import dev.individuation.chiptune.platform.ShareRoots
 import dev.individuation.chiptune.platform.SharedPrefsKeyValueStore
 import dev.individuation.chiptune.platform.video.Mp4Writer
+import dev.individuation.chiptune.ui.theme.ChipColors
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -64,6 +65,8 @@ class ChiptuneApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The saved editor theme, before the first frame draws.
+        ChipColors.load(SharedPrefsKeyValueStore(this))
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             LifecycleEventObserver { _, event -> onProcessEvent(event) },
         )
@@ -99,6 +102,7 @@ class ChiptuneApp : Application() {
             override fun onBecomingNoisy() = built.onBecomingNoisy()
             override fun onAudioOutputDead() = built.onAudioOutputDead()
         }
+        built.editorTheme = { ChipColors.theme }
         studio = built
         return built
     }

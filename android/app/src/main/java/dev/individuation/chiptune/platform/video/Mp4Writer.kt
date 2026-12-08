@@ -9,6 +9,7 @@ import dev.individuation.chiptune.core.audio.ExportResult
 import dev.individuation.chiptune.core.video.ResourceStack
 import dev.individuation.chiptune.core.video.VideoJob
 import dev.individuation.chiptune.core.video.VideoLayout
+import dev.individuation.chiptune.core.video.VideoPalette
 import dev.individuation.chiptune.core.video.VideoTimeline
 import dev.individuation.chiptune.core.video.VideoWriter
 import dev.individuation.chiptune.core.video.Yuv
@@ -50,7 +51,7 @@ class Mp4Writer(private val resources: Resources) : VideoWriter {
      * recycles the drawer's bitmaps. */
     override fun write(job: VideoJob): ExportResult = ResourceStack().use { stack ->
         try {
-            val drawer = stack.open({ VideoFrameDrawer(resources, job.song, job.options, job.timeline) }) { it.recycle() }
+            val drawer = stack.open({ VideoFrameDrawer(resources, job.song, job.options, job.timeline, VideoPalette.of(job.theme)) }) { it.recycle() }
             Session(job, drawer, stack).run()
         } catch (e: Exception) {
             ExportResult.Failed(e)

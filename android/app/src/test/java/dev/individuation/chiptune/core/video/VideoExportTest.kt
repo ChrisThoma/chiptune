@@ -11,6 +11,7 @@ import dev.individuation.chiptune.core.audio.WavFile
 import dev.individuation.chiptune.core.audio.setNote
 import dev.individuation.chiptune.core.audio.withPattern
 import dev.individuation.chiptune.core.model.Song
+import dev.individuation.chiptune.core.theme.EditorThemes
 import java.io.File
 import java.io.IOException
 import java.util.Collections
@@ -18,6 +19,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +87,23 @@ class VideoExportTest {
         assertEquals(scratch, job.output.parentFile)
         assertEquals(scratch, job.soundtrack.parentFile)
         assertEquals("mp4", job.output.extension)
+    }
+
+    /** The writer draws in the request's theme, and its palette gives that
+     * theme's background, not Classic's. */
+    @Test fun theWriterGetsTheRequestsTheme() {
+        val writer = FakeWriter()
+        val lava = EditorThemes.byId("lava")
+        ExportRenderer.render(ExportRequest(song(), video(), theme = lava), temp.root, writer)
+        val job = writer.jobs.single()
+        assertSame(lava, job.theme)
+        assertEquals(0xFF090816, VideoPalette.of(job.theme).background)
+    }
+
+    @Test fun aRequestWithoutAThemeIsClassic() {
+        val writer = FakeWriter()
+        ExportRenderer.render(ExportRequest(song(), video()), temp.root, writer)
+        assertSame(EditorThemes.classic, writer.jobs.single().theme)
     }
 
     /** Rendering the soundtrack must not replace the WAV the user last exported. */

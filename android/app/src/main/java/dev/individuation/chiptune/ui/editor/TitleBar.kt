@@ -15,10 +15,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +58,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -62,6 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.individuation.chiptune.BuildConfig
 import dev.individuation.chiptune.core.studio.KeyboardShortcutsMenuVisibility
+import dev.individuation.chiptune.core.theme.EditorTheme
+import dev.individuation.chiptune.core.theme.EditorThemes
 import dev.individuation.chiptune.platform.KeyboardConnection
 import dev.individuation.chiptune.ui.layout.BuildStamp
 import dev.individuation.chiptune.ui.theme.ChipColors
@@ -190,6 +197,7 @@ private fun SongMenu(editor: Editor) {
     val studio = editor.studio
     val ui = editor.ui
     var open by remember { mutableStateOf(false) }
+    var choosingTheme by remember { mutableStateOf(false) }
     val isExporting by remember { derivedStateOf { ui.value.isExporting } }
     val patternName by remember { derivedStateOf { ui.value.pattern.name } }
     val hardwareKeyboardInUse by remember { derivedStateOf { ui.value.hardwareKeyboardInUse } }
@@ -241,6 +249,10 @@ private fun SongMenu(editor: Editor) {
             if (KeyboardShortcutsMenuVisibility.visible(keyboardConnected, hardwareKeyboardInUse)) {
                 MenuRow("Keyboard shortcuts", Icons.Filled.Keyboard) { pick { editor.presentation.open(Presented.KeyboardHelp) } }
             }
+            MenuRow("Theme", Icons.Filled.Palette, trailing = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
+                open = false
+                choosingTheme = true
+            }
             MenuRow("How it works", Icons.AutoMirrored.Outlined.HelpOutline) { pick { editor.presentation.openGuide(null) } }
             MenuRow("Rate Chiptune", Icons.Filled.Star) { pick { editor.effects.openUrl(EditorEffects.RATE_URL) } }
             MenuRow("Contact support", Icons.Filled.Email) { pick { editor.effects.openUrl(EditorEffects.SUPPORT_URL) } }
@@ -269,6 +281,53 @@ private fun SongMenu(editor: Editor) {
                 )
             }
         }
+        // Compose's stand-in for iOS's Theme submenu: a second menu in the
+        // same place, opened from the Theme row.
+        DropdownMenu(
+            expanded = choosingTheme,
+            onDismissRequest = { choosingTheme = false },
+            containerColor = ChipColors.panelHigh,
+            shape = RoundedCornerShape(ChipRadii.panel),
+            modifier = Modifier.widthIn(min = 250.dp),
+        ) {
+            ThemeRows(
+                onBack = {
+                    choosingTheme = false
+                    open = true
+                },
+            ) { theme ->
+                choosingTheme = false
+                ChipColors.choose(theme)
+            }
+        }
+    }
+}
+
+/** The theme list inside the song menu: a back row titled "Theme", then the
+ * eleven themes in order, the current one checked. Picking one recolours the
+ * editor at once and closes the menu. */
+@Composable
+private fun ThemeRows(onBack: () -> Unit, onPick: (EditorTheme) -> Unit) {
+    val current = ChipColors.theme
+    MenuRow("Theme", Icons.AutoMirrored.Filled.KeyboardArrowLeft, onClick = onBack)
+    MenuDivider()
+    for (theme in EditorThemes.all) {
+        val selected = theme.id == current.id
+        DropdownMenuItem(
+            text = { Text(theme.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
+            leadingIcon = {
+                // A blank slot keeps every name lined up under the check.
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    if (selected) Icon(Icons.Filled.Check, contentDescription = null)
+                }
+            },
+            onClick = { onPick(theme) },
+            colors = androidx.compose.material3.MenuDefaults.itemColors(
+                textColor = ChipColors.text,
+                leadingIconColor = ChipColors.text,
+            ),
+            modifier = Modifier.semantics { this.selected = selected },
+        )
     }
 }
 
@@ -278,6 +337,7 @@ private fun MenuRow(
     icon: ImageVector,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    trailing: ImageVector? = null,
     onClick: () -> Unit,
 ) {
     val color: Color = when {
@@ -287,6 +347,7 @@ private fun MenuRow(
     DropdownMenuItem(
         text = { Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon = trailing?.let { { Icon(it, contentDescription = null) } },
         onClick = onClick,
         enabled = enabled,
         colors = androidx.compose.material3.MenuDefaults.itemColors(

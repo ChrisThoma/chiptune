@@ -24,6 +24,8 @@ import dev.individuation.chiptune.core.store.SongStore
 import dev.individuation.chiptune.core.store.UnreadableSongs
 import dev.individuation.chiptune.core.text.Graphemes
 import dev.individuation.chiptune.core.text.SwiftText
+import dev.individuation.chiptune.core.theme.EditorTheme
+import dev.individuation.chiptune.core.theme.EditorThemes
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executor
@@ -78,6 +80,11 @@ class Studio(
      * song: `pushAll` clamps both indices into the current song, so they can't
      * be recovered from the song alone. */
     private data class Snapshot(val song: Song, val selectedPattern: Int, val selectedTrack: Int)
+
+    /** The editor theme on screen, read when an export starts so a video is
+     * drawn in it. The app points this at the UI's current theme; Classic
+     * until then. */
+    var editorTheme: () -> EditorTheme = { EditorThemes.default }
 
     /** Where SONG playback is, in terms that survive a renumbering. */
     private data class SoundingPosition(
@@ -1363,6 +1370,9 @@ class Studio(
         exportCancel = token
         val song = song
         val renderer = renderer
+        // Read here, on the Studio's thread, so a video is drawn in the theme
+        // on screen when Export was tapped.
+        val theme = editorTheme()
         // A video reports every frame; a state copy per frame is wasted work.
         val throttle = ExportProgressThrottle()
         val progress: (Double) -> Unit = { fraction ->
@@ -1372,7 +1382,7 @@ class Studio(
         }
         val job = Runnable {
             val result = try {
-                renderer(ExportRequest(song, options, progress) { token.get() })
+                renderer(ExportRequest(song, options, progress, { token.get() }, theme))
             } catch (e: Throwable) {
                 ExportResult.Failed(e)
             }

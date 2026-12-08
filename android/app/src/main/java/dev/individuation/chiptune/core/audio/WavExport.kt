@@ -4,6 +4,8 @@ import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.model.SongDocument
 import dev.individuation.chiptune.core.model.swiftClamp
+import dev.individuation.chiptune.core.theme.EditorTheme
+import dev.individuation.chiptune.core.theme.EditorThemes
 import dev.individuation.chiptune.core.video.VideoExport
 import dev.individuation.chiptune.core.video.VideoWriter
 import java.io.File
@@ -110,6 +112,9 @@ class ExportRequest(
     val progress: (Double) -> Unit = {},
     /** Polled at chunk boundaries. Returning true abandons the render. */
     val isCanceled: () -> Boolean = { false },
+    /** The editor theme a video is drawn in, taken when the export starts so
+     * the render never reads the live choice from its own thread. */
+    val theme: EditorTheme = EditorThemes.default,
 )
 
 /** Picks the writer for the format the export sheet chose. Studio's default

@@ -7,6 +7,8 @@ import dev.individuation.chiptune.core.audio.ExportResult
 import dev.individuation.chiptune.core.audio.RenderHarness
 import dev.individuation.chiptune.core.audio.WavExport
 import dev.individuation.chiptune.core.model.Song
+import dev.individuation.chiptune.core.theme.EditorTheme
+import dev.individuation.chiptune.core.theme.EditorThemes
 import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
@@ -21,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,6 +69,34 @@ class StudioExportTest {
         h.waitForExport()
         assertEquals("Mega Mans Theme.wav", h.studio.exportFile!!.name)
         assertEquals("Mega Man's Theme!", h.studio.exportTitle)
+    }
+
+    /** A video is drawn in the theme on screen when Export was tapped: the
+     * Studio reads it as the export starts, on its own thread, and a change
+     * made while the render runs doesn't reach it. */
+    @Test fun anExportCarriesTheThemeCurrentWhenItStarts() {
+        val seen = AtomicReference<EditorTheme>()
+        val h = make { request ->
+            seen.set(request.theme)
+            ExportResult.Canceled
+        }
+        var current = EditorThemes.byId("dusk")
+        h.studio.editorTheme = { current }
+        h.studio.export(ExportOptions(format = ExportOptions.Format.VIDEO))
+        current = EditorThemes.byId("candy")
+        h.waitForExport()
+        assertSame(EditorThemes.byId("dusk"), seen.get())
+    }
+
+    @Test fun aStudioWithNoThemeSourceExportsClassic() {
+        val seen = AtomicReference<EditorTheme>()
+        val h = make { request ->
+            seen.set(request.theme)
+            ExportResult.Canceled
+        }
+        h.studio.export()
+        h.waitForExport()
+        assertSame(EditorThemes.classic, seen.get())
     }
 
     @Test fun secondExportWhileBusyIsIgnored() {

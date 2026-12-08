@@ -29,6 +29,7 @@ import dev.individuation.chiptune.core.video.FrameRect
 import dev.individuation.chiptune.core.video.GridFrame
 import dev.individuation.chiptune.core.video.VideoClock
 import dev.individuation.chiptune.core.video.VideoLayout
+import dev.individuation.chiptune.core.video.VideoPalette
 import dev.individuation.chiptune.core.video.VideoTimeline
 import dev.individuation.chiptune.ui.theme.ChipColors
 import kotlin.math.abs
@@ -55,7 +56,15 @@ class VideoFrameDrawer(
     song: Song,
     options: ExportOptions,
     private val timeline: VideoTimeline,
+    /** The export's theme colours (the job's theme, taken when the export
+     * started), so the whole video is in the theme that was current then. */
+    private val palette: VideoPalette,
 ) {
+    private val backgroundColor = Rgba(Color(palette.background))
+    private val panelColor = Rgba(Color(palette.panel))
+    private val panelHighColor = Rgba(Color(palette.panelHigh))
+    private val gridColor = Rgba(Color(palette.grid))
+
     private val song: Song = song.normalized()
     private val style = options.videoStyle
     private val layout = VideoLayout(this.song.tracks.size)
@@ -89,7 +98,7 @@ class VideoFrameDrawer(
      * overlaps anything the original order drew after it, so the frame comes
      * out pixel for pixel the same. */
     private val coverBackdrop: Bitmap? = if (style == ExportOptions.VideoStyle.COVER) {
-        canvas.drawColor(BACKGROUND.argb)
+        canvas.drawColor(backgroundColor.argb)
         drawCoverStatic()
         drawTag()
         bitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -101,7 +110,7 @@ class VideoFrameDrawer(
     fun draw(frame: Int): Bitmap {
         when (style) {
             ExportOptions.VideoStyle.GRID -> {
-                canvas.drawColor(BACKGROUND.argb)
+                canvas.drawColor(backgroundColor.argb)
                 drawGrid(frame)
                 drawTag()
             }
@@ -129,7 +138,7 @@ class VideoFrameDrawer(
         drawColumnHeaders()
 
         canvas.withClip(layout.gridRect.toRectF()) {
-            fill.color = TEXT.withAlpha(0.10 * grid.bandLight).flattened(BACKGROUND).argb
+            fill.color = TEXT.withAlpha(0.10 * grid.bandLight).flattened(backgroundColor).argb
             val radius = (layout.cellRadius + 4).toFloat()
             drawRoundRect(grid.band.toRectF(), radius, radius, fill)
 
@@ -175,7 +184,7 @@ class VideoFrameDrawer(
      * the whole row toward the background. */
     private fun drawRow(pattern: Pattern, step: Int, centerY: Double, light: Double) {
         if (light <= 0.004) return
-        val bg = BACKGROUND
+        val bg = backgroundColor
         val gutter = layout.gutterRect(centerY)
         text(twoDigits(step), layout.gutterFontSize, medium,
             (if (step % 4 == 0) TEXT else DIM).blended(bg, light), gutter, Paint.Align.CENTER)
@@ -198,7 +207,7 @@ class VideoFrameDrawer(
                 mark = GridCellText.mark(pattern, index, step)
                 labelColor = (if (track.muted) TEXT else ON_LIGHT).withAlpha(0.85).flattened(cellFill)
             } else {
-                cellFill = if (step % 4 == 0) PANEL_HIGH else PANEL
+                cellFill = if (step % 4 == 0) panelHighColor else panelColor
                 label = GridCellText.title(Chip.EMPTY_NOTE, NoteEffect.NONE)
                 labelColor = DIM.withAlpha(0.6).flattened(cellFill)
             }
@@ -206,7 +215,7 @@ class VideoFrameDrawer(
             val r = cell.toRectF()
             canvas.drawRoundRect(r, radius, radius, fill)
             if (!filled) {
-                stroke.color = GRID.withAlpha(0.6).flattened(cellFill).blended(bg, light).argb
+                stroke.color = gridColor.withAlpha(0.6).flattened(cellFill).blended(bg, light).argb
                 stroke.strokeWidth = 2f
                 // Core Graphics strokes centred on the path, as here.
                 canvas.drawRoundRect(r, radius, radius, stroke)
@@ -305,7 +314,7 @@ class VideoFrameDrawer(
         }
 
         // The label itself, on the app's own background.
-        fill.color = BACKGROUND.argb
+        fill.color = backgroundColor.argb
         canvas.drawRoundRect(layout.labelRect.toRectF(), 12f, 12f, fill)
 
         // The arrow moulded under the label: a slightly sunken triangle with
@@ -357,7 +366,7 @@ class VideoFrameDrawer(
         text("${song.tempo.toInt()} BPM  ·  $length", layout.coverMetaFontSize, semibold, DIM, meta)
 
         for (index in song.tracks.indices) {
-            fill.color = PANEL_HIGH.argb
+            fill.color = panelHighColor.argb
             for (segment in layout.coverBarSegments(index)) {
                 canvas.drawRoundRect(segment.toRectF(), SEGMENT_RADIUS, SEGMENT_RADIUS, fill)
             }
@@ -369,7 +378,7 @@ class VideoFrameDrawer(
 
         val track = layout.coverProgressRect
         val trackRadius = (track.height / 2).toFloat()
-        fill.color = PANEL_HIGH.argb
+        fill.color = panelHighColor.argb
         canvas.drawRoundRect(track.toRectF(), trackRadius, trackRadius, fill)
         text(length, 28.0, semibold, DIM, layout.coverTimeRect, Paint.Align.RIGHT)
     }
@@ -406,14 +415,14 @@ class VideoFrameDrawer(
      * up the stack, as the app icon's bars are. */
     private fun segmentColor(channel: Rgba, row: Int, count: Int): Rgba {
         val height = row.toDouble() / maxOf(count - 1, 1)
-        return channel.withAlpha(1 - 0.2 * height).flattened(BACKGROUND)
+        return channel.withAlpha(1 - 0.2 * height).flattened(backgroundColor)
     }
 
     // MARK: Tag
 
     private fun drawTag() {
         text("Made with Chiptune", VideoLayout.TAG_FONT_SIZE, semibold,
-            DIM.withAlpha(0.8).flattened(BACKGROUND), VideoLayout.tagRect)
+            DIM.withAlpha(0.8).flattened(backgroundColor), VideoLayout.tagRect)
     }
 
     // MARK: Text
@@ -457,11 +466,11 @@ class VideoFrameDrawer(
         return text.height.toDouble()
     }
 
-    private fun channel(index: Int): Rgba = Rgba(ChipColors.channel(song.tracks[index].kind))
+    private fun channel(index: Int): Rgba = Rgba(Color(palette.channel(song.tracks[index].kind)))
 
     private fun FrameRect.toRectF(): RectF = RectF(minX.toFloat(), minY.toFloat(), maxX.toFloat(), maxY.toFloat())
 
-    /** ChipColors as plain components, so the drawer can blend them toward
+    /** Colours as plain components, so the drawer can blend them toward
      * the background itself instead of drawing every cell through a layer. */
     private class Rgba(val r: Double, val g: Double, val b: Double, val a: Double = 1.0) {
         constructor(color: Color) : this(color.red.toDouble(), color.green.toDouble(), color.blue.toDouble(), color.alpha.toDouble())
@@ -480,11 +489,7 @@ class VideoFrameDrawer(
     }
 
     private companion object {
-        val BACKGROUND = Rgba(ChipColors.background)
-        val PANEL = Rgba(ChipColors.panel)
-        val PANEL_HIGH = Rgba(ChipColors.panelHigh)
         const val SEGMENT_RADIUS = 6f
-        val GRID = Rgba(ChipColors.grid)
         val TEXT = Rgba(ChipColors.text)
         val DIM = Rgba(ChipColors.dim)
         val ON_LIGHT = Rgba(ChipColors.onLight)

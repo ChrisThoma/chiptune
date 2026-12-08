@@ -66,9 +66,9 @@ import dev.individuation.chiptune.ui.theme.ChipColors
  */
 
 object FormColors {
-    val sheet = ChipColors.panel
-    val group = ChipColors.panelHigh
-    val separator = ChipColors.grid
+    val sheet: Color get() = ChipColors.panel
+    val group: Color get() = ChipColors.panelHigh
+    val separator: Color get() = ChipColors.grid
 
     /** iOS's default tint in dark mode, which the arrangement and sound
      * sheets keep (they set no `.tint` of their own). */

@@ -1,0 +1,113 @@
+package dev.individuation.chiptune.core.theme
+
+import dev.individuation.chiptune.core.model.ChannelKind
+import dev.individuation.chiptune.core.store.InMemoryKeyValueStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The editor's colour themes: the table, the saved choice, and that every
+ * channel colour stays readable on its theme's background. */
+class EditorThemeTest {
+
+    @Test fun elevenThemesInTheSpecOrder() {
+        assertEquals(
+            listOf("classic", "daybreak", "candy", "fairy", "peach", "prism", "arcade", "lava", "cosmos", "lagoon", "dusk"),
+            EditorThemes.all.map { it.id },
+        )
+        assertEquals(
+            listOf("Classic", "Daybreak", "Candy", "Fairy", "Peach", "Prism", "Arcade", "Lava", "Cosmos", "Lagoon", "Dusk"),
+            EditorThemes.all.map { it.name },
+        )
+    }
+
+    @Test fun idsAreUnique() {
+        val ids = EditorThemes.all.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test fun classicIsTheFirstThemeAndTheDefault() {
+        assertSame(EditorThemes.classic, EditorThemes.all.first())
+        assertSame(EditorThemes.classic, EditorThemes.default)
+    }
+
+    /** The colours the app drew before themes (ui/theme/Theme.kt), so nothing
+     * shifts for existing users. */
+    @Test fun classicKeepsTodaysColours() {
+        val c = EditorThemes.classic
+        assertEquals(0xFF0D0D17, c.background)
+        assertEquals(0xFF1A1A29, c.panel)
+        assertEquals(0xFF26263B, c.panelHigh)
+        assertEquals(0xFF33334D, c.grid)
+        assertEquals(0xFFFF5973, c.channel(ChannelKind.PULSE1))
+        assertEquals(0xFFFFC740, c.channel(ChannelKind.PULSE2))
+        assertEquals(0xFF4DD9FF, c.channel(ChannelKind.TRIANGLE))
+        assertEquals(0xFFB38CFF, c.channel(ChannelKind.NOISE))
+    }
+
+    @Test fun aThemeReadsItsRowFromTheTable() {
+        val lava = EditorThemes.byId("lava")
+        assertEquals("Lava", lava.name)
+        assertEquals(0xFF090816, lava.background)
+        assertEquals(0xFF121127, lava.panel)
+        assertEquals(0xFF1C1B37, lava.panelHigh)
+        assertEquals(0xFF2A294C, lava.grid)
+        assertEquals(0xFF6C68C3, lava.channel(ChannelKind.PULSE1))
+        assertEquals(0xFFD64406, lava.channel(ChannelKind.PULSE2))
+        assertEquals(0xFFE79A6B, lava.channel(ChannelKind.TRIANGLE))
+        assertEquals(0xFFFD9950, lava.channel(ChannelKind.NOISE))
+    }
+
+    @Test fun everyColourIsOpaque() {
+        for (theme in EditorThemes.all) {
+            val colours = listOf(theme.background, theme.panel, theme.panelHigh, theme.grid) +
+                ChannelKind.entries.map(theme::channel)
+            for (colour in colours) assertEquals("${theme.id} ${colour.toString(16)}", 0xFFL, colour ushr 24)
+        }
+    }
+
+    @Test fun everyChannelColourHasFourToOneContrastOnItsBackground() {
+        for (theme in EditorThemes.all) {
+            for (kind in ChannelKind.entries) {
+                val ratio = EditorThemes.contrastRatio(theme.channel(kind), theme.background)
+                assertTrue("${theme.id} ${kind.shortName}: $ratio", ratio >= 4.0)
+            }
+        }
+    }
+
+    @Test fun contrastRatioMatchesWcag() {
+        assertEquals(21.0, EditorThemes.contrastRatio(0xFFFFFFFF, 0xFF000000), 1e-9)
+        assertEquals(1.0, EditorThemes.contrastRatio(0xFF777777, 0xFF777777), 1e-9)
+    }
+
+    @Test fun unknownIdIsClassic() {
+        assertSame(EditorThemes.classic, EditorThemes.byId("neon"))
+        assertSame(EditorThemes.classic, EditorThemes.byId(null))
+        assertSame(EditorThemes.classic, EditorThemes.byId(""))
+    }
+
+    @Test fun missingStoredChoiceIsClassic() {
+        assertSame(EditorThemes.classic, EditorThemeSetting(InMemoryKeyValueStore()).load())
+    }
+
+    @Test fun unknownStoredChoiceIsClassic() {
+        val store = InMemoryKeyValueStore()
+        store.putString(EditorThemeSetting.KEY, "gone")
+        assertSame(EditorThemes.classic, EditorThemeSetting(store).load())
+    }
+
+    @Test fun theStoredChoiceRoundTrips() {
+        val store = InMemoryKeyValueStore()
+        for (theme in EditorThemes.all) {
+            EditorThemeSetting(store).save(theme)
+            assertSame(theme, EditorThemeSetting(store).load())
+        }
+    }
+
+    @Test fun theChoiceIsStoredByItsId() {
+        val store = InMemoryKeyValueStore()
+        EditorThemeSetting(store).save(EditorThemes.byId("cosmos"))
+        assertEquals("cosmos", store.getString(EditorThemeSetting.KEY))
+    }
+}
