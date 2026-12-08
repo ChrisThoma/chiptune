@@ -104,6 +104,41 @@ extension Studio {
         if selectionState != nil { selectionState = nil }
     }
 
+    /// Which tracks the selection covers, by id, taken before a change that
+    /// can move columns (reorder, duplicate, remove, undo, redo).
+    struct TrackSelectionMemory {
+        let ids: [UUID]
+        let ascending: Bool
+    }
+
+    func rememberSelectedTracks() -> TrackSelectionMemory? {
+        guard let state = selectionState, state.patternID == selectedPatternIDForSelection else { return nil }
+        let range = CellRange(anchor: state.anchor, head: state.head)
+        let ids = range.tracks.compactMap { song.tracks[safe: $0]?.id }
+        guard !ids.isEmpty else { return nil }
+        return TrackSelectionMemory(ids: ids, ascending: state.anchor.track <= state.head.track)
+    }
+
+    /// After the columns moved: the selection goes with the tracks the person
+    /// selected, keeping its steps. When those tracks no longer sit side by
+    /// side (something was moved or duplicated into the middle) it is cleared
+    /// rather than guessed at; a selection spanning a track that is gone
+    /// shrinks to the ones left unless `shrinking` is false, which clears it.
+    func followSelectedTracks(_ memory: TrackSelectionMemory?, shrinking: Bool) {
+        guard let memory, let state = selectionState else { return }
+        let now = memory.ids.compactMap { id in song.tracks.firstIndex { $0.id == id } }
+        guard !now.isEmpty, shrinking || now.count == memory.ids.count,
+              let low = now.min(), let high = now.max(), high - low + 1 == now.count else {
+            clearSelection()
+            return
+        }
+        let first = memory.ascending ? low : high, last = memory.ascending ? high : low
+        selectionState = CellSelectionState(
+            anchor: CellPosition(track: first, step: state.anchor.step),
+            head: CellPosition(track: last, step: state.head.step),
+            patternID: state.patternID)
+    }
+
     /// After undo or redo: a selection reaching into a track or step the
     /// restored song no longer has would be clipped into a different shape
     /// from the one the person drew, so it goes instead.

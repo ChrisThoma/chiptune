@@ -429,6 +429,7 @@ final class Studio {
         // they reverse did, so the sequencer is re-aimed the same way: read
         // where it is in the song being replaced, point it back there after.
         let sounding = soundingPosition()
+        let selectedTracks = rememberSelectedTracks()
         song = snapshot.song
         pushAll()
         pushArrangement()
@@ -453,6 +454,7 @@ final class Studio {
         // itself into whatever was undone. Same for a named run: typing after
         // an undo must not fold into the step the undo just restored.
         history.closeFolding()
+        followSelectedTracks(selectedTracks, shrinking: false)
         dropSelectionIfItNoLongerFits()
         revealRequest.bump(.undoRedo)
     }
@@ -1343,6 +1345,7 @@ final class Studio {
     func duplicateTrack(at index: Int) {
         guard song.canAddTrack, index < song.tracks.count else { return }
         checkpoint()
+        let selectedTracks = rememberSelectedTracks()
         var copy = song.tracks[index]
         copy.id = UUID()
         song.tracks.insert(copy, at: index + 1)
@@ -1356,12 +1359,14 @@ final class Studio {
             song.patterns[i].effects.insert(effects, at: min(index + 1, song.patterns[i].effects.count))
         }
         pushAll()
+        followSelectedTracks(selectedTracks, shrinking: false)
         selectedTrack = index + 1
     }
 
     func removeTrack(at index: Int) {
         guard song.tracks.count > 1, index < song.tracks.count else { return }
         checkpoint()
+        let selectedTracks = rememberSelectedTracks()
         song.tracks.remove(at: index)
         for i in song.patterns.indices where index < song.patterns[i].rows.count {
             song.patterns[i].normalize(trackCount: song.tracks.count + 1)
@@ -1373,6 +1378,7 @@ final class Studio {
         // before it would be swallowed. Every voice from `index` up now belongs
         // to a different track, so there is nothing sensible to aim at.
         engine.core.releaseAll()
+        followSelectedTracks(selectedTracks, shrinking: true)
         selectedTrack = min(selectedTrack, song.tracks.count - 1)
     }
 
@@ -1388,6 +1394,7 @@ final class Studio {
         // By identity rather than index: moving any track across the selected
         // one shifts its index, and the docked editor would jump to a neighbor.
         let selectedID = song.tracks[safe: selectedTrack]?.id
+        let selectedTracks = rememberSelectedTracks()
         song.tracks.insert(song.tracks.remove(at: source), at: destination)
         for i in song.patterns.indices where source < song.patterns[i].rows.count {
             song.patterns[i].normalize(trackCount: song.tracks.count)
@@ -1402,6 +1409,7 @@ final class Studio {
         // track now owns its voice, and nothing aimed at the right index
         // could stop it.
         engine.core.releaseAll()
+        followSelectedTracks(selectedTracks, shrinking: false)
         if let selectedID, let moved = song.tracks.firstIndex(where: { $0.id == selectedID }) {
             selectedTrack = moved
         }
