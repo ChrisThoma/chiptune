@@ -248,8 +248,22 @@ extension Studio {
 
     /// Whether the editor takes the press at all. Escape is claimed only with
     /// cells selected; with none it carries on to whatever else wants it.
+    ///
+    /// In track reorder mode the cells are dimmed and the selection outline is
+    /// hidden, so nothing that writes, clears, transposes or reselects cells
+    /// is claimed: the person can't see what it would change. Moving the
+    /// cursor, the octave, Space and closing a sheet still work.
     func claims(_ action: KeyAction) -> Bool {
-        action == .clearSelection ? hasSelection : true
+        if reorderingTracks {
+            switch action {
+            case .transpose, .type, .typeSelected, .toggleNoteOff, .clear,
+                 .extendSelection, .clearSelection:
+                return false
+            case .togglePlay, .move, .octave, .dismiss:
+                break
+            }
+        }
+        return action == .clearSelection ? hasSelection : true
     }
 }
 
