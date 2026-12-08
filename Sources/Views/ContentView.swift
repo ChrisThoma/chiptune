@@ -464,6 +464,8 @@ struct ContentView: View {
             SongListView(studio: studio)
         }
         .onChange(of: studio.song.id) { previousSongID, currentSongID in
+            pendingClearPatternIndex = SongChangeDismissal.keep(
+                pendingClearPatternIndex, previousSongID: previousSongID, currentSongID: currentSongID)
             showingSongs = SongLibraryPresentation.afterOpeningSong(
                 isPresented: showingSongs,
                 previousSongID: previousSongID,

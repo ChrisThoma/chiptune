@@ -130,3 +130,22 @@ final class EditorActionsSnapshotTests: XCTestCase {
         }
     }
 }
+
+/// A song opened from a file while a pattern or tempo dialog is up must close
+/// the dialog, not leave it to act on the imported song (#1).
+final class SongChangeDismissalTests: XCTestCase {
+    private let a = UUID(), b = UUID()
+
+    func testPatternTargetsClearWhenTheSongChanges() {
+        XCTAssertNil(SongChangeDismissal.keep(Optional(2), previousSongID: a, currentSongID: b))
+    }
+
+    func testTempoAlertClosesWhenTheSongChanges() {
+        XCTAssertFalse(SongChangeDismissal.keep(true, previousSongID: a, currentSongID: b))
+    }
+
+    func testDialogsStayWhenTheSameSongIsReported() {
+        XCTAssertEqual(SongChangeDismissal.keep(Optional(2), previousSongID: a, currentSongID: a), 2)
+        XCTAssertTrue(SongChangeDismissal.keep(true, previousSongID: a, currentSongID: a))
+    }
+}

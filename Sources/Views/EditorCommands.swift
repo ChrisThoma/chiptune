@@ -275,3 +275,17 @@ struct KeyboardHelpView: View {
         .preferredColorScheme(.dark)
     }
 }
+
+/// What a song-bound dialog (pattern clear, delete or rename, the tempo alert)
+/// does when the open song is replaced from outside, as an imported file is.
+/// The dialog asked about the old song's pattern or tempo; confirming it
+/// would act on the new one, so it closes without acting.
+enum SongChangeDismissal {
+    static func keep<T>(_ pending: T?, previousSongID: UUID, currentSongID: UUID) -> T? {
+        previousSongID == currentSongID ? pending : nil
+    }
+
+    static func keep(_ presented: Bool, previousSongID: UUID, currentSongID: UUID) -> Bool {
+        previousSongID == currentSongID ? presented : false
+    }
+}

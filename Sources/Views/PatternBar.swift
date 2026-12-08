@@ -50,6 +50,13 @@ struct PatternBar: View {
         .reportsPresentation(.patternRename, isPresented: renaming != nil, studio: studio)
         .reportsPresentation(.patternClear, isPresented: clearing != nil, studio: studio)
         .reportsPresentation(.patternDelete, isPresented: deleting != nil, studio: studio)
+        // A song opened from a file while one of these is up: the question
+        // was about the old song's pattern, so it closes without acting.
+        .onChange(of: studio.song.id) { old, new in
+            renaming = SongChangeDismissal.keep(renaming, previousSongID: old, currentSongID: new)
+            clearing = SongChangeDismissal.keep(clearing, previousSongID: old, currentSongID: new)
+            deleting = SongChangeDismissal.keep(deleting, previousSongID: old, currentSongID: new)
+        }
         // A sheet rather than an alert: a `TextField` inside `.alert` doesn't
         // reliably send every keystroke back through its binding, so the cap
         // below could only ever be applied on commit — you typed

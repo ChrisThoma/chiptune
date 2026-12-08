@@ -170,6 +170,10 @@ struct TransportBar: View {
             if !showing { studio.setEditingArrangement(false) }
         }
         .reportsPresentation(.tempoAlert, isPresented: editingTempo, studio: studio)
+        // The alert shows the old song's BPM; a song opened from a file closes it.
+        .onChange(of: studio.song.id) { old, new in
+            editingTempo = SongChangeDismissal.keep(editingTempo, previousSongID: old, currentSongID: new)
+        }
         #if os(iOS)
         .background {
             AlertTextFieldBridge(isPresented: editingTempo,
