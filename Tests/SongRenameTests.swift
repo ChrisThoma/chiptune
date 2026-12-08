@@ -280,6 +280,59 @@ final class SongRenameTests: XCTestCase {
         XCTAssertFalse(studio.canUndo, "and the abandoned rename leaves no step behind")
     }
 
+    // MARK: A blank title never reaches disk
+
+    private func savedName() throws -> String {
+        try XCTUnwrap(temp.store.load(id: studio.song.id)).name
+    }
+
+    func testBlankTitleIsNotAutosavedOverTheCommittedName() throws {
+        studio.song.name = "First Loop"
+        studio.saveNow()
+        studio.setSongName("")
+        studio.saveNow()
+        XCTAssertEqual(try savedName(), "First Loop")
+    }
+
+    func testWhitespaceOnlyTitleIsNotSaved() throws {
+        studio.song.name = "First Loop"
+        studio.saveNow()
+        studio.setSongName("   ")
+        studio.saveNow()
+        XCTAssertEqual(try savedName(), "First Loop")
+    }
+
+    func testBlankTitleIsNotSavedWhenAnotherSongOpens() throws {
+        studio.song.name = "First Loop"
+        studio.saveNow()
+        let id = studio.song.id
+        let other = Song(name: "Other")
+        temp.save(other)
+        studio.setSongName("")
+        studio.open(other)
+        XCTAssertEqual(try XCTUnwrap(temp.store.load(id: id)).name, "First Loop")
+    }
+
+    func testTypingARealNameAfterBlankSavesThatName() throws {
+        studio.song.name = "First Loop"
+        studio.saveNow()
+        studio.setSongName("")
+        studio.setSongName("New")
+        studio.saveNow()
+        XCTAssertEqual(try savedName(), "New")
+    }
+
+    func testBlankDoesNotRememberAnOlderBlank() throws {
+        studio.song.name = "First Loop"
+        studio.setSongName("")
+        studio.normalizeSongName()
+        studio.setSongName("Second")
+        studio.normalizeSongName()
+        studio.setSongName("")
+        studio.saveNow()
+        XCTAssertEqual(try savedName(), "Second")
+    }
+
     func testCommittedRenameRoundTripsThroughTheStore() throws {
         let id = studio.song.id
         type("Persisted")

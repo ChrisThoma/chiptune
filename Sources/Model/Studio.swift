@@ -292,6 +292,14 @@ final class Studio {
     /// Writes a song, surfacing a failure instead of dropping it.
     @discardableResult
     private func save(_ song: Song, makeCurrent: Bool = true) -> Bool {
+        var song = song
+        // A title cleared mid-edit is not a committed name: write the one it
+        // had before, so a relaunch or a Home press with the field empty
+        // doesn't turn the song into "Untitled".
+        if song.name.trimmingCharacters(in: .whitespaces).isEmpty,
+           let held = nameBeforeBlank, held.id == song.id {
+            song.name = held.name
+        }
         do {
             try store.save(song, makeCurrent: makeCurrent)
             storageError = nil
@@ -1421,6 +1429,11 @@ final class Studio {
         return save(song)
     }
 
+    /// The last real name of the open song while its title field is blank or
+    /// whitespace, so saves in that window keep it. Cleared when editing ends
+    /// or a real name is typed.
+    private var nameBeforeBlank: (id: UUID, name: String)?
+
     private func scheduleAutosave() {
         guard autosaveEnabled else { return }
         autosaveTimer?.invalidate()
@@ -1515,6 +1528,13 @@ final class Studio {
     /// untypeable. `normalizeSongName()` cleans up when editing ends.
     func setSongName(_ name: String) {
         guard name != song.name else { return }
+        if name.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !song.name.trimmingCharacters(in: .whitespaces).isEmpty {
+                nameBeforeBlank = (song.id, song.name)
+            }
+        } else {
+            nameBeforeBlank = nil
+        }
         checkpoint(run: .rename)
         song.name = name
     }
@@ -1522,7 +1542,7 @@ final class Studio {
     /// Ends a title-bar rename: trims, restores the previous name if what's
     /// left is empty, and closes the run so the next rename is its own step.
     func normalizeSongName() {
-        defer { endCheckpointRun() }
+        defer { endCheckpointRun(); nameBeforeBlank = nil }
         let trimmed = song.name.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {
             // Undoing rather than substituting a placeholder: the name before
