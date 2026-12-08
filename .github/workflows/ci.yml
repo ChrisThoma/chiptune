@@ -105,6 +105,59 @@ jobs:
           path: TestResults.xcresult
           retention-days: 7
 
+  # The Mac app shares the model, audio, video and most views with the iPhone
+  # app, so an iOS change can break the Mac build without the iOS job noticing.
+  # This builds the ChiptuneMac scheme and runs its tests on the runner itself;
+  # no simulator is involved.
+  mac:
+    name: Mac app build and tests
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same pin as the iOS jobs, for the same reason.
+      - name: Select Xcode
+        run: |
+          XCODE=/Applications/Xcode_16.4.app
+          if [ ! -d "$XCODE" ]; then
+            echo "::error::$XCODE is not installed on this runner. Available:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -switch "$XCODE"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      # Ad-hoc signed ("-"): an arm64 app has to carry a signature to launch
+      # as the test host, but the runner has no developer certificate.
+      - name: Test
+        run: |
+          xcodebuild test \
+            -project Chiptune.xcodeproj \
+            -scheme ChiptuneMac \
+            -destination 'platform=macOS,arch=arm64' \
+            -resultBundlePath MacTestResults.xcresult \
+            -collect-test-diagnostics never \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            | xcpretty && exit ${PIPESTATUS[0]}
+
+      - name: Upload result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-test-results
+          path: MacTestResults.xcresult
+          retention-days: 7
+
   thread-sanitizer:
     name: Thread Sanitizer (concurrency)
     runs-on: macos-15
