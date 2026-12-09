@@ -189,3 +189,25 @@ The Mac port (b672589 through 6863cd6, 11-26 and 11-27) changed shared code that
 
 ### Orchestrator only
 - These journeys are untested hypotheses from reading the diffs, not confirmed defects. Compare against 1.3.8 behaviour (tag v1.3.8) where unsure what's intended. Stems sharing and audio route changes need the real iPhone; the rest runs on the simulator.
+
+## Round 8 (iPhone, 2026-12-08, build main 56f73e6 to 1f80775)
+Ended by the stop rule at turn 6 of 40: a Tier 1 wave (Track A cold URL entry and timezone dates on the SE, Track B pseudo-locale and status-bar extremes on the SE) confirmed no S1 or S2, and the last core journey (J14) then reached core-covered. All 15 journeys core-covered. Verified fixes: round-8 #1 35dfa94 (S3, song-bound dialogs left open when a file opens another song), #2 54fa2ea (S3, a blank title survives autosave), #4 b508bc1 (S3, hardware keys edit while track reorder hides the selection), #5 a0faa0c then 06e8745 (S3, selection follows tracks through reorder; first attempt rejected), #7 06309ab (S4, New song keeps SONG mode), #10 1f80775 (S4, stems footer says nothing about muted tracks).
+
+### Everyone (forward)
+- Rejection causes this round: two expected bases came only from source (imported song names keep a newline; round-8 #8) or repeated a known naming question (duplicate copy and "(imported)" names, round-8 #3 and #9). Name and copy-collision behaviour is an open product question, not a defect.
+- Keys acting on a cursor the user cannot see (first key after launch, round-8 #6; after a pattern or song switch, round-8 #12, 2/2, edits a cell off screen in the newly opened song) is one open product question. Do not file it again until the owner decides.
+- First launch seeds the bundled sample songs (Sky Arcade, Rainy Waltz, Tower Climb) next to First Loop; they are not leftovers from an earlier worker.
+- Over the S4 cap and left for the next round: two `.chipsong` files delivered within about 1 s on a cold launch keep only the last (pendingImport holds one URL), so an import or an Import failed alert is lost (round-8 #11).
+
+### Fixers (forward)
+- Tar pit, round-8 #5: following selected tracks through a reorder by re-deriving the rectangle after each single move clears it whenever an intermediate order splits it (a0faa0c, rejected). Hold the selection by track identity until the moves end (06e8745).
+- Shared SwiftUI views (ExportSheet and others) build for ChiptuneMac too; build the ChiptuneMac scheme with CODE_SIGNING_ALLOWED=NO before committing a change to one.
+- A new test file needs `xcodegen generate` before it is built; the generated project is gitignored.
+
+### Orchestrator only
+- Verifier conditions that mattered: #2's first verifier deleted the title one key at a time, so autosave kept a partial name and the run was inconclusive; clear the field in one step (Select All, delete). #4's verifier wrote REJECTED while describing a working fix; ask it to restate the verdict against the definitions.
+- Simulator traps: idb taps fail with "dtuhidd connection invalidated" when its companion predates a simulator reboot (kill that companion by PID, `idb connect`); the SE (iOS 26.5) used devicehubctl throughout, so hardware-key journeys (J3, J14) can only run on the Pro Max.
+- Finder overruns: J3 (68 calls) and J4 (47 calls, 41 by its own tally) passed or neared the hard stop; give hardware-key finders fewer branches.
+- When to hunt: rounds 6, 7 and 8 verified only S3 and S4 fixes. Shipping 1.4 beats another round.
+
+round-8 verified: S1 0, S2 0, S3 4, S4 2

@@ -2,43 +2,30 @@
 
 Bundle ID: `dev.individuation.chiptune`
 Scheme: `Chiptune` | Project: `Chiptune.xcodeproj` | Deployment target: iOS 17.0
-Target: iPhone Duo (iOS 27.1 simulator; outer display when closed, inner display when partly or fully open). Plain iPhone and iPad behavior is out of scope for this map. iPad facts are kept below where the Duo's inner display (regular width) shares them, and as intentional-behavior notes.
+Target: iPhone (portrait-only, compact). iPhone SE-class 375pt and a large 440pt iPhone. iPad facts are kept only as intentional-behavior notes. Duo facts: APPMAP-duo.md
 
 Chiptune is an offline NES-style step sequencer. Its model is Song -> Patterns -> Tracks -> Steps, with a separate arrangement controlling full-song playback.
 
 ## Simulators
 
-Reuse these; never duplicate them. Drive them only with `devicehubctl` (tree, tap, longpress, touch, drag, pose, rotate, split) plus `xcrun simctl` for install, launch, openurl, screenshot and privacy; idb and the ios-simulator MCP `ui_*` tools do not work on a Duo.
+Reuse these; never duplicate them. They are shared across apps; never drive other simulators.
 
-| Slot | Name | UDID | Runtime/device | Home pose |
-|---|---|---|---|---|
-| DUO-A | BugHunt-Chiptune-Duo-A | `8B579C74-1F61-4519-86EC-AAE9B757CA97` | iOS 27.1, iPhone Duo | closed |
-| DUO-B | BugHunt-Chiptune-Duo-B | `1CDF6C9C-412C-424E-ACF3-8E2AB6EEE837` | iOS 27.1, iPhone Duo | open |
+| Slot | Name | UDID | Runtime/device |
+|---|---|---|---|
+| SIM-A | BugHunt-iPhone-A | `410BC9F2-2631-4BFD-8C56-32ED6FF5FA25` | iOS 26.5, iPhone SE (3rd generation), 375x667 pt |
+| SIM-B | BugHunt-iPhone-B | `98447E7F-3B50-4D62-A559-682645357DB0` | iOS 27.0, iPhone 17 Pro Max |
 
-Not this target, never drive them: BugHunt-Chiptune-iPad-A/-B, BugHunt-Chiptune-iPhone-A/-B, and `Chiptune Duo` (7817D2F6, used by the Duo marketing video pipeline).
+Minimum-OS coverage: unsupported (deployment target iOS 17.0; no iOS 17 or 18 runtime is installed).
 
-iPhone Duo, measured as the editor's GeometryReader sees it (safe area applied; the status bar is a vertical 84pt strip on the trailing side of both displays):
+Driving on iPhone: idb (`idb ui tap/swipe/key/text --udid <UDID>`, full path from `which idb` inside scripts), the ios-simulator MCP `ui_*` tools, `xcrun simctl`, and `devicehubctl <UDID> tap/type` for on-screen-keyboard typing.
 
-- Outer display (closed): 382x644, compact, `.phone`. iPhone stays portrait-only there.
-- Inner display (open or partly folded) rotates to all four orientations. Landscape: 867x635 or 951x553, regular, side layout split at the fold (`ChipLayout.resolve(..., fold:)`): grid to x 455.5, fold 455.5-495.5, then docked sound controls with the keys under them (iPad keeps keys on top). Portrait: 669x835, stacked pad; the horizontal fold falls across scrolling grid rows by design.
-- The fold (`.division` reserved region) is reported flat and folded, `isActive` only when folded, in the GeometryReader's local space.
-- A pose change moves the app between displays, so the size class flips compact <-> regular and the layout switches between `.phone`, stacked `.pad` and the docked side layout. Presentation styles follow the size class (sheet at compact, popover at regular).
-- `ContentView` has two editor trees: `editor(layout)` and `scrollingEditor(layout)`, picked by `layout.scrollsEditor` (fewer than 4 grid rows left after fixed chrome). Fixed editor chrome heights: phone 430, side 285, stacked pad 525; closed, open, partial and inner portrait all leave at least 4 rows, so on the Duo only a Split View half that resolves regular width (or accessibility Dynamic Type) can swap trees. A swap rebuilds the chrome and drops view-local state (pattern rename sheet, pattern clear/delete dialogs, tempo alert, track-sound popover); ContentView-owned flags (Export, Arrangement, Songs) survive. `editor()` is one tree on purpose so an export in progress survives a rotation.
-- A portrait (horizontal) fold is ignored by `foldSplit`. `keyboardTop` and the docked column frame use global space; the fold uses local space. GridView's reorder mode and sideways scroll live in the shared `editor()` tree.
-- The Export panel's `onDisappear` cancels an in-flight render (`ExportFlow.afterPanelDisappeared`). The panel is a popover at regular width and adapts to a sheet at compact width.
-- `ScenePhasePolicy` saves on any non-active phase and stops audio only on `.background`; nothing handles scene disconnect. The fold rect counts only when it is flat in `.includeInactive`, so the hinge angle alone does not change layout.
-- Split View on the inner display settles only at 50/50; Chiptune works in either half (cell edit, Play/Stop, song menu, Undo checked 2026-10-27). Open it with `devicehubctl <UDID> --display inner split Chiptune com.apple.Preferences`. A divider release below 0.18 or above 0.8 of the width closes the split.
+Layout facts for iPhone (source: `Layout.swift`, `ContentView.swift`):
 
-Pose and rotation commands (the Mac must be unlocked; a locked screen hides DeviceHub's windows):
-
-```sh
-devicehubctl <UDID> pose closed|partial|open
-devicehubctl <UDID> rotate [times]          # inner display only; 90 degrees right each time
-xcrun simctl io <UDID> screenshot --display=1 out.png   # outer, live when closed
-xcrun simctl io <UDID> screenshot --display=3 in.png    # inner, live when partial/open; landscape-shaped file
-```
-
-The display that is not live captures black. Wait about 3 s after a pose change before a screenshot. A devicehubctl press lands up to about 2.5 s after it is issued.
+- iPhone stays portrait-only; layout resolves from the horizontal size class plus window size, never device idiom: `.phone` metrics at compact width.
+- `ContentView` has two editor trees, `editor(layout)` and `scrollingEditor(layout)`, picked by `layout.scrollsEditor` (fewer than 4 grid rows left after fixed chrome; phone fixed chrome is 430pt). The SE's 667pt height and accessibility Dynamic Type are the realistic ways to reach the scrolling tree. A swap rebuilds the chrome and drops view-local state (pattern rename sheet, pattern clear/delete dialogs, tempo alert, track-sound sheet); ContentView-owned flags (Export, Arrangement, Songs) survive. `editor()` is one tree on purpose so an export in progress survives a size change.
+- The Export panel's `onDisappear` cancels an in-flight render (`ExportFlow.afterPanelDisappeared`). At compact width the panel is a sheet.
+- `ScenePhasePolicy` saves on any non-active phase and stops audio only on `.background`; nothing handles scene disconnect.
+- A scratch landscape variant is a tooling workaround only (see Tooling Caveats); the shipped iPhone app has no landscape.
 
 Environment baseline per sim: locale en_US, appearance dark (app forces dark), content size large, no status-bar override. Assert before wave 1 and after every worker, reading the values from the simulator, never from the host:
 
@@ -48,9 +35,7 @@ xcrun simctl ui <UDID> content_size          # prints large
 xcrun simctl spawn <UDID> defaults read -g AppleLocale   # en_US; a "does not exist" error means the default en_US was never overridden
 ```
 
-Repository notes report an iOS 26 Simulator dimming artifact on 13-inch iPad sheets; treat sheet-dimming oddities on SIM-B as a tooling lead until reproduced on SIM-A.
-
-Pose baseline: DUO-A closed, DUO-B open with the inner display in its default landscape orientation. Read the pose back by which display's screenshot is not black. Restore the home pose (and rotation) after every worker.
+Repository notes report an iOS 26 Simulator dimming artifact on 13-inch iPad sheets; if a sheet-dimming oddity appears on SIM-B, treat it as a tooling lead until reproduced on SIM-A.
 
 ## Build, Install, Launch, Reset
 
@@ -111,22 +96,21 @@ The seeded library includes Neon Ascent, Coin Rush, Slow Cartridge, Boss Door, a
 
 ## Navigation And Surfaces
 
-- `ChiptuneApp` shows `SplashView`, builds `Studio`, restores the last song or seeds `First Loop`, then fades to `ContentView`.
+- `ChiptuneApp` shows `SplashView`, builds `Studio`, restores the last song or, on first launch, seeds `First Loop` plus the bundled sample songs, then fades to `ContentView`.
 - `ContentView` is the single editor root. It has no tab bar or root navigation stack.
-- Title bar: Songs, editable song title, Undo, Redo, and song menu.
-- Transport: Play/Stop, PATT/SONG mode, Arrangement, and BPM controls.
-- Pattern bar: select, add, rename, duplicate, clear, delete, and change step count.
-- Grid: tracks as columns and steps as rows; cells place/replace/clear/preview notes; track headers select, mute, and open the sound settings (duplicate, clear, delete); long-press enters reorder mode (drag or arrows, Done/tap grid exits).
+- Title bar: Songs, editable song title, Undo, Redo, and the song menu (•••, label "Song menu").
+- Transport: Play/Stop, PATT/SONG mode, Arrangement (ARR), and BPM controls (BPM opens the tempo alert).
+- Pattern bar: select, add, rename (a sheet with a TextField, not an alert), duplicate, clear, delete, and change step count. A chip's menu opens with `idb ui tap --duration 1.0` and its actions are also accessibility custom actions.
+- Grid: tracks as columns and steps as rows; cells place/replace/clear/preview notes; track headers select, mute, and open the sound settings; long-press (about 0.9 s) enters reorder mode (drag or arrows, Done/tap grid exits). Touch has no drag-select; a cell selection comes only from a hardware keyboard (below).
 - Keyboard: octave, selected note/track, OFF, and one-octave piano controls.
-- Modal/system surfaces: SongListView, ArrangementView, InstrumentEditor, ExportSheet (Format WAV / MIDI / Video; Video adds a Style picker with Cartridge and Grid styles and social-platform framing for IG, TikTok and YouTube), export ShareSheet (Save Video to Photos needs Photos add permission), song-file ShareSheet, file importer, alerts, confirmation dialogs, support Link, and StoreKit review request.
-- InstrumentEditor is a popover in regular-width portrait iPad and docked beside the grid in wide landscape iPad; it falls back to a sheet at compact width (narrow Split View).
-- On iPad the first tap on a track header selects the track and a second tap opens its instrument editor; the portrait popover is anchored by its arrow to that header and scrolls internally below Channel.
-- On iPad, Songs, export share and song-file share are `.sheet`s (form sheets; the share sheets host `UIActivityViewController` with no popover anchor). Arrangement is a popover anchored to the transport's ARR control, Export a popover off the ••• menu, keyboard help a popover; all three adapt to sheets at compact width. PatternBar rename is a sheet.
-- Layout resolves from horizontal size class plus window size (never device idiom): `.pad` metrics at regular width, `.phone` at compact; falls back to a stacked, scrolled layout when the height left after the fixed editor chrome holds fewer than 4 grid rows. The instrument editor is docked exactly when the side keyboard layout is used, a popover at regular width otherwise, a sheet at compact width; the docked editor owns its own Clear track and Delete track alerts.
-- Songs rows: newest first with a green OPEN badge on the current song; a row's context menu (Rename, Duplicate, Share song file, Delete) opens with a long press (a 1.2 s idb press works); opening a song closes Songs.
-- ARR popover: Edit / Arrangement / Done header; Add section and each row's pattern picker are Pattern A/B/C menus; footer "<n> patterns · <steps> steps · <m:ss> at <BPM> BPM"; a green speaker marks the sounding section; a tap outside it (including on the transport) only dismisses it.
-- In 13-inch portrait the grid is a fixed viewport (about y 300 to 1111 pt) above a fixed piano dock; a 16-step pattern shows steps 00 to 14 and scrolls one row for step 15 (by design; checked by measurement).
-- Song menu (•••): New song, Import song…, Duplicate song, Export…, Share song file, Clear pattern, Keyboard shortcuts (only once a hardware keyboard has been used), How it works, Rate Chiptune, Contact support, and the build stamp row (tap copies it). Import song… opens the Files picker. A re-imported file whose song ID already exists becomes a new song named "<name> (imported)".
+- Track sound sheet (`InstrumentEditor`, presented from `GridView`): a sheet at compact width (the popover and docked forms are regular-width only). Its last section holds Duplicate track (disabled at 8 tracks, footer "A song can hold up to 8 tracks."), "Clear this track in pattern <name>" and Delete track (disabled at 1 track), each of the last two behind a confirmation alert; it owns the track name TextField (16-character cap) and the mute, channel kind, preset and manual controls. `TrackMenu` (Duplicate Track, Clear Track in Pattern <name>…, Delete Track…, Mute, Move Left/Right) is the Mac right-click menu only; iPhone reaches the same actions through this sheet and the header's accessibility actions.
+- Songs (`SongListView`): a sheet at compact width, rows newest first with a green OPEN badge on the current song; a row's context menu (Rename, Duplicate, Share song file, Delete) opens with a long press (a 1.2 s idb press works); rename is a native UIKit alert text field; Add menu holds New song and Import song…; opening a song closes Songs. The Close button is not in the accessibility tree; touch it.
+- ARR / `ArrangementView`: a sheet at compact width with an Edit / Arrangement / Done header; Add section and each row's pattern picker are Pattern A/B/C menus; footer "<n> patterns · <steps> steps · <m:ss> at <BPM> BPM"; a green speaker marks the sounding section.
+- Export (`ExportSheet`): a sheet at compact width, opened from ••• > Export…. Format WAV / MIDI / Video. WAV shows Repeats, Ending and the Separate tracks switch (footer "One WAV file for each track."; with every track muted the footer and VoiceOver hint say there are no files to export, and Export is disabled; a failed stems export says WAV files). MIDI hides Repeats and Ending. Video adds a Style picker (Cartridge, Grid) and social-platform framing for IG, TikTok and YouTube. The finished file arrives in the export ShareSheet (Save Video to Photos needs Photos add permission).
+- Keyboard help (`KeyboardHelpView`): a popover off the song menu that adapts to a sheet on a phone. It lists Shift+arrows, Option+Up/Down and Cut, Copy, Paste (1.4). The row "Keyboard shortcuts" is hidden until a hardware keyboard has said something (`KeyboardShortcutsMenuVisibility`).
+- Rename sheets: pattern rename is a sheet with a TextField (`PatternBar`); song rename in Songs is a UIKit alert text field; track rename is the TextField in the sound sheet; song title and BPM are edited in place or via the tempo alert. Autocorrect can change typed text; use real-word sentinels.
+- Song menu (•••) at 1.4, in order: New song, Import song…, Duplicate song; Export…, Share song file; Clear pattern <name> (destructive, asks first); Keyboard shortcuts (only after a hardware keyboard has been used); Theme (submenu with an inline picker: Classic, Daybreak, Candy, Fairy, Peach, Prism, Arcade, Lava, Cosmos, Lagoon, Dusk; the whole editor redraws; Play green, Stop red, text colours and key caps never change; the choice persists in UserDefaults); How it works; Rate Chiptune; Contact support; and the build stamp row (tap copies it). Import song… opens the Files picker. A re-imported file whose song ID already exists becomes a new song named "<name> (imported)".
+- Selection and clipboard (iOS, hardware keyboard only): Shift+arrows grow or shrink a cell selection from the cursor and `GridView.selectionOutline` draws a 2pt white dashed outline on iOS (the same view code as the Mac's drag selection); Option+Up/Down transposes a semitone, with Shift an octave; Cut, Copy, Paste and Select All reach `CellEditCommand` through the responder chain (`HardwareKeys.swift`) and stand down while a text field is editing. Since 434dc67 they do nothing, and the Edit menu offers none, when there is no selection and no cursor on screen (no hardware key pressed yet). `-shotSelection YES` selects PU1-PU2 steps 4-7 about a second after launch. `CellClipboard` and `CellRange` hold the logic.
 - Presenter bookkeeping: `anyPresented` covers Songs, Arrangement, Export, Share, keyboard help, song-bound presenters and a pending share URL; `SongBoundPresenters` surfaces are pattern rename/clear/delete, tempo alert and track sound.
 - The app accepts `.chipsong` files through document activation and `onOpenURL`; it has no custom URL scheme or universal-link route.
 
@@ -143,9 +127,10 @@ The seeded library includes Neon Ascent, Coin Rush, Slow Cartridge, Boss Door, a
 - Multi-window, background audio, MIDI input, sample/audio import, stereo/pan, collaboration, and cloud library are unsupported.
 - The app forces dark appearance with `.preferredColorScheme(.dark)`.
 
+
 ## Mac
 
-The native Mac app is a second target in the same project; the Duo stays this map's target, so this section is only the facts that differ.
+The native Mac app is a second target in the same project; iPhone is this map's target, so this section is only the facts that differ.
 
 - Targets: app `ChiptuneMac` (product `Chiptune.app`, macOS 14.0, same bundle ID `dev.individuation.chiptune` for universal purchase), tests `ChiptuneMacTests`; scheme `ChiptuneMac`. Module name is `Chiptune` on both platforms, so `@testable import Chiptune` needs no `#if`. Mac-only code is in `Sources/Platform/` behind `#if os(macOS)`; `Sources/Mac/` holds the `@main`, entitlements and the Mac icon catalog (`scripts/make_mac_icon.py` makes it from the iOS art).
 - Build and run: `xcodebuild -project Chiptune.xcodeproj -scheme ChiptuneMac -destination 'platform=macOS,arch=arm64' -derivedDataPath build/<dir> build`, then `open build/<dir>/Build/Products/Debug/Chiptune.app`. Tests: the same with `test`, through `sim-heavy` and `-collect-test-diagnostics never`. `ChiptuneMacTests` excludes the UIKit-presentation and AVAudioSession test files listed in `project.yml`.
@@ -173,6 +158,7 @@ states/branches: first key reveals cursor; arrow edge; step wrap; pattern shrink
 
 J4 | create and manage pattern variations | Pattern bar | song below 16-pattern limit | add/duplicate/rename/clear/delete/resize produces the intended pattern and coherent arrangement references
 states/branches: add; duplicate; unique/blank/long rename; 4/64-step bounds; clear cancel/confirm; delete cancel/confirm; final-pattern guard; undo
+notes: a duplicate takes the next free letter name (not "X copy") and is appended at the end of the chip bar; each STEPS tap is its own undo step.
 
 J5 | arrange and play a complete song | ARR -> ArrangementView -> SONG playback | at least two distinct patterns | sections, pattern choices, order, and repeat counts persist and playback follows the visible arrangement
 states/branches: add/reorder/delete section; repeats 1/16; empty fallback; PATT vs SONG; edit while playing; exactly/over 128 plays
@@ -182,6 +168,7 @@ states/branches: preset/custom; pulse duty; hold/decay; arpeggio; mute/preview; 
 
 J7 | manage the song library | Songs -> SongListView | starter or seeded five-song library | create/open/rename/duplicate/share/delete updates the right project and current-song indicator without losing edits
 states/branches: immediate save on open; newest-first sort; new; open; rename validation; duplicate; share; delete non-current/current/last; close/reopen
+notes: Songs rows show the modified date ("Dec 8, 2026"); an import stamps modified with now; a cold `openurl` on a never-launched install seeds the library and then opens the imported song; deleting the open song closes Songs and opens the next song; deleting another song keeps Songs open; renaming an older song moves it to the top (newest first); deleting the last song leaves a fresh Untitled; a Songs-row rename is an undo entry in the editor.
 
 J8 | share and import an editable song | song menu/library Share; Songs -> Add -> Import; open `.chipsong` URL | valid, malformed, legacy, hostile, and duplicate-ID files | valid input becomes a normalized local copy; invalid input explains failure; shared file is usable and named safely
 states/branches: share success/failure/cancel; picker cancel; malformed JSON; ID collision; legacy migration; out-of-range normalization; launch-time URL
@@ -202,25 +189,35 @@ notes: Video always rings out, so the Ending choice is hidden for Video; Style r
 notes: the Video format shows "A 9:16 video for sharing to IG, TikTok, YouTube, etc.", a Repeats stepper 1x-16x with "The whole arrangement, N times, <length>" (video length includes the ring-out tail, so it exceeds the WAV seamless length), and Style Grid/Cartridge with a one-line description each; Export shows an in-sheet "Exporting… N%" bar with settings dimmed and a red Cancel export; output is 1080x1920 h264 30 fps plus AAC; after a share finishes the sheet resets to WAV. With Photos add permission unset or denied, iOS omits Save Video from the share sheet. `xcrun simctl privacy ... revoke photos-add` terminates the running app (iOS behavior).
 notes: pull the finished file with `find "$(xcrun simctl get_app_container <UDID> dev.individuation.chiptune data)" -name '*.mp4' -o -name '*.mov'` and inspect it off-simulator with `ffprobe` (duration, size, streams) and `ffmpeg -ss <t> -frames:v 1` stills; Photos permission is `xcrun simctl privacy <UDID> grant|revoke photos-add dev.individuation.chiptune`
 
+J13 | export separate-track WAV stems and share them | song menu -> Export… -> Format WAV -> Separate tracks on -> Export -> share sheet | song with audible notes on several tracks (`eight_tracks`, `stems_hostile`, `all_muted` fixtures); `-shotExport YES -shotExportStems YES` opens the panel with the switch on | one WAV per track is handed to the share sheet (iOS has no folder); file names are safe for hostile or blank track names and distinct for duplicates; muted tracks are handled as the footer says; the mixed-down single WAV path is unchanged with the switch off
+states/branches: switch on/off; every track muted (footer and VoiceOver hint say there are no files, Export disabled); hostile names ("a/b:c", blank, 16 characters, ".."); 1, 4 and 8 tracks; Repeats and Ending apply; cancel mid-render; retry; write failure; share cancel/complete/failure; failed stems export wording says WAV files; the switch resets to off on each opening unless a canceled share keeps the choices
+notes: Separate tracks is a WAV-only option (`ExportSheet.separateChannelsSection`); the WAV popover height reserves about 90pt for it; the stems panel is a sheet on iPhone. Stem files are written under `tmp/` like other exports, so an unwritable Songs store does not affect them. Pull the files with `find "$(xcrun simctl get_app_container <UDID> dev.individuation.chiptune data)" -name '*.wav'`.
+
+J14 | select, copy, cut, paste and transpose cells with a hardware keyboard | editor with Simulator I/O -> Keyboard -> Connect Hardware Keyboard; first key press reveals the cursor; Shift+arrows select; Cmd-C/X/V; Option+Up/Down (Shift for an octave) | song with notes in at least two tracks and two patterns | the dashed outline covers exactly the selected rectangle; copy then paste lands at the cursor with effects; cut clears the source; transpose moves the selected notes on every track, noise included; undo restores each step; paste across patterns works
+states/branches: no selection and no cursor (clipboard keys do nothing, no Edit menu items; 434dc67); cursor only; selection grown and shrunk; selection at the edge or past a shorter pattern; paste past the last step or track; cut then undo; transpose at the 0 and 127 limits; Select All; Escape clears the selection; a text field being edited keeps its own Cut/Copy/Paste; selection after track reorder, pattern switch, or song switch; muted track
+notes: the selection is dropped on a pattern or song switch but the clipboard is kept (it pastes across songs, clipped); the cursor position survives a pattern or song switch while the grid scrolls back to step 00 with no cursor ring; reachable on iPhone only through a connected hardware keyboard (no touch route); `-shotSelection YES` draws the outline without a keyboard; Mac drag-select is Mac-only. Whether the iPhone sim's Edit menu or only the key commands carry Cut/Copy/Paste is unverified on this map.
+
+J15 | choose an editor theme | song menu -> Theme -> pick from the inline list | any song; relaunch | the whole editor (grid channel colours, chrome, panels, sheets that read `Theme`) redraws in the picked theme; text stays legible against every theme; Play green, Stop red, text colours and key caps stay fixed; the choice survives relaunch and a song switch; Classic restores the original look
+states/branches: each of the 11 themes (Classic, Daybreak, Candy, Fairy, Peach, Prism, Arcade, Lava, Cosmos, Lagoon, Dusk); pick while playing; pick with Export, Songs or Arrangement just closed; relaunch cold; muted tracks and selection outline contrast; note names on lighter fills (97ec6b5); stored unknown theme id falls back to Classic (`EditorTheme.named`)
+notes: the iOS launch screen stays Classic by design (editor themes cannot recolour it); the SplashView that follows draws in the chosen theme's colours, and the Classic-to-theme switch with no fade is accepted; a theme pick is not a song edit (no undo entry, no autosave of the song).
+
 ## Condition Matrix
 
-Conditions are recorded in each journey's `tested` field after use. They are not JIDs and never substitute for core journey coverage.
+Conditions are recorded in each journey's `tested:` field after use. They are not JIDs and never substitute for core journey coverage.
 
 | Condition | Stage |
 |---|---|
-| closed (outer display, compact, portrait only) | core: every core journey |
-| open (inner display, regular, landscape side layout split at the fold) | core: every core journey |
-| pose change mid-task (closed to open and back; state survives) | core: every core journey once |
-| partly open (inner display, fold active) | representative branches |
-| inner display portrait (rotate) | representative branches; stacked pad layout |
-| Split View 50/50 on the inner display | once |
-| realistic long names and maximum app-valid data | core journey depth |
+| iPhone SE-class, 375pt wide, 667pt tall (SIM-A) | core: every core journey |
+| large iPhone, 440pt wide (SIM-B) | core: every core journey |
+| realistic long names and maximum app-valid data (33-character song, 16-character track, 8 tracks, 16 patterns, 64 steps, 300 BPM) | core journey depth |
+| hardware keyboard connected (Simulator I/O -> Keyboard -> Connect Hardware Keyboard) | core for J3, J14; representative elsewhere |
 | status-bar extremes | Track B escalation |
-| pseudo-localization | Track B escalation |
-| RTL locale | unsupported for real users (no Arabic localization) |
+| pseudo-localization (`-NSDoubleLocalizedStrings YES`) | Track B escalation |
 | accessibility Dynamic Type/contrast/motion settings | accessibility-specific escalation |
 | VoiceOver semantics/focus | accessibility-specific escalation |
-| physical-device hinge, audio route and timing | hardware-only; no Duo device available |
+| RTL locale | unsupported for real users (no Arabic localization) |
+| physical-device audio route, timing and interruptions | hardware-only |
+| minimum-OS (iOS 17, 18) | unsupported: no runtime installed |
 
 ## Product Intent And Exclusions
 
@@ -240,8 +237,9 @@ Conditions are recorded in each journey's `tested` field after use. They are not
 - `Tests/Support/TempStore.swift`: isolated Documents and UserDefaults storage.
 - `Tests/Fixtures/golden-demo.wav`: deterministic DSP golden output.
 - `AppStore/make_song.py`: five-song visual/library fixture.
-- Generated large-state fixtures (git-ignored, regenerate with `python3 .qa/hunt-2026-10-03/fixtures/gen_fixtures.py`): `bpm300_longname.chipsong` (300 BPM, 33-character name, 3 patterns), `ten_patterns.chipsong`, `plays129.chipsong` (S1-S8 at 16 repeats plus S9 once), `plays128.chipsong` (S1-S8 at 16 repeats; S9 defined but unused), `one_track.chipsong`, `eight_tracks.chipsong` (track 3 muted). Deliver each with `xcrun simctl openurl <UDID> "file:///abs/path/<file>.chipsong"`. Shape: plain JSON with `id, name, tempo, modified, tracks, patterns, arrangement`; `tempo` is the BPM key; `modified` is seconds since 2001-01-01; each pattern's `rows` holds one 64-entry list per track regardless of `length`; arrangement entries are `{id, patternID, repeats}`.
-- `.qa/hunt-2026-10-28/fixtures/long_render.chipsong` (git-ignored): "Long Render", the starter pattern at 40 BPM, one section x16, 96 s per pass, so a Video export takes long enough (tens of seconds) to act on mid-render. Deliver with `xcrun simctl openurl`, then relaunch with `-shotExport YES` (the last song reopens).
+- Generated fixtures (git-ignored; regenerate and decode-check with `python3 -I .qa/hunt-2026-12-08/fixtures/gen_fixtures.py`, each file gets a fresh song UUID): `bpm300_longname.chipsong` (300 BPM, 33-character name, 3 patterns), `ten_patterns.chipsong`, `plays129.chipsong` (S1-S8 at 16 repeats plus S9 once), `plays128.chipsong` (S1-S8 at 16 repeats; S9 defined but unused), `one_track.chipsong`, `eight_tracks.chipsong` (track 3 muted, notes in several patterns, varied names including a 16-character one), `stems_hostile.chipsong` (4 tracks named "a/b:c", "   ", a 16-character name, "..", notes on every track), `all_muted.chipsong` (notes on all tracks, every track muted). Deliver each with `xcrun simctl openurl <UDID> "file:///abs/path/<file>.chipsong"`.
+- `long_render.chipsong` (copied into the same folder, git-ignored): "Long Render", the starter pattern at 40 BPM, one section x16, 96 s per pass, so a Video export takes tens of seconds and can be acted on mid-render. Deliver with `xcrun simctl openurl`, then relaunch with `-shotExport YES` (the last song reopens).
+- File shape: plain JSON with `id, name, tempo, modified, tracks, patterns, arrangement` (optional `key`); `tempo` is the BPM key; `modified` is seconds since 2001-01-01; a track is `{id, kind 0-3, muted, name?, instrument{duty, volume, decay, sustain?, arpeggio}}` (`name` max 16); each pattern is `{id, name, length, rows, effects?}` and `rows` holds one 64-entry list per track regardless of `length`; arrangement entries are `{id, patternID, repeats}`. Malformed-file recipe: truncate a fixture mid-JSON, or drop `tracks`, then deliver it by URL.
 - There is extensive hosted unit coverage but no XCUITest or snapshot-test target.
 
 ```sh
@@ -252,24 +250,19 @@ The unit-test host intentionally suppresses creation of the real app `Studio`, s
 
 ## Tooling Caveats
 
-- devicehubctl 0.4.0 (f0bddc8, 2026-10-28) changes several caveats below: `type "<text>"` types into a focused field through the on-screen keyboard, so rename, title and BPM entry are now drivable; `pose` waits until the fold lands; `longpress` lands on its target on both displays and after `rotate`; `tree` shows stepper values ("1 time") instead of nan; `tap`/`longpress` fail with a `Label#n` list when several elements share a name. Edit, Done and Close nav-bar buttons are still absent from `tree`; touch them. The older caveats below describe 0.3.x and stay for runs on older builds.
-- Duo (both sims): `devicehubctl tree` has no coordinates; tap by label or identifier. `devicehubctl` cannot type, pick a segment of a segmented control, or step a stepper (each is one adjustable element). Setting a text field through accessibility shows text the app never receives, so text entry (song title, pattern rename, track rename, BPM Set, library rename) is blocked unless a fixture or import carries the text; report it blocked rather than faking it. `touch`/`drag` take fractions of the saved screenshot of the live display, unrotated; after `rotate`, screenshot to confirm where a touch lands.
-- Duo recordings: simctl records one display at a time; a display-3 recording carries rotation -90 and ffmpeg autorotates on decode. Screenshots can take 2-8 s while recording.
-- Duo: the open inner grid shows about 6 rows in landscape.
-- Duo: `devicehubctl tap "Cancel export"` finds nothing (the tree lists "Exporting video"); touch the red button instead. A starter-song video renders in about 3 s, shorter than devicehubctl's press latency; use the long_render fixture for anything mid-render.
-- Duo: `devicehubctl longpress "<row label>"` lands on the wrong Songs row on the outer display (the offset grows down the list; Duplicate acted on the row above). Use `devicehubctl touch <x> <y> 1.2` with fractions read off a screenshot. Labels for longpress must be the full tree label.
-- Duo: on BugHunt-Chiptune-Duo-B, `devicehubctl split` (both `Chiptune com.apple.Preferences` and `Settings dev.individuation.chiptune`) failed with "Long-pressing ... didn't open its menu" and left the Home Screen in jiggle mode (press Home to leave it); on the Chiptune Duo sim it worked on 2026-10-27 with `--display inner`. A second try with `--display inner`, the icon on Home Screen page 2 of 2, printed `Long-pressing "Chiptune" didn't open its menu.` again. On BugHunt-Chiptune-Duo-A both orders failed the same way (Chiptune and Settings on the same Home page), so `split` does not work on either BugHunt Duo; an untried route is `touch x y 1.2` on the icon and tapping "Open in Split View" by hand. `devicehubctl longpress "Pulse 1"` in the open pose can hit the docked sound panel's heading; touch the header instead.
-- Duo: after `rotate` (inner portrait), `devicehubctl touch x y` lands at (1-y, x) of the saved screenshot; send (py, 1-px) instead. "New song" in the Songs Add menu is not in the tree; touch it (about 0.63, 0.30 on the outer display).
+- Hardware chords on iOS 27 (SIM-B): a backgrounded `idb ui key --duration 2 <modifier>` hold does not set the modifier. Use `idb ui key --udid <UDID> --shift|--option|--command <code>`. `xcrun simctl pbcopy` does not change SIM-B's pasteboard; text from outside the app can't be injected that way.
+- On SIM-A, `devicehubctl tap "<cell label>"` on a grid row partly under the note keyboard lands on the wrong control; use `touch` with fractions. Simultaneous backgrounded `touch` calls can drop one; send them in sequence.
+- On SIM-A, `devicehubctl tap "Arrangement"` and the sheet Close/Done labels can miss even though `tree` lists them; use `touch` fractions (ARR about 0.563,0.147; Songs about 0.095,0.067).
+- `idb ui key --command 29` can deliver a plain z together with Cmd+Z, so one keypress may undo two steps; count undo steps from the saved JSON, not from keypresses.
+- A fresh install is not an empty library: on first launch the app seeds the bundled sample songs (`sample-*.chipsong` in Chiptune.app: Sky Arcade, Rainy Waltz, Tower Climb) next to the starter First Loop, with fixed UUIDs. Earlier notes calling them leftovers were wrong (2026-12-08). An import by `simctl openurl` lands about 6-8 s after the command on SIM-A; wait 8 s before judging the result.
+- BugHunt-iPhone-A (iOS 26.5 SE): `idb ui tap` and the ios-simulator MCP `ui_tap` fail with "dtuhidd connection ... has been invalidated" (seen 2026-12-08, persists after a simctl shutdown/boot), and `idb ui describe-point` times out. `devicehubctl <UDID> tap <label>`, `touch <fx> <fy> [secs]` and `drag` work there; use them on SIM-A. Whether `idb ui key` works there is untested. BugHunt-iPhone-B (iOS 27.0) showed the same idb tap failure after a reboot on 2026-12-08; Cause: an idb_companion started before the simulator's reboot keeps a dead HID connection. Fix: kill that UDID's `idb_companion --udid <UDID>` process by PID (only if this session started it), then `idb connect <UDID>`; taps and keys work again (restored on SIM-B 2026-12-08 18:20). Otherwise fall back to devicehubctl.
+- `devicehubctl <UDID> type "<text>"` types into a focused field through the on-screen keyboard, so rename, title and BPM entry are drivable without idb. `devicehubctl tap`/`longpress` fail with a `Label#n` list when several elements share a name. Edit, Done and Close nav-bar buttons are absent from its `tree`; touch them. Duo-only devicehubctl caveats: APPMAP-duo.md.
+- `devicehubctl tap "Cancel export"` finds nothing (the tree lists "Exporting video"); touch the red button instead. A starter-song video renders in about 3 s, shorter than devicehubctl's press latency; use the long_render fixture for anything mid-render.
 - The StoreKit rating prompt ("Enjoying Chiptune?") can appear after an export and hides the `devicehubctl tree` until dismissed with Not Now. Close in the Songs and Arrangement sheets is not in the tree; touch it.
-- Duo: `devicehubctl tap "Increase STEPS"`/`"Decrease STEPS"` work by label (step 4, about 4-6 s per call). A pattern chip's menu opens only with `touch` held about 1.3 s on the chip, not `longpress "Pattern X"`. The starter song has one pattern (A), so the last-pattern state needs no fixture.
-- Duo: a drag starting near x 0.9 on the outer display opens Control Center; start drags at x 0.5 or less. At accessibility text sizes the editor swaps to the scrolling editor tree on both displays (the inner display then does not dock the sound panel).
 - `devicehubctl tree` does not export accessibility traits (isSelected), custom actions (track header Move left/right, pattern chip actions, a List row's onDelete Delete) or UIKit edit-control chrome (red delete minus, reorder grip), and shows adjustable elements (PlainStepper repeats, sliders) with value nan or null. Absence from the tree is not absence for VoiceOver; check the source for the trait, action or value before filing an accessibility candidate.
 - The tempo alert opens with `devicehubctl tap "BPM"`. The pattern chip menu's Rename item is not in the tree; touch it.
-- Duo: in Arrangement, Edit, Done and the red delete minus are not in the `devicehubctl tree`, menu items are only partly listed, and the repeats stepper reads value nan; reach them with `touch`.
-- Duo: the first inner-display screenshot after a pose change can be a stale frame (two shots 6 s apart came back byte-identical while playback was running); take a second shot before calling anything frozen.
-- A Duo pose change is not a background: playback continues and the transport stays truthful across open, closed and partial.
+- The starter song has one pattern (A), so the last-pattern state needs no fixture. `New song` in the Songs Add menu may be missing from the tree; touch it.
 - Never use SimulatorKit's legacy IndigoHID touch messages; one crashed backboardd in the simulator.
-- The idb-based caveats below apply to the iPad and iPhone sims, not to a Duo.
 
 - First `simctl launch` on a freshly booted sim can hang indefinitely (seen on SIM-B); shutdown and reboot fixes it. macOS has no `timeout` binary, so background the call. Screenshot-verify the frontmost app after launch.
 - Earlier workers leave imported test songs and edited starter songs behind. Start each finder from the clean-state reset above (starter song) or from the seeded five-song library, and say which in the prompt; never rely on a leftover song as a fixture.
