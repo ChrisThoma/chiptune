@@ -8,7 +8,7 @@ PSANÍ
 • Nastavte stopu tak, aby noty byly krátce useknuté nebo dozněly
 • Tempo zadejte číslem nebo ho posouvejte po krocích
 • Jakoukoli změnu snadno vrátíte zpět
-• Vyberte si jeden z jedenácti barevných motivů a exportovaná videa ho použijí také
+• Vyberte si jeden z jedenácti barevných motivů a použijí ho i exportovaná videa
 • S hardwarovou klávesnicí hrajete na mřížku jako v trackeru a zkratky s Ctrl slouží k vrácení změn, exportu a dalšímu
 • Tři ukázkové skladby, které si můžete přehrát a prozkoumat
 • Průvodce „How it works“ vysvětluje ovládání

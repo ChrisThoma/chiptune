@@ -8,7 +8,7 @@ Les motifs se règlent de 4 à 64 pas et s'enchaînent dans un arrangement. Un m
 • Réglez votre piste pour couper les notes net ou les laisser résonner
 • Réglez le tempo en saisissant sa valeur ou en l'ajustant cran par cran
 • Annulez facilement n'importe quelle modification
-• Choisissez l'un des onze thèmes de couleurs, que vos vidéos exportées utilisent aussi
+• Choisissez l'un des onze thèmes de couleurs, également utilisé dans vos vidéos exportées
 • Avec un clavier physique, jouez la grille comme dans un tracker, avec des raccourcis Ctrl pour annuler, exporter et plus
 • Trois morceaux d'exemple à écouter et à décortiquer
 • Un guide « How it works » explique les commandes
