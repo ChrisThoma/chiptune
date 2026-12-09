@@ -90,12 +90,14 @@ final class MidiExportHeaderTests: XCTestCase {
     }
 
     func testLongNameGetsAMultiByteLength() {
-        // 200 bytes needs two VLQ bytes: 200 = 1×128 + 72 → 81 48.
-        let name = String(repeating: "L", count: 200)
+        // A song name holds at most Song.maxNameLength (100) characters, so
+        // 100 three-byte characters make 300 bytes, which needs two VLQ
+        // bytes: 300 = 2×128 + 44 → 82 2C.
+        let name = String(repeating: "歌", count: Song.maxNameLength)
         let data = [UInt8](MidiExport.data(for: TestSongs.empty(name: name)))
         // MThd (14) + "MTrk" and its length (8) + delta 0, FF 03.
-        XCTAssertEqual(Array(data[22..<27]), [0x00, 0xFF, 0x03, 0x81, 0x48])
-        XCTAssertEqual(Array(data[27..<227]), Array(repeating: 0x4C, count: 200))
+        XCTAssertEqual(Array(data[22..<27]), [0x00, 0xFF, 0x03, 0x82, 0x2C])
+        XCTAssertEqual(Array(data[27..<327]), Array(Array(repeating: [UInt8(0xE6), 0xAD, 0x8C], count: Song.maxNameLength).joined()))
     }
 
     func testBlankNameIsNormalizedFirst() throws {

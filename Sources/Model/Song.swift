@@ -443,6 +443,10 @@ struct Song: Codable, Equatable, Identifiable {
     var id: UUID = UUID()
     /// What a new song, or one whose stored name is blank, is called.
     static let defaultName = "Untitled"
+    /// Longest song title, in characters as the user sees them. Typing,
+    /// renaming and every import hold to it so a hostile file cannot make a
+    /// multi-megabyte title that slows every launch.
+    static let maxNameLength = 100
 
     var name: String = Song.defaultName
     var tempo: Double = 120
@@ -521,7 +525,11 @@ struct Song: Codable, Equatable, Identifiable {
         // Rename refuses a blank name, so a blank one arriving by import (or
         // an old file) would be a song the library cannot show or identify.
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        name = trimmedName.isEmpty ? Song.defaultName : trimmedName
+        // Clipped by user-perceived character, then trimmed again so a cut
+        // that lands after a space still leaves a normalized name.
+        let clipped = NameCap.clip(trimmedName, to: Song.maxNameLength)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        name = clipped.isEmpty ? Song.defaultName : clipped
         // Not just a clamp: `min`/`max` pass NaN straight through, and the
         // sequencer converts the tempo to an Int32 sample count — which traps
         // on a NaN rather than merely sounding wrong.

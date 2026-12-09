@@ -134,7 +134,11 @@ enum SongDocument {
         var song = song
         guard existing.contains(song.id) else { return song }
         song.id = UUID()
-        song.name = "\(song.name) (imported)"
+        // The base is shortened so the suffix survives the length cap.
+        let suffix = " (imported)"
+        let base = NameCap.clip(song.name, to: Song.maxNameLength - suffix.count)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        song.name = base + suffix
         return song
     }
 }
