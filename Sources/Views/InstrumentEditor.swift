@@ -414,6 +414,13 @@ struct InstrumentEditor: View {
             .trackConfirmations(studio: studio, pendingClear: $pendingClear,
                                 pendingDelete: $pendingDeleteIndex,
                                 beforeDelete: { dismiss() })
+            // A docked editor (landscape iPad, the open Duo) outlives a song
+            // opened from Files while a confirmation is up; the question was
+            // about the old song's track, so confirming must not touch the new one.
+            .onChange(of: studio.song.id) { _, _ in
+                pendingClear = nil
+                pendingDeleteIndex = nil
+            }
             .onChange(of: nameFieldFocused) { _, focused in
                 guard docked else { return }
                 onNameFocusChange?(focused)
