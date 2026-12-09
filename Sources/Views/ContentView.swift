@@ -372,6 +372,11 @@ struct ContentView: View {
     /// A `.chipsong` is hovering over the editor, waiting to be dropped.
     @State private var songDropTargeted = false
     @FocusState private var nameFocused: Bool
+    /// What the title field shows. A field bound straight to the model keeps
+    /// showing keystrokes past `Song.maxNameLength` that the model dropped, so
+    /// the field types into this draft, which refuses them, and the model
+    /// follows it. A model change (undo, a trim, another song) flows back.
+    @State private var titleDraft = ""
     /// The docked instrument editor's Name field holds focus, and with it
     /// what the side column needs to keep that field above the keyboard.
     /// See `DockedKeyboardAvoidance`.
@@ -1184,11 +1189,21 @@ struct ContentView: View {
             .chipHelp(.songs)
             #endif
 
-            // Bound through `setSongName` rather than at `song.name` directly,
-            // so a rename is one undo step. Reading straight from the model
-            // means an undo of that step shows up in the field immediately.
-            TextField("Song name", text: Binding(get: { studio.song.name },
-                                                 set: { studio.setSongName($0) }))
+            // Written through `setSongName` rather than at `song.name` directly,
+            // so a rename is one undo step. The draft follows the model back,
+            // so an undo of that step shows up in the field immediately.
+            TextField("Song name", text: $titleDraft)
+                .onAppear { titleDraft = studio.song.name }
+                .onChange(of: titleDraft) { old, new in
+                    // Past the cap the keystroke or the rest of a paste is
+                    // refused here, so it never shows and nothing is cut later.
+                    let capped = NameCap.edit(from: old, to: new, limit: Song.maxNameLength)
+                    if capped != new { titleDraft = capped; return }
+                    studio.setSongName(capped)
+                }
+                .onChange(of: studio.song.name) { _, stored in
+                    if stored != titleDraft { titleDraft = stored }
+                }
                 .chipFont(16, weight: .bold)
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)

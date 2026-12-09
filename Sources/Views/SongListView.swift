@@ -182,6 +182,14 @@ struct SongListView: View {
             }
         }
         #endif
+        // The rename field is held to the song-name cap as it's typed or
+        // pasted, so text past it never shows; see `NameCap.edit`. Attached
+        // here rather than to the alert's TextField, which drops modifiers
+        // on iOS 17.
+        .onChange(of: renameText) { old, new in
+            let capped = NameCap.edit(from: old, to: new, limit: Song.maxNameLength)
+            if capped != new { renameText = capped }
+        }
         .alert("Rename song", isPresented: Binding(isPresenting: $renaming)) {
             TextField("Name", text: $renameText)
             Button("Cancel", role: .cancel) { renaming = nil }
