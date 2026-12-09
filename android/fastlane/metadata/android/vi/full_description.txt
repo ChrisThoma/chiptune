@@ -8,6 +8,7 @@ VIẾT NHẠC
 • Tùy chỉnh để nốt ngắt sớm hoặc ngân dài
 • Đặt tempo bằng cách nhập số hoặc chỉnh từng bước một
 • Dễ dàng hoàn tác mọi thay đổi
+• Chọn một trong mười một chủ đề màu, và video bạn xuất cũng dùng chủ đề đó
 • Với bàn phím rời, chơi lưới như một tracker, có phím tắt Ctrl để hoàn tác, xuất file và nhiều thao tác khác
 • Ba bài hát mẫu để phát và xem cách chúng được viết
 • Hướng dẫn How it works giải thích các nút điều khiển

@@ -8,6 +8,7 @@ PISANJE
 • Skratite note ili ih pustite da odzvanjaju
 • Upišite tempo ili ga mijenjajte korak po korak
 • Lako poništite svaku promjenu
+• Odaberite jednu od jedanaest tema boja, a koriste je i videozapisi koje izvezete
 • S fizičkom tipkovnicom svirajte po mreži kao u trackeru, uz Ctrl prečace za poništavanje, izvoz i drugo
 • Tri primjera pjesama koje možete pustiti i istražiti kako su napravljene
 • Vodič „How it works” objašnjava kontrole

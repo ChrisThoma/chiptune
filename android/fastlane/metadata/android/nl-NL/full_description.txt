@@ -8,6 +8,7 @@ SCHRIJVEN
 • Stel je track zo in dat noten kort afbreken of doorklinken
 • Stel het tempo in door het te typen of stap voor stap bij te stellen
 • Maak elke wijziging eenvoudig ongedaan
+• Kies een van elf kleurthema's, en video's die je exporteert gebruiken het ook
 • Speel met een hardwaretoetsenbord het raster als een tracker, met Ctrl-sneltoetsen voor ongedaan maken, exporteren en meer
 • Drie voorbeeldnummers om af te spelen en te ontleden
 • De gids ‘How it works’ legt de bediening uit

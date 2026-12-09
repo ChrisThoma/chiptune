@@ -8,6 +8,7 @@ WRITE
 • Customize your track to cut notes short or let them ring
 • Set the tempo by typing it or nudging it a step at a time
 • Easily undo any changes
+• Pick one of eleven color themes, and videos you export use it too
 • With a hardware keyboard, play the grid like a tracker, with Ctrl shortcuts for undo, export and more
 • Three sample songs to play and take apart
 • A How it works guide explains the controls

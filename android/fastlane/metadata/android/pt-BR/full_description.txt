@@ -8,6 +8,7 @@ ESCREVER
 • Ajuste a faixa para cortar as notas ou deixá-las soar
 • Defina o andamento digitando o valor ou ajustando um passo de cada vez
 • Desfaça qualquer alteração com facilidade
+• Escolha um dos onze temas de cores, e os vídeos que você exporta também o usam
 • Com um teclado físico, toque a grade como em um tracker, com atalhos Ctrl para desfazer, exportar e mais
 • Três músicas de exemplo para tocar e ver como foram feitas
 • Um guia “How it works” explica os controles

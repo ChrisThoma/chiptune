@@ -8,6 +8,7 @@ A patternek hossza 4 és 64 lépés között állítható, és dalszerkezetté f
 • Állítsd be a sávot, hogy a hangok röviden elhalljanak vagy kicsengjenek
 • Add meg a tempót begépelve, vagy állítsd lépésenként
 • Bármely változtatást könnyen visszavonhatsz
+• Válassz a tizenegy színtéma közül, és az exportált videók is azt használják
 • Fizikai billentyűzettel úgy játszhatsz a rácson, mint egy trackerben, Ctrl-billentyűparancsokkal a visszavonáshoz, exportáláshoz és máshoz
 • Három példadal, amelyeket lejátszhatsz, és megnézheted, hogyan épülnek fel
 • A „How it works” útmutató elmagyarázza a vezérlőket

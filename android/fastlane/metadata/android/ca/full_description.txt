@@ -8,6 +8,7 @@ ESCRIURE
 • Talla les notes curtes o deixa-les ressonar
 • Escriu el tempo o canvia'l pas a pas
 • Desfés qualsevol canvi fàcilment
+• Tria un dels onze temes de colors, i els vídeos que exportis també el fan servir
 • Amb un teclat físic, toca la graella com en un tracker, amb dreceres Ctrl per desfer, exportar i més
 • Tres cançons d'exemple per reproduir i veure com estan fetes
 • Una guia «How it works» explica els controls

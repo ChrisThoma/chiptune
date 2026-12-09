@@ -8,6 +8,7 @@ SKRIV
 • Tilpas dit spor, så noder klippes kort eller får lov at klinge ud
 • Indstil tempoet ved at skrive det eller justere det et trin ad gangen
 • Fortryd nemt alle ændringer
+• Vælg et af elleve farvetemaer, og videoer, du eksporterer, bruger det også
 • Med et fysisk tastatur spiller du gitteret som en tracker, med Ctrl-genveje til fortryd, eksport og mere
 • Tre eksempelsange, du kan afspille og se, hvordan de er bygget op
 • Guiden ”How it works” forklarer betjeningen

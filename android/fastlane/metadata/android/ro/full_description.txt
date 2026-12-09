@@ -8,6 +8,7 @@ COMPUNE
 • Alegi dacă notele se opresc scurt sau continuă să răsune
 • Setezi tempoul tastându-l sau ajustându-l pas cu pas
 • Anulezi ușor orice modificare
+• Alegi una dintre cele unsprezece teme de culori, iar videoclipurile exportate o folosesc și ele
 • Cu o tastatură fizică, cânți pe grilă ca într-un tracker, cu scurtături Ctrl pentru anulare, export și altele
 • Trei cântece de exemplu pe care le redai și vezi cum sunt construite
 • Un ghid „How it works” explică comenzile

@@ -8,6 +8,7 @@ SKRIV
 • Tilpass sporet slik at noter kuttes kort eller får klinge ut
 • Sett tempoet ved å skrive det inn eller justere det ett steg av gangen
 • Angre enkelt alle endringer
+• Velg ett av elleve fargetemaer, og videoer du eksporterer, bruker det også
 • Med et fysisk tastatur spiller du rutenettet som en tracker, med Ctrl-snarveier for angre, eksport og mer
 • Tre eksempellåter du kan spille av for å se hvordan de er bygd opp
 • Veiledningen «How it works» forklarer kontrollene

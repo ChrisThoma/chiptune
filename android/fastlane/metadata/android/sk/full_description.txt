@@ -8,6 +8,7 @@ PÍSANIE
 • Nastavte stopu tak, aby noty boli krátko odseknuté alebo doznievali
 • Tempo zadajte číslom alebo ho posúvajte po krokoch
 • Akúkoľvek zmenu ľahko vrátite späť
+• Vyberte si jednu z jedenástich farebných tém a exportované videá ju použijú tiež
 • S hardvérovou klávesnicou hráte na mriežke ako v trackeri a skratky s Ctrl slúžia na vrátenie zmien, export a ďalšie
 • Tri ukážkové skladby, ktoré si môžete prehrať a preskúmať
 • Sprievodca „How it works“ vysvetľuje ovládanie

@@ -8,6 +8,7 @@ TULIS
 • Laraskan supaya nota dipotong pendek atau dibiarkan berbunyi
 • Tetapkan tempo dengan menaipnya atau melaraskannya selangkah demi selangkah
 • Buat asal sebarang perubahan dengan mudah
+• Pilih satu daripada sebelas tema warna, dan video yang anda eksport turut menggunakannya
 • Dengan papan kekunci fizikal, mainkan grid seperti tracker, dengan pintasan Ctrl untuk buat asal, eksport dan banyak lagi
 • Tiga lagu contoh untuk dimainkan dan dikaji cara ia dibina
 • Panduan How it works menerangkan kawalan

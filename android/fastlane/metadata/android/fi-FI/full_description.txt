@@ -8,6 +8,7 @@ KIRJOITA
 • Muokkaa raitaa niin, että nuotit katkeavat lyhyesti tai saavat soida
 • Aseta tempo kirjoittamalla se tai säätämällä sitä askel kerrallaan
 • Peru mikä tahansa muutos helposti
+• Valitse yksi yhdestätoista väriteemasta, ja viemäsi videot käyttävät myös sitä
 • Fyysisellä näppäimistöllä soitat ruudukkoa kuin trackeria, ja Ctrl-pikanäppäimillä voit perua, viedä ja paljon muuta
 • Kolme esimerkkikappaletta soitettavaksi ja tutkittavaksi
 • Opas ”How it works” selittää säätimet

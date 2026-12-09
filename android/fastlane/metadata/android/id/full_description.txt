@@ -8,6 +8,7 @@ MENULIS
 • Atur agar not berhenti singkat atau dibiarkan berbunyi
 • Atur tempo dengan mengetik angkanya atau menggesernya satu langkah demi satu langkah
 • Urungkan perubahan apa pun dengan mudah
+• Pilih satu dari sebelas tema warna, dan video yang kamu ekspor juga memakainya
 • Dengan keyboard fisik, mainkan grid seperti tracker, dengan pintasan Ctrl untuk urungkan, ekspor, dan lainnya
 • Tiga lagu contoh untuk diputar dan dipelajari cara pembuatannya
 • Panduan How it works menjelaskan kontrolnya

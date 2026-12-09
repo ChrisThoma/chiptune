@@ -8,6 +8,7 @@ YAZMA
 • Notaları kısa kesin ya da çınlamaya bırakın
 • Tempoyu yazarak girin ya da adım adım değiştirin
 • Her değişikliği kolayca geri alın
+• On bir renk temasından birini seçin, dışa aktardığınız videolar da onu kullanır
 • Fiziksel klavyeyle ızgarayı bir tracker gibi çalın, geri alma, dışa aktarma ve diğer işler için Ctrl kısayollarını kullanın
 • Çalıp nasıl yapıldığını inceleyebileceğiniz üç örnek şarkı
 • How it works rehberi kontrolleri açıklar
