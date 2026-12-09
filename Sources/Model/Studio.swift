@@ -1512,8 +1512,7 @@ final class Studio {
     /// writing straight to the store would work for a moment and then be
     /// overwritten by the next autosave, which still holds the old name.
     func rename(_ other: Song, to name: String) {
-        let trimmed = NameCap.clip(name.trimmingCharacters(in: .whitespaces), to: Song.maxNameLength)
-            .trimmingCharacters(in: .whitespaces)
+        let trimmed = SongRename.finalName(name)
         guard !trimmed.isEmpty else { return }
         // Two songs sharing a name are indistinguishable in the library list
         // and in the "OPEN" indicator, so a collision with a *different*
