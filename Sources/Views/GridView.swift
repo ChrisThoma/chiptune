@@ -706,6 +706,8 @@ private struct GridCell: View {
 
         let label = "\(studio.song.fullLabel(for: track)) step \(step + 1)"
         let value = GridCellText.accessibilityValue(note: note, effect: effect)
+        let traits = SelectionAccessibility.gridCellTraits(selection: studio.selection,
+                                                           track: track, step: step)
 
         if GridCellText.offersEffects(note: note) {
             return AnyView(Button(action: tap) { face }
@@ -714,6 +716,7 @@ private struct GridCell: View {
                 .contextMenu { effectMenu(current: effect) }
                 .accessibilityLabel(label)
                 .accessibilityValue(value)
+                .accessibilityAddTraits(traits)
                 // The menu is out of VoiceOver's reach as a gesture, so each
                 // effect is an action of its own, next to Preview.
                 .accessibilityActions {
@@ -742,7 +745,7 @@ private struct GridCell: View {
             // A shape with gestures on it exposes as plain text, and there is
             // no reaching a long press with VoiceOver — so the trait and the
             // preview both have to be spelled out.
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(traits)
             .accessibilityAction(named: "Preview") {
                 studio.previewCell(track: track, step: step)
             })
