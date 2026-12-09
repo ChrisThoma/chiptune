@@ -560,23 +560,36 @@ struct SongListView: View {
         // `.chipsong` the share action does.
         .draggable(SongFile(song: song))
         .swipeActions(edge: .leading) {
-            duplicateAction(song).tint(Theme.panelHigh)
-            renameAction(song).tint(Theme.panelHigh)
+            ForEach(SongRowActions.leadingSwipe, id: \.self) { swipeAction($0, song) }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // Full swipe stays off: a song is not recoverable.
-            // Without an explicit tint, the NavigationStack's `.tint(Theme.text)`
-            // wins and this destructive swipe renders white instead of red.
-            deleteAction(song).tint(.red)
-            shareAction(song).tint(Theme.panelHigh)
+            ForEach(SongRowActions.trailingSwipe, id: \.self) { swipeAction($0, song) }
         }
         // The same actions again, for anyone who reaches for a long press
         // instead — and so rename is discoverable without swiping.
         .contextMenu {
-            renameAction(song)
-            duplicateAction(song)
-            shareAction(song)
-            deleteAction(song)
+            ForEach(SongRowActions.contextMenu, id: \.self) { action($0, song) }
+        }
+    }
+
+    private func swipeAction(_ kind: SongRowAction, _ song: Song) -> some View {
+        action(kind, song)
+            // Without an explicit tint, the NavigationStack's `.tint(Theme.text)`
+            // wins and the destructive swipe renders white instead of red.
+            .tint(kind == .delete ? .red : Theme.panelHigh)
+            // VoiceOver already gets these from the list cell; see
+            // `SongRowActions.swipeButtonsHiddenFromAccessibility`.
+            .accessibilityHidden(SongRowActions.swipeButtonsHiddenFromAccessibility)
+    }
+
+    @ViewBuilder
+    private func action(_ kind: SongRowAction, _ song: Song) -> some View {
+        switch kind {
+        case .rename: renameAction(song)
+        case .duplicate: duplicateAction(song)
+        case .share: shareAction(song)
+        case .delete: deleteAction(song)
         }
     }
 

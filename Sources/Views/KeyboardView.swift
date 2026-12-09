@@ -288,12 +288,22 @@ struct KeyboardView: View {
                 studio.selectedNote = note
                 studio.audition(note)
             }
+            // One element per key. Left to itself, SwiftUI also exposed the
+            // degree numeral in the overlay as a second element carrying the
+            // same label and value, so VoiceOver read each in-key white key twice.
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Note \(NoteName.label(note))")
             // A shape with a tap gesture exposes as plain text/container;
             // VoiceOver needs the trait to announce the key as tappable, and
             // the lit key as the current one.
             .accessibilityAddTraits(SelectionAccessibility.traits(selected: selected))
             .accessibilityValue(KeyMark.accessibilityValue(key: songKey, midi: midi) ?? "")
+            // The element above replaces the shape's own, so VoiceOver's
+            // double-tap is wired to the same pick-and-audition as a touch.
+            .accessibilityAction {
+                studio.selectedNote = note
+                studio.audition(note)
+            }
     }
 }
 
