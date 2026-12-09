@@ -1213,9 +1213,11 @@ class Studio(
     }
 
     /** Renames the open song as it's typed: one named run per rename, no
-     * trimming until [normalizeSongName]. */
+     * trimming until [normalizeSongName]. Past the cap the keystroke or the
+     * rest of a paste is refused (`NameCap.edit`), so a paste into the
+     * middle of a long title keeps its ending, as on iOS. */
     fun setSongName(typed: String) {
-        val name = NameCap.clip(typed, Song.MAX_NAME_LENGTH)
+        val name = NameCap.edit(song.name, typed, Song.MAX_NAME_LENGTH)
         if (name == song.name) return
         checkpoint(run = CheckpointRun.RENAME)
         song = song.copy(name = name)

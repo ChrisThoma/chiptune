@@ -29,6 +29,14 @@ class StudioSongNameCapTest {
         assertEquals(Song.MAX_NAME_LENGTH, Graphemes.count(studio.song.name))
     }
 
+    @Test fun pastingIntoTheMiddleOfALongTitleKeepsItsEnding() {
+        val start = "a".repeat(45)
+        val end = "b".repeat(50)
+        studio.setSongName(start + end)
+        studio.setSongName(start + "PASTE".repeat(3) + end)
+        assertEquals(start + "PASTE" + end, studio.song.name)
+    }
+
     @Test fun typingPastTheLimitIsNotAnotherUndoStep() {
         studio.setSongName("e".repeat(Song.MAX_NAME_LENGTH))
         val before = studio.song
