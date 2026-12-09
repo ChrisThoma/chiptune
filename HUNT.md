@@ -210,4 +210,12 @@ Ended by the stop rule at turn 6 of 40: a Tier 1 wave (Track A cold URL entry an
 - Finder overruns: J3 (68 calls) and J4 (47 calls, 41 by its own tally) passed or neared the hard stop; give hardware-key finders fewer branches.
 - When to hunt: rounds 6, 7 and 8 verified only S3 and S4 fixes. Shipping 1.4 beats another round.
 
-round-8 verified: S1 0, S2 0, S3 4, S4 2
+Round 8 continued past the stop rule at Chris's request ("find more bugs, new journeys, ways to break it"), turns 7-9:
+- New journeys J16-J20 mapped (effects, song key, How it works/Rate/Contact/review prompt, Songs drag and drop, pasting outside text). J19 drag lift is blocked on the simulator (every hold opens the row menu); a real-device check of dropping a row on its own list is open.
+- Found and verified: #13 (S2) pasting C1000000000000000000 trapped on integer overflow (292a1f3); #14 (S3) Arabic-Indic digits and comma decimals were unreadable in the Tempo alert (323f3b4); #15 (S3) imported song names had no length cap, a 2,000,000-character name made each launch take 20 s (dcf21ea, new 100-character limit awaiting Chris's OK).
+- Break passes that found nothing: 67 structurally hostile song files (all normalized or "Import failed"), about 30 malformed paste texts, export and playback interruption, selection and transpose edges, track limits, Songs delete to zero, de/fr/ar locales, undo and autosave source audit (two leads not reproduced), Track D launch, export, playback and memory on the SE (flat).
+- Over the S4 cap, kept as leads: piano keys read twice by VoiceOver when a key is set; Songs row actions listed twice in the accessibility tree.
+- Product questions added: fractional values fail a whole import while out-of-range integers are clamped; transpose clips at 0 and 127 (lossy); playback keeps running under the Export sheet; rename collision check is case-sensitive; Contact support has an envelope icon but opens the web contact page.
+- Tooling: `simctl pbcopy` reaches neither simulator; multi-line, tab and non-ASCII paste payloads need a pasteboard injection hook. `defaults read` of the app domain fails on the iOS 27 sim; read the plist with `plutil -p`.
+
+round-8 verified: S1 0, S2 1, S3 6, S4 2
