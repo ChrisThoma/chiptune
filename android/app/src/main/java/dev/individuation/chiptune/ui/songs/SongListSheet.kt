@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.individuation.chiptune.core.model.NameCap
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.store.UnreadableSongs
 import dev.individuation.chiptune.core.studio.Studio
@@ -355,7 +356,9 @@ private fun RenameSongDialog(
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(ChipColors.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
                 BasicTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    // Past the cap the keystroke or the rest of a paste is
+                    // refused, so it never shows (as iOS's rename field does).
+                    onValueChange = { text = NameCap.edit(text, it, Song.MAX_NAME_LENGTH) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = ChipColors.text),
                     cursorBrush = SolidColor(ChipColors.text),

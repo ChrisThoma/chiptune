@@ -8,6 +8,31 @@ import dev.individuation.chiptune.core.text.SwiftText
 object NameCap {
     fun clip(text: String, limit: Int): String = Graphemes.prefix(text, limit)
 
+    /** What a name field shows after an edit that took it from [old] to
+     * [new], held to [limit] characters by refusing what doesn't fit rather
+     * than cutting the end off later. The changed stretch is found by the
+     * text both share at either end; only as much of the inserted text as
+     * fits goes in, its first characters first, so a long paste keeps its
+     * start and the text around the cursor stays put. Deleting always works. */
+    fun edit(old: String, new: String, limit: Int): String {
+        val after = Graphemes.split(new)
+        if (after.size <= limit) return new
+        val before = Graphemes.split(old)
+        var head = 0
+        while (head < before.size && head < after.size && before[head] == after[head]) head++
+        var tail = 0
+        while (tail < before.size - head && tail < after.size - head &&
+            before[before.size - 1 - tail] == after[after.size - 1 - tail]
+        ) tail++
+        val room = limit - head - tail
+        // The old text was already over the cap (an old file, say): the best
+        // left is its first `limit` characters.
+        if (room < 0) return clip(new, limit)
+        val inserted = after.subList(head, after.size - tail)
+        return (after.subList(0, head) + inserted.take(room) + after.subList(after.size - tail, after.size))
+            .joinToString("")
+    }
+
     /** What a field's draft should become when the stored name changes under
      * it, or null to leave the draft alone. */
     fun draftUpdate(draft: String, stored: String?): String? {
