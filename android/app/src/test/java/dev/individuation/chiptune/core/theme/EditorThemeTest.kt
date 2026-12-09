@@ -54,9 +54,17 @@ class EditorThemeTest {
         assertEquals(0xFF1C1B37, lava.panelHigh)
         assertEquals(0xFF2A294C, lava.grid)
         assertEquals(0xFF8682CE, lava.channel(ChannelKind.PULSE1))
-        assertEquals(0xFFDD622E, lava.channel(ChannelKind.PULSE2))
-        assertEquals(0xFFE79A6B, lava.channel(ChannelKind.TRIANGLE))
-        assertEquals(0xFFFD9950, lava.channel(ChannelKind.NOISE))
+        assertEquals(0xFFEE5A3C, lava.channel(ChannelKind.PULSE2))
+        assertEquals(0xFFFFA040, lava.channel(ChannelKind.TRIANGLE))
+        assertEquals(0xFFFFE38F, lava.channel(ChannelKind.NOISE))
+    }
+
+    @Test fun candyHasOnePink() {
+        val candy = EditorThemes.byId("candy")
+        assertEquals(0xFF7FDCC0, candy.channel(ChannelKind.PULSE1))
+        assertEquals(0xFFF6B86F, candy.channel(ChannelKind.PULSE2))
+        assertEquals(0xFFEA587F, candy.channel(ChannelKind.TRIANGLE))
+        assertEquals(0xFF957EF3, candy.channel(ChannelKind.NOISE))
     }
 
     @Test fun everyColourIsOpaque() {

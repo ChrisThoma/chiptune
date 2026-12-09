@@ -51,13 +51,21 @@ final class EditorThemeTests: XCTestCase {
     /// Spot-checks the hex table against the spec, one theme in full.
     func testLavaMatchesTheSpecHex() throws {
         let lava = try XCTUnwrap(EditorTheme.all.first { $0.id == "lava" })
-        XCTAssertEqual(lava.channels, [ThemeRGB(hex: 0x8682CE), ThemeRGB(hex: 0xDD622E),
-                                       ThemeRGB(hex: 0xE79A6B), ThemeRGB(hex: 0xFD9950)])
+        // Red, orange and gold rather than three near-identical oranges (12-09).
+        XCTAssertEqual(lava.channels, [ThemeRGB(hex: 0x8682CE), ThemeRGB(hex: 0xEE5A3C),
+                                       ThemeRGB(hex: 0xFFA040), ThemeRGB(hex: 0xFFE38F)])
         XCTAssertEqual(lava.background, ThemeRGB(hex: 0x090816))
         XCTAssertEqual(lava.panel, ThemeRGB(hex: 0x121127))
         XCTAssertEqual(lava.panelHigh, ThemeRGB(hex: 0x1C1B37))
         XCTAssertEqual(lava.grid, ThemeRGB(hex: 0x2A294C))
         XCTAssertEqual(ThemeRGB(hex: 0x8682CE), ThemeRGB(134 / 255.0, 130 / 255.0, 206 / 255.0))
+    }
+
+    /// Pulse 1 is mint so Candy no longer has two pinks (12-09).
+    func testCandyHasOnePink() throws {
+        let candy = try XCTUnwrap(EditorTheme.all.first { $0.id == "candy" })
+        XCTAssertEqual(candy.channels, [ThemeRGB(hex: 0x7FDCC0), ThemeRGB(hex: 0xF6B86F),
+                                        ThemeRGB(hex: 0xEA587F), ThemeRGB(hex: 0x957EF3)])
     }
 
     // MARK: Contrast
