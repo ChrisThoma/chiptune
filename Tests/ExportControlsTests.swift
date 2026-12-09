@@ -56,6 +56,22 @@ final class ExportControlsVisibilityTests: XCTestCase {
                        "Every track is muted, so there are no files to export.")
     }
 
+    /// The Separate tracks footer says muted tracks get no file, and how many files it makes.
+    func testSeparateTracksFooterCountsMutedTracksOut() {
+        var song = Song(name: "Some")
+        song.patterns[0].rows[0][0] = 60
+        XCTAssertEqual(ExportNotesFooter.separateTracksText(for: song, folder: false),
+                       "One WAV file for each track.")
+        XCTAssertEqual(ExportNotesFooter.separateTracksText(for: song, folder: true),
+                       "One WAV file for each track, in a folder.")
+        let total = StemExport.fileNames(for: song).count
+        song.tracks[2].muted = true
+        XCTAssertEqual(ExportNotesFooter.separateTracksText(for: song, folder: false),
+                       "One WAV file for each track. Muted tracks are left out, so this makes \(total - 1) files.")
+        XCTAssertEqual(ExportNotesFooter.separateTracksText(for: song, folder: true),
+                       "One WAV file for each track, in a folder. Muted tracks are left out, so this makes \(total - 1) files.")
+    }
+
     /// A failed stems export names what it was making: several WAV files.
     func testAFailedStemsExportSaysFiles() {
         let error = NSError(domain: "test", code: 1)

@@ -22,6 +22,17 @@ extension ExportNotesFooter {
     /// than call the export silent.
     static let noStemsToExport = "Every track is muted, so there are no files to export."
 
+    /// The line under the Separate tracks switch. When some tracks are muted
+    /// it says they get no file and how many files come out; with none muted
+    /// (or all, which `noStemsToExport` covers) it is the plain line.
+    static func separateTracksText(for song: Song, folder: Bool) -> String {
+        let base = folder ? "One WAV file for each track, in a folder." : "One WAV file for each track."
+        let count = StemExport.fileNames(for: song).count
+        let total = song.tracks.prefix(Chip.maxTracks).count
+        guard count > 0, count < total else { return base }
+        return base + " Muted tracks are left out, so this makes \(count) " + (count == 1 ? "file." : "files.")
+    }
+
     /// The footer for the sheet's current options: `text(for:format:)`,
     /// unless stems have nothing to write.
     static func text(for song: Song, options: ExportOptions) -> String? {
@@ -415,9 +426,9 @@ struct ExportSheet: View {
         } footer: {
             // The Mac saves a folder; iOS hands each file to the share sheet.
             #if os(macOS)
-            Text("One WAV file for each track, in a folder.")
+            Text(ExportNotesFooter.separateTracksText(for: studio.song, folder: true))
             #else
-            Text("One WAV file for each track.")
+            Text(ExportNotesFooter.separateTracksText(for: studio.song, folder: false))
             #endif
         }
     }
