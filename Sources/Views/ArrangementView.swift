@@ -67,7 +67,7 @@ struct ArrangementView: View {
         Binding(get: { editMode }, set: { editMode = $0 })
     }
     private var capacityWarning: String {
-        "More than \(Chip.maxChain) plays — sections past that won't sound."
+        "More than \(Chip.maxChain) plays. Sections past that won't sound."
     }
 
     var body: some View {
