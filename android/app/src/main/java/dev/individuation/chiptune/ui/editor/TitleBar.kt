@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
@@ -303,13 +304,25 @@ private fun SongMenu(editor: Editor) {
     }
 }
 
+/** The Theme submenu's first row: headed "Theme" like iOS's submenu, but
+ * it returns to the song menu, so TalkBack reads it as "Back". */
+object ThemeMenuBackRow {
+    const val TITLE = "Theme"
+    const val DESCRIPTION = "Back"
+}
+
 /** The theme list inside the song menu: a back row titled "Theme", then the
  * eleven themes in order, the current one checked. Picking one recolours the
  * editor at once and closes the menu. */
 @Composable
 private fun ThemeRows(onBack: () -> Unit, onPick: (EditorTheme) -> Unit) {
     val current = ChipColors.theme
-    MenuRow("Theme", Icons.AutoMirrored.Filled.KeyboardArrowLeft, onClick = onBack)
+    MenuRow(
+        ThemeMenuBackRow.TITLE,
+        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+        spokenAs = ThemeMenuBackRow.DESCRIPTION,
+        onClick = onBack,
+    )
     MenuDivider()
     for (theme in EditorThemes.all) {
         val selected = theme.id == current.id
@@ -338,6 +351,8 @@ private fun MenuRow(
     enabled: Boolean = true,
     destructive: Boolean = false,
     trailing: ImageVector? = null,
+    /** What TalkBack says instead of [title], when the two differ. */
+    spokenAs: String? = null,
     onClick: () -> Unit,
 ) {
     val color: Color = when {
@@ -345,7 +360,15 @@ private fun MenuRow(
         else -> ChipColors.text
     }
     DropdownMenuItem(
-        text = { Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = spokenAs?.let { label -> Modifier.clearAndSetSemantics { contentDescription = label } } ?: Modifier,
+            )
+        },
         leadingIcon = { Icon(icon, contentDescription = null) },
         trailingIcon = trailing?.let { { Icon(it, contentDescription = null) } },
         onClick = onClick,
