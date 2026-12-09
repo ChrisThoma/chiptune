@@ -54,11 +54,26 @@ final class EditorThemeTests: XCTestCase {
         // Red, orange and gold rather than three near-identical oranges (12-09).
         XCTAssertEqual(lava.channels, [ThemeRGB(hex: 0x8682CE), ThemeRGB(hex: 0xEE5A3C),
                                        ThemeRGB(hex: 0xFFA040), ThemeRGB(hex: 0xFFE38F)])
-        XCTAssertEqual(lava.background, ThemeRGB(hex: 0x090816))
-        XCTAssertEqual(lava.panel, ThemeRGB(hex: 0x121127))
-        XCTAssertEqual(lava.panelHigh, ThemeRGB(hex: 0x1C1B37))
-        XCTAssertEqual(lava.grid, ThemeRGB(hex: 0x2A294C))
+        XCTAssertEqual(lava.background, ThemeRGB(hex: 0x110D0C))
+        XCTAssertEqual(lava.panel, ThemeRGB(hex: 0x1C1715))
+        XCTAssertEqual(lava.panelHigh, ThemeRGB(hex: 0x28231F))
+        XCTAssertEqual(lava.grid, ThemeRGB(hex: 0x39322D))
         XCTAssertEqual(ThemeRGB(hex: 0x8682CE), ThemeRGB(134 / 255.0, 130 / 255.0, 206 / 255.0))
+    }
+
+    /// No theme sits on the indigo base every theme once shared: a dark
+    /// purple reads as a stock look, so each base takes its theme's subject
+    /// (basalt for Lava, slate for Candy) and Classic keeps its blue-grey (12-09).
+    func testNoThemeBaseIsPurple() {
+        for theme in EditorTheme.all where theme.id != "classic" {
+            for (name, rgb) in [("background", theme.background), ("panel", theme.panel),
+                                ("panelHigh", theme.panelHigh), ("grid", theme.grid)] {
+                // Indigo to purple: blue well above green, and red level
+                // with green or above it. Navy and slate keep green over red.
+                let purple = rgb.b > rgb.g + 0.04 && rgb.r >= rgb.g
+                XCTAssertFalse(purple, "\(theme.id) \(name) is purple")
+            }
+        }
     }
 
     /// Pulse 1 is mint so Candy no longer has two pinks (12-09).
@@ -180,9 +195,9 @@ final class EditorThemeTests: XCTestCase {
     func testExportedFrameUsesTheChosenThemesBackground() throws {
         let lava = try XCTUnwrap(EditorTheme.all.first { $0.id == "lava" })
         let pixel = cornerPixel(theme: lava)
-        XCTAssertEqual(Int(pixel.r), 0x09, accuracy: 1)
-        XCTAssertEqual(Int(pixel.g), 0x08, accuracy: 1)
-        XCTAssertEqual(Int(pixel.b), 0x16, accuracy: 1)
+        XCTAssertEqual(Int(pixel.r), 0x11, accuracy: 1)
+        XCTAssertEqual(Int(pixel.g), 0x0D, accuracy: 1)
+        XCTAssertEqual(Int(pixel.b), 0x0C, accuracy: 1)
 
         let classic = cornerPixel(theme: .classic)
         XCTAssertNotEqual(classic.b, pixel.b, "Classic and Lava drew the same background")

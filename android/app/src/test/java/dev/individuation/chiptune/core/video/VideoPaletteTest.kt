@@ -12,7 +12,7 @@ class VideoPaletteTest {
     @Test fun aNonClassicThemeGivesThatThemesBackground() {
         val cosmos = EditorThemes.byId("cosmos")
         val palette = VideoPalette.of(cosmos)
-        assertEquals(0xFF080D16, palette.background)
+        assertEquals(0xFF080C14, palette.background)
         assertEquals(cosmos.panel, palette.panel)
         assertEquals(cosmos.panelHigh, palette.panelHigh)
         assertEquals(cosmos.grid, palette.grid)

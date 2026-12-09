@@ -12,43 +12,43 @@
     <!-- Android 13+ shows these as the system splash once
          setSplashScreenTheme has picked one (LaunchThemes.kt). -->
     <style name="Theme.Chiptune.Daybreak">
-        <item name="android:windowBackground">#081016</item>
-        <item name="android:windowSplashScreenBackground">#081016</item>
+        <item name="android:windowBackground">#090E13</item>
+        <item name="android:windowSplashScreenBackground">#090E13</item>
     </style>
     <style name="Theme.Chiptune.Candy">
-        <item name="android:windowBackground">#0B0816</item>
-        <item name="android:windowSplashScreenBackground">#0B0816</item>
+        <item name="android:windowBackground">#0C0F11</item>
+        <item name="android:windowSplashScreenBackground">#0C0F11</item>
     </style>
     <style name="Theme.Chiptune.Fairy">
-        <item name="android:windowBackground">#0D0816</item>
-        <item name="android:windowSplashScreenBackground">#0D0816</item>
+        <item name="android:windowBackground">#0B120D</item>
+        <item name="android:windowSplashScreenBackground">#0B120D</item>
     </style>
     <style name="Theme.Chiptune.Peach">
-        <item name="android:windowBackground">#160813</item>
-        <item name="android:windowSplashScreenBackground">#160813</item>
+        <item name="android:windowBackground">#110D0B</item>
+        <item name="android:windowSplashScreenBackground">#110D0B</item>
     </style>
     <style name="Theme.Chiptune.Prism">
-        <item name="android:windowBackground">#0F0816</item>
-        <item name="android:windowSplashScreenBackground">#0F0816</item>
+        <item name="android:windowBackground">#0D0E0F</item>
+        <item name="android:windowSplashScreenBackground">#0D0E0F</item>
     </style>
     <style name="Theme.Chiptune.Arcade">
-        <item name="android:windowBackground">#140816</item>
-        <item name="android:windowSplashScreenBackground">#140816</item>
+        <item name="android:windowBackground">#0E0E0E</item>
+        <item name="android:windowSplashScreenBackground">#0E0E0E</item>
     </style>
     <style name="Theme.Chiptune.Lava">
-        <item name="android:windowBackground">#090816</item>
-        <item name="android:windowSplashScreenBackground">#090816</item>
+        <item name="android:windowBackground">#110D0C</item>
+        <item name="android:windowSplashScreenBackground">#110D0C</item>
     </style>
     <style name="Theme.Chiptune.Cosmos">
-        <item name="android:windowBackground">#080D16</item>
-        <item name="android:windowSplashScreenBackground">#080D16</item>
+        <item name="android:windowBackground">#080C14</item>
+        <item name="android:windowSplashScreenBackground">#080C14</item>
     </style>
     <style name="Theme.Chiptune.Lagoon">
-        <item name="android:windowBackground">#080916</item>
-        <item name="android:windowSplashScreenBackground">#080916</item>
+        <item name="android:windowBackground">#081413</item>
+        <item name="android:windowSplashScreenBackground">#081413</item>
     </style>
     <style name="Theme.Chiptune.Dusk">
-        <item name="android:windowBackground">#080E16</item>
-        <item name="android:windowSplashScreenBackground">#080E16</item>
+        <item name="android:windowBackground">#0A0E12</item>
+        <item name="android:windowSplashScreenBackground">#0A0E12</item>
     </style>
 </resources>

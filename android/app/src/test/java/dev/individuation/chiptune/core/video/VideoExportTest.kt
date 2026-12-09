@@ -97,7 +97,7 @@ class VideoExportTest {
         ExportRenderer.render(ExportRequest(song(), video(), theme = lava), temp.root, writer)
         val job = writer.jobs.single()
         assertSame(lava, job.theme)
-        assertEquals(0xFF090816, VideoPalette.of(job.theme).background)
+        assertEquals(0xFF110D0C, VideoPalette.of(job.theme).background)
     }
 
     @Test fun aRequestWithoutAThemeIsClassic() {
