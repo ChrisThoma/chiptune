@@ -637,7 +637,7 @@ struct ExportSheet: View {
         // the panel with Separate tracks on. Inert without both.
         .onAppear {
             if ScreenshotMode.requested == .export,
-               UserDefaults.standard.bool(forKey: "shotExportStems") {
+               ScreenshotMode.flag("shotExportStems") {
                 studio.exportOptions.separateChannels = true
             }
         }

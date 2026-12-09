@@ -31,8 +31,21 @@ enum ScreenshotMode: String, CaseIterable {
     case pattern = "shotPatternB"
     case songPlaying = "shotSongPlaying"
 
+    /// Debug builds only: every shoot (shoot.sh, the App Preview and Duo
+    /// video takes) installs the Debug product, and a store build has no
+    /// business opening on a staged screen because of a stray default.
     static var requested: ScreenshotMode? {
-        allCases.first { UserDefaults.standard.bool(forKey: $0.rawValue) }
+        allCases.first { flag($0.rawValue) }
+    }
+
+    /// One of the shoot's launch arguments (`-shotSelection YES` and the
+    /// like), read only in Debug builds; always false in a Release build.
+    static func flag(_ key: String) -> Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: key)
+        #else
+        false
+        #endif
     }
 }
 

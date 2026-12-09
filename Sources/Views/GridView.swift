@@ -523,7 +523,7 @@ struct GridView: View {
     /// `-shotSelection YES`: the Mac screenshot opens with two tracks by four
     /// steps selected, as a drag would leave them.
     private func selectForScreenshotIfAsked() async {
-        guard UserDefaults.standard.bool(forKey: "shotSelection") else { return }
+        guard ScreenshotMode.flag("shotSelection") else { return }
         // After the launch's song has opened and laid out.
         try? await Task.sleep(for: .seconds(1))
         studio.select(from: CellPosition(track: 0, step: 4), to: CellPosition(track: 1, step: 7))

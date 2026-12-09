@@ -329,7 +329,7 @@ struct TransportBar: View {
             .chipHelp(ControlHelp.record(mode))
             .onAppear {
                 // `-shotRecord YES`: the Mac screenshot shows the button armed.
-                if UserDefaults.standard.bool(forKey: "shotRecord"), studio.recordMode == .off {
+                if ScreenshotMode.flag("shotRecord"), studio.recordMode == .off {
                     studio.recordMode = .step
                 }
             }
