@@ -244,9 +244,6 @@ enum VideoExport {
         }
     }
 
-    /// Feeds every frame and the soundtrack to the writer, synchronously,
-    /// until both inputs are finished. nil when they are; a result when the
-    /// render ended early, with the writer and reader already abandoned.
     /// The writer, reader and their inputs and outputs, handed to the encode
     /// queue in one piece. AVFoundation doesn't mark them Sendable, but they
     /// move between threads here exactly once: the render sets them up, gives
@@ -260,6 +257,9 @@ enum VideoExport {
         let audioOutput: AVAssetReaderTrackOutput
     }
 
+    /// Feeds every frame and the soundtrack to the writer, synchronously,
+    /// until both inputs are finished. nil when they are; a result when the
+    /// render ended early, with the writer and reader already abandoned.
     private static func feed(timeline: VideoTimeline, draw: (Int, CGContext) -> Void,
                              writer: AVAssetWriter, reader: AVAssetReader,
                              videoInput: AVAssetWriterInput, adaptor: AVAssetWriterInputPixelBufferAdaptor,
