@@ -4,6 +4,7 @@ import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.text.Graphemes
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -56,5 +57,19 @@ class StudioSongNameCapTest {
         temp.save(song)
         studio.rename(song, "i".repeat(Song.MAX_NAME_LENGTH - 1) + " tail")
         assertEquals("i".repeat(Song.MAX_NAME_LENGTH - 1), temp.store.load(song.id)!!.name)
+    }
+
+    @Test fun duplicatingAFullLengthNameKeepsTheCopySuffix() {
+        val original = Song.create("j".repeat(Song.MAX_NAME_LENGTH))
+        temp.save(original)
+        studio.duplicate(original)
+        val names = temp.store.loadAll().map { it.name }
+        assertTrue(names.contains("j".repeat(Song.MAX_NAME_LENGTH - 5) + " copy"))
+    }
+
+    @Test fun duplicatingTheOpenFullLengthSongKeepsTheCopySuffix() {
+        studio.setSongName("k".repeat(Song.MAX_NAME_LENGTH))
+        studio.duplicateSong()
+        assertEquals("k".repeat(Song.MAX_NAME_LENGTH - 5) + " copy", studio.song.name)
     }
 }

@@ -59,4 +59,24 @@ final class SongNameCapTests: XCTestCase {
         XCTAssertEqual(again.name, renamed.name)
         XCTAssertTrue(renamed.name.hasSuffix("(imported)"))
     }
+
+    func testDuplicatingAFullLengthNameKeepsTheCopySuffix() throws {
+        let temp = TempStore()
+        let studio = Studio(store: temp.store, autosaveEnabled: false)
+        let full = String(repeating: "j", count: Song.maxNameLength)
+        let original = Song(name: full)
+        try temp.store.save(original, makeCurrent: false)
+        studio.duplicate(original)
+        let copy = try XCTUnwrap(temp.store.loadAll().first { $0.id != original.id && $0.name != studio.song.name })
+        XCTAssertEqual(copy.name, String(repeating: "j", count: Song.maxNameLength - 5) + " copy")
+        XCTAssertEqual(copy.name.count, Song.maxNameLength)
+    }
+
+    func testDuplicatingTheOpenFullLengthSongKeepsTheCopySuffix() {
+        let temp = TempStore()
+        let studio = Studio(store: temp.store, autosaveEnabled: false)
+        studio.setSongName(String(repeating: "k", count: Song.maxNameLength))
+        studio.duplicateSong()
+        XCTAssertEqual(studio.song.name, String(repeating: "k", count: Song.maxNameLength - 5) + " copy")
+    }
 }

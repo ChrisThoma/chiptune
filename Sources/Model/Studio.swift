@@ -1711,15 +1711,25 @@ final class Studio {
     func duplicate(_ other: Song) {
         var copy = other
         copy.id = UUID()
-        copy.name = other.name + " copy"
+        copy.name = Self.copyName(of: other.name)
         save(copy, makeCurrent: false)
+    }
+
+    /// A duplicate's name. The base is shortened so " copy" survives the
+    /// length cap, as an import's " (imported)" does; otherwise a full-length
+    /// name's copy would be clipped back to the original's name on load.
+    static func copyName(of name: String) -> String {
+        let suffix = " copy"
+        let base = NameCap.clip(name, to: Song.maxNameLength - suffix.count)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return base + suffix
     }
 
     func duplicateSong() {
         saveNow()
         var copy = song
         copy.id = UUID()
-        copy.name = song.name + " copy"
+        copy.name = Self.copyName(of: song.name)
         open(copy)
     }
 

@@ -1334,13 +1334,23 @@ class Studio(
 
     /** Copies a library song without opening it. */
     fun duplicate(other: Song) {
-        save(other.copy(id = UUID.randomUUID(), name = other.name + " copy"), makeCurrent = false)
+        save(other.copy(id = UUID.randomUUID(), name = copyName(other.name)), makeCurrent = false)
     }
 
     /** Copies the open song and opens the copy. */
     fun duplicateSong() {
         saveNow()
-        open(song.copy(id = UUID.randomUUID(), name = song.name + " copy"))
+        open(song.copy(id = UUID.randomUUID(), name = copyName(song.name)))
+    }
+
+    /** A duplicate's name. The base is shortened so " copy" survives the
+     * length cap, as an import's " (imported)" does; otherwise a full-length
+     * name's copy would be clipped back to the original's name on load. */
+    private fun copyName(name: String): String {
+        val suffix = " copy"
+        val base = SwiftText.trimWhitespaceAndNewlines(
+            NameCap.clip(name, Song.MAX_NAME_LENGTH - Graphemes.count(suffix)))
+        return base + suffix
     }
 
     // MARK: Export
