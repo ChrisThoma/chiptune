@@ -133,6 +133,9 @@ extension CellBlock {
                 .first(where: { upper.hasPrefix($0) }),
               let octave = Int(upper.dropFirst(name.count)),
               let semitone = NoteName.names.firstIndex(of: name) else { return nil }
+        // Bounds first: a pasted octave of any size is untrusted, and the
+        // arithmetic below would trap on overflow.
+        guard (-1...9).contains(octave) else { return nil }
         let midi = (octave + 1) * 12 + semitone
         guard (0...127).contains(midi) else { return nil }
         return (Int8(midi), effect)

@@ -19,6 +19,34 @@ final class CellClipboardTests: XCTestCase {
                             [0, NoteEffect.slideUp.rawValue, 0]])!
     }
 
+    func testTextWithAnOctaveTooBigForArithmeticPastesNothing() {
+        for text in ["C1000000000000000000", "C9223372036854775807",
+                     "C-9223372036854775808", "C-1000000000000000000", "C#999999999999999999"] {
+            XCTAssertNil(CellBlock(plainText: text), text)
+        }
+        XCTAssertNotNil(CellBlock(plainText: "C5"))
+    }
+
+    func testPasteboardJSONWithExtremeIntegersNeverTraps() {
+        let big = "9223372036854775807", small = "-9223372036854775808"
+        for json in ["{\"version\":1,\"notes\":[[\(big),\(small),60]]}",
+                     "{\"version\":1,\"notes\":[[60]],\"effects\":[[\(big)]]}",
+                     "{\"version\":1,\"notes\":[[1e400]]}"] {
+            let block = CellClipboard.decode(Data(json.utf8))
+            if let block { XCTAssertEqual(block.width, 1) }
+        }
+    }
+
+    func testSongFileWithExtremeIntegersDecodesWithoutTrapping() throws {
+        let big = "9223372036854775807", small = "-9223372036854775808"
+        let json = """
+        {"tempo":1e999,"length":\(big),"tracks":[{"kind":\(small),"instrument":{"duty":\(big),"arpeggio":[\(big),\(small)]}}],
+         "patterns":[{"length":\(small),"rows":[[\(big),\(small)]],"effects":[[\(big)]]}],
+         "arrangement":[{"repeats":\(big)}],"key":{"root":\(big),"scale":"major"}}
+        """
+        _ = try? JSONDecoder().decode(Song.self, from: Data(json.utf8))
+    }
+
     func testABlockKnowsItsShape() {
         let block = sample()
         XCTAssertEqual(block.width, 2)
