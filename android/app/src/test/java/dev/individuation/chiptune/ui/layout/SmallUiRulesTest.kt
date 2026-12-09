@@ -338,4 +338,22 @@ class TempoInputTest {
         assertNull(TempoInput.parse("120d"))
         assertNull(TempoInput.parse("12 0"))
     }
+
+    /** Numbers typed in the device's locale, as iOS reads them since 323f3b4:
+     * an Arabic keyboard types Arabic-Indic digits and the Arabic decimal
+     * separator, a Persian one Extended Arabic-Indic digits. */
+    @Test fun localeWrittenNumbersAreRead() {
+        val ar = java.util.Locale.forLanguageTag("ar-SA")
+        val de = java.util.Locale.GERMANY
+        assertEquals(120.0, TempoInput.parse("١٢٠", ar)!!, 0.0)
+        assertEquals(120.5, TempoInput.parse("١٢٠٫٥", ar)!!, 0.0)
+        assertEquals(120.0, TempoInput.parse("120", ar)!!, 0.0)
+        assertEquals(120.5, TempoInput.parse("120,5", de)!!, 0.0)
+        assertEquals(120.5, TempoInput.parse("120.5", de)!!, 0.0)
+        assertEquals(120.0, TempoInput.parse("۱۲۰", java.util.Locale.forLanguageTag("fa-IR"))!!, 0.0)
+        assertEquals(120.0, TempoInput.parse("120", java.util.Locale.US)!!, 0.0)
+        assertEquals(120.5, TempoInput.parse("120٫5", java.util.Locale.US)!!, 0.0)
+        assertNull(TempoInput.parse("١٢٠0x", ar))
+        assertNull(TempoInput.parse("120,5", java.util.Locale.US))
+    }
 }

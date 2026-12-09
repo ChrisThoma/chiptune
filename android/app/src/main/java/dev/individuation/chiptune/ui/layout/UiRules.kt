@@ -7,6 +7,7 @@ import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.NoteName
 import dev.individuation.chiptune.core.model.PatternNameCheck
 import dev.individuation.chiptune.core.text.Graphemes
+import dev.individuation.chiptune.core.text.SwiftText
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
@@ -197,14 +198,36 @@ object PatternRenameForm {
 }
 
 /** The tempo dialog's field, read as Swift's `Double(String)` reads it:
- * plain decimal digits, an optional sign, point and exponent, nothing else. */
+ * plain decimal digits, an optional sign, point and exponent, nothing else,
+ * after [ascii] turns the device's own way of writing numbers into that. */
 object TempoInput {
-    private val NUMBER = Regex("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?")
+    private val NUMBER = Regex("[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?")
 
-    fun parse(text: String): Double? {
-        val trimmed = text.trim(' ', '\t')
-        if (!NUMBER.matches(trimmed)) return null
-        return trimmed.toDoubleOrNull()
+    fun parse(text: String, locale: Locale = Locale.getDefault()): Double? {
+        val plain = ascii(text, locale)
+        if (!NUMBER.matches(plain)) return null
+        return plain.toDoubleOrNull()
+    }
+
+    /** The field takes numbers as the device's locale writes them (iOS's
+     * `TempoEntry.ascii`): Arabic-Indic or Persian digits, a comma or Arabic
+     * decimal separator. Latin digits and a point still work, so the
+     * prefilled current tempo always parses. */
+    fun ascii(text: String, locale: Locale): String {
+        val separator = java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator.code
+        val trimmed = SwiftText.trimWhitespaceAndNewlines(text)
+        val out = StringBuilder()
+        var i = 0
+        while (i < trimmed.length) {
+            val cp = trimmed.codePointAt(i)
+            when {
+                Character.getType(cp) == Character.DECIMAL_DIGIT_NUMBER.toInt() -> out.append(Character.digit(cp, 10))
+                cp == 0x066B || cp == separator -> out.append('.')
+                else -> out.appendCodePoint(cp)
+            }
+            i += Character.charCount(cp)
+        }
+        return out.toString()
     }
 }
 
