@@ -210,11 +210,14 @@ enum VideoExport {
         // a pool sized to the cores, for minutes. It gets a queue of its own
         // at the render's priority, and the render awaits it.
         let queue = DispatchQueue(label: "dev.individuation.chiptune.video-encode", qos: qos(of: Task.currentPriority))
+        let encoders = Encoders(writer: writer, reader: reader, videoInput: videoInput, adaptor: adaptor,
+                                audioInput: audioInput, audioOutput: audioOutput)
         let looped: ExportResult? = await withCheckedContinuation { continuation in
             queue.async {
-                continuation.resume(returning: feed(timeline: timeline, draw: draw, writer: writer, reader: reader,
-                                                    videoInput: videoInput, adaptor: adaptor, audioInput: audioInput,
-                                                    audioOutput: audioOutput, request: request))
+                continuation.resume(returning: feed(timeline: timeline, draw: draw, writer: encoders.writer,
+                                                    reader: encoders.reader, videoInput: encoders.videoInput,
+                                                    adaptor: encoders.adaptor, audioInput: encoders.audioInput,
+                                                    audioOutput: encoders.audioOutput, request: request))
             }
         }
         if let looped { return looped }
@@ -244,6 +247,19 @@ enum VideoExport {
     /// Feeds every frame and the soundtrack to the writer, synchronously,
     /// until both inputs are finished. nil when they are; a result when the
     /// render ended early, with the writer and reader already abandoned.
+    /// The writer, reader and their inputs and outputs, handed to the encode
+    /// queue in one piece. AVFoundation doesn't mark them Sendable, but they
+    /// move between threads here exactly once: the render sets them up, gives
+    /// them to the queue, and touches them again only after `feed` returns.
+    private struct Encoders: @unchecked Sendable {
+        let writer: AVAssetWriter
+        let reader: AVAssetReader
+        let videoInput: AVAssetWriterInput
+        let adaptor: AVAssetWriterInputPixelBufferAdaptor
+        let audioInput: AVAssetWriterInput
+        let audioOutput: AVAssetReaderTrackOutput
+    }
+
     private static func feed(timeline: VideoTimeline, draw: (Int, CGContext) -> Void,
                              writer: AVAssetWriter, reader: AVAssetReader,
                              videoInput: AVAssetWriterInput, adaptor: AVAssetWriterInputPixelBufferAdaptor,
