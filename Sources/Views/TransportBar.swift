@@ -19,10 +19,28 @@ enum TempoFieldAccessibility {
 /// typed, so 1280 quietly became 300; now only a tempo in range counts, and
 /// the alert leaves Set off until the field holds one.
 enum TempoEntry {
-    static func bpm(from text: String) -> Double? {
-        guard let bpm = Double(text.trimmingCharacters(in: .whitespaces)),
+    static func bpm(from text: String, locale: Locale = .current) -> Double? {
+        guard let bpm = Double(ascii(text, locale: locale)),
               Chip.tempoRange.contains(bpm) else { return nil }
         return bpm
+    }
+
+    /// The field takes numbers as the device's locale writes them: Arabic-Indic
+    /// or Persian digits, a comma or Arabic decimal separator. Latin digits and
+    /// a point still work, so the prefilled current tempo always parses.
+    static func ascii(_ text: String, locale: Locale) -> String {
+        var out = ""
+        for ch in text.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if let digit = ch.wholeNumberValue, ch.isNumber, ch.unicodeScalars.count == 1,
+               ch.unicodeScalars.first?.properties.numericType == .decimal {
+                out += String(digit)
+            } else if ch == "\u{066B}" || String(ch) == locale.decimalSeparator {
+                out += "."
+            } else {
+                out.append(ch)
+            }
+        }
+        return out
     }
 }
 

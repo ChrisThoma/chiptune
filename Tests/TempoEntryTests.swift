@@ -16,6 +16,21 @@ final class TempoEntryTests: XCTestCase {
         XCTAssertNil(TempoEntry.bpm(from: "0"))
     }
 
+    /// Numbers typed in the device's locale (issue 14): ar_SA's number pad
+    /// types Arabic-Indic digits, which `Double(_:)` reads as nil.
+    func testLocaleWrittenNumbersAreRead() {
+        let ar = Locale(identifier: "ar_SA")
+        XCTAssertEqual(TempoEntry.bpm(from: "\u{0661}\u{0662}\u{0660}", locale: ar), 120)
+        XCTAssertEqual(TempoEntry.bpm(from: "\u{0661}\u{0662}\u{0660}\u{066B}\u{0665}", locale: ar), 120.5)
+        XCTAssertEqual(TempoEntry.bpm(from: "120", locale: ar), 120)
+        XCTAssertEqual(TempoEntry.bpm(from: "120,5", locale: Locale(identifier: "de_DE")), 120.5)
+        XCTAssertEqual(TempoEntry.bpm(from: "120.5", locale: Locale(identifier: "de_DE")), 120.5)
+        XCTAssertEqual(TempoEntry.bpm(from: "\u{06F1}\u{06F2}\u{06F0}", locale: Locale(identifier: "fa_IR")), 120)
+        XCTAssertEqual(TempoEntry.bpm(from: "120", locale: Locale(identifier: "en_US")), 120)
+        XCTAssertNil(TempoEntry.bpm(from: "\u{0661}\u{0662}\u{0660}0x", locale: ar))
+        XCTAssertNil(TempoEntry.bpm(from: "\u{0663}\u{0660}\u{0660}\u{0660}", locale: ar))
+    }
+
     func testBlankOrNonNumericEntryIsRejected() {
         XCTAssertNil(TempoEntry.bpm(from: ""))
         XCTAssertNil(TempoEntry.bpm(from: "  "))
