@@ -265,6 +265,11 @@ data class Song(
         /** What a new song, or one whose stored name is blank, is called. */
         const val DEFAULT_NAME = "Untitled"
 
+        /** Longest song title, in characters as the user sees them. Typing,
+         * renaming and every import hold to it so a hostile file cannot make a
+         * multi-megabyte title that slows every launch. */
+        const val MAX_NAME_LENGTH = 100
+
         /** Swift's `Song(name:)`: one track per channel kind, pattern A, played once. */
         fun create(name: String = DEFAULT_NAME): Song {
             val tracks = ChannelKind.entries.map { Track(kind = it) }
@@ -284,7 +289,10 @@ data class Song(
 
     fun normalized(): Song {
         val trimmedName = SwiftText.trimWhitespaceAndNewlines(name)
-        val newName = trimmedName.ifEmpty { DEFAULT_NAME }
+        // Clipped by user-perceived character, then trimmed again so a cut
+        // that lands after a space still leaves a normalized name.
+        val clippedName = SwiftText.trimWhitespaceAndNewlines(NameCap.clip(trimmedName, MAX_NAME_LENGTH))
+        val newName = clippedName.ifEmpty { DEFAULT_NAME }
         val newTempo = if (tempo.isFinite()) swiftClamp(tempo, Chip.TEMPO_MIN, Chip.TEMPO_MAX) else 120.0
 
         var newTracks = if (tracks.isEmpty()) ChannelKind.entries.map { Track(kind = it) } else tracks

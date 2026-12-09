@@ -10,6 +10,7 @@ import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.Instrument
 import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.MusicalKey
+import dev.individuation.chiptune.core.model.NameCap
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.Pattern
 import dev.individuation.chiptune.core.model.PatternNameCheck
@@ -1197,7 +1198,7 @@ class Studio(
      * the next autosave would write the old name back. A name another song
      * already has is refused. */
     fun rename(other: Song, name: String) {
-        val trimmed = SwiftText.trimWhitespaces(name)
+        val trimmed = SwiftText.trimWhitespaces(NameCap.clip(SwiftText.trimWhitespaces(name), Song.MAX_NAME_LENGTH))
         if (trimmed.isEmpty()) return
         if (store.loadAll().any { it.id != other.id && it.name == trimmed }) return
         if (other.id == song.id) {
@@ -1212,7 +1213,8 @@ class Studio(
 
     /** Renames the open song as it's typed: one named run per rename, no
      * trimming until [normalizeSongName]. */
-    fun setSongName(name: String) {
+    fun setSongName(typed: String) {
+        val name = NameCap.clip(typed, Song.MAX_NAME_LENGTH)
         if (name == song.name) return
         checkpoint(run = CheckpointRun.RENAME)
         song = song.copy(name = name)

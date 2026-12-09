@@ -74,6 +74,10 @@ object SongDocument {
      * name that says where it came from, rather than overwriting the copy there. */
     fun resolvingCollision(song: Song, existing: Collection<UUID>): Song {
         if (song.id !in existing) return song
-        return song.copy(id = UUID.randomUUID(), name = "${song.name} (imported)")
+        // The base is shortened so the suffix survives the length cap.
+        val suffix = " (imported)"
+        val base = SwiftText.trimWhitespaceAndNewlines(
+            NameCap.clip(song.name, Song.MAX_NAME_LENGTH - Graphemes.count(suffix)))
+        return song.copy(id = UUID.randomUUID(), name = base + suffix)
     }
 }

@@ -99,11 +99,13 @@ class MidiExportHeaderTest {
     }
 
     @Test fun longNameGetsAMultiByteLength() {
-        // 200 bytes needs two VLQ bytes: 200 = 1×128 + 72 → 81 48.
-        val data = MidiExport.data(TestSongs.empty(name = "L".repeat(200)))
+        // A song name holds at most Song.MAX_NAME_LENGTH (100) characters, so
+        // 100 three-byte characters make 300 bytes, which needs two VLQ
+        // bytes: 300 = 2×128 + 44 → 82 2C.
+        val data = MidiExport.data(TestSongs.empty(name = "歌".repeat(Song.MAX_NAME_LENGTH)))
         // MThd (14) + "MTrk" and its length (8) + delta 0, FF 03.
-        assertArrayEquals(MidiBytes.bytes(0x00, 0xFF, 0x03, 0x81, 0x48), data.copyOfRange(22, 27))
-        assertArrayEquals(ByteArray(200) { 0x4C }, data.copyOfRange(27, 227))
+        assertArrayEquals(MidiBytes.bytes(0x00, 0xFF, 0x03, 0x82, 0x2C), data.copyOfRange(22, 27))
+        assertArrayEquals("歌".repeat(Song.MAX_NAME_LENGTH).toByteArray(Charsets.UTF_8), data.copyOfRange(27, 327))
     }
 
     @Test fun blankNameIsNormalizedFirst() {
