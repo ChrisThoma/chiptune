@@ -18,6 +18,24 @@ object NameCap {
     }
 }
 
+/** The rules for renaming a song from the library (port of `SongRename.swift`),
+ * shared by `Studio.rename` and the Rename button's enabled state so the two
+ * can't disagree. Both judge the name the song would actually get: trimmed,
+ * then held to [Song.MAX_NAME_LENGTH]. */
+object SongRename {
+    /** The name a rename stores for what was typed; empty means refused. */
+    fun finalName(typed: String): String =
+        SwiftText.trimWhitespaces(NameCap.clip(SwiftText.trimWhitespaces(typed), Song.MAX_NAME_LENGTH))
+
+    /** Whether renaming the song [renaming] to [typed] would take effect:
+     * not blank, and not another song's name. */
+    fun isAllowed(typed: String, renaming: java.util.UUID?, existing: List<Song>): Boolean {
+        val name = finalName(typed)
+        if (name.isEmpty()) return false
+        return existing.none { it.id != renaming && it.name == name }
+    }
+}
+
 /** Renaming a pattern (port of `PatternNameCheck` in `PatternBar.swift`). */
 sealed class PatternNameCheck {
     data class Accepted(val name: String) : PatternNameCheck()

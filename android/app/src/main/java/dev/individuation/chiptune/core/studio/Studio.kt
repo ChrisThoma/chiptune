@@ -11,6 +11,7 @@ import dev.individuation.chiptune.core.model.Instrument
 import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.MusicalKey
 import dev.individuation.chiptune.core.model.NameCap
+import dev.individuation.chiptune.core.model.SongRename
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.Pattern
 import dev.individuation.chiptune.core.model.PatternNameCheck
@@ -1198,7 +1199,7 @@ class Studio(
      * the next autosave would write the old name back. A name another song
      * already has is refused. */
     fun rename(other: Song, name: String) {
-        val trimmed = SwiftText.trimWhitespaces(NameCap.clip(SwiftText.trimWhitespaces(name), Song.MAX_NAME_LENGTH))
+        val trimmed = SongRename.finalName(name)
         if (trimmed.isEmpty()) return
         if (store.loadAll().any { it.id != other.id && it.name == trimmed }) return
         if (other.id == song.id) {

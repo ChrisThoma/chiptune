@@ -627,6 +627,21 @@ class SongListCopyTest {
         // Case-sensitive, as the model is.
         assertTrue(SongListCopy.canRename("beta", songs, a.id))
     }
+
+    /** Port of `SongRenameCapTests`: the button judges the name the rename
+     * would store (trimmed, then held to 100 characters), not the raw text. */
+    @Test fun renameIsGreyedForANameThatClipsToAnotherSongs() {
+        val taken = "h".repeat(Song.MAX_NAME_LENGTH)
+        val a = TestSongs.empty(name = "Alpha")
+        val b = TestSongs.empty(name = taken)
+        assertFalse(SongListCopy.canRename(taken + "x", listOf(a, b), a.id))
+    }
+
+    @Test fun renameIsGreyedForANameThatTrimsToAnotherSongsAfterClipping() {
+        val a = TestSongs.empty(name = "Alpha")
+        val b = TestSongs.empty(name = "i".repeat(Song.MAX_NAME_LENGTH - 1))
+        assertFalse(SongListCopy.canRename("i".repeat(Song.MAX_NAME_LENGTH - 1) + " tail", listOf(a, b), a.id))
+    }
 }
 
 /** `InstrumentEditor.swift`'s readouts and adjustables. */

@@ -9,6 +9,7 @@ import dev.individuation.chiptune.core.model.Instrument
 import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.model.SongClock
+import dev.individuation.chiptune.core.model.SongRename
 import dev.individuation.chiptune.core.model.Track
 import dev.individuation.chiptune.core.studio.WriteFailureMessage
 import dev.individuation.chiptune.core.text.Graphemes
@@ -329,11 +330,8 @@ object SongListCopy {
     }
 
     /** Blank, or another song's name, is refused by the model: grey Rename out. */
-    fun canRename(text: String, songs: List<Song>, renaming: UUID?): Boolean {
-        val trimmed = SwiftText.trimWhitespaces(text)
-        if (trimmed.isEmpty()) return false
-        return songs.none { it.id != renaming && it.name == trimmed }
-    }
+    fun canRename(text: String, songs: List<Song>, renaming: UUID?): Boolean =
+        SongRename.isAllowed(text, renaming, songs)
 }
 
 object InstrumentEditorCopy {
