@@ -100,3 +100,14 @@ final class ExportActionRowTests: XCTestCase {
     }
 }
 
+/// The Export button is held under the form in a popover, where an iPhone
+/// Duo's inner display left it half off the bottom; a sheet keeps it inline.
+final class ExportActionPlacementTests: XCTestCase {
+    func testAPopoverPinsTheButton() {
+        XCTAssertTrue(ExportActionPlacement.pinned(popover: true))
+    }
+
+    func testASheetKeepsItInTheForm() {
+        XCTAssertFalse(ExportActionPlacement.pinned(popover: false))
+    }
+}

@@ -321,6 +321,44 @@ enum ExportActionRow: Equatable {
     }
 }
 
+/// Where the Export button goes. In a popover it's held under the form,
+/// outside the scroll: an iPhone Duo's inner display is too short for the
+/// whole WAV form, and the button sat half off the bottom until scrolled to.
+/// A sheet (the iPhone, the Duo's outer display) keeps it as the form's last
+/// section, and so does the Mac, whose grouped form draws its own rows.
+enum ExportActionPlacement {
+    static func pinned(popover: Bool) -> Bool {
+        #if os(macOS)
+        false
+        #else
+        popover
+        #endif
+    }
+
+    /// A Form row's plate, matched by hand for the pinned rows.
+    static let rowRadius: CGFloat = 26
+    #if os(iOS)
+    static let rowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    #else
+    static let rowBackground = Color(nsColor: .controlBackgroundColor)
+    #endif
+}
+
+private extension View {
+    /// A pinned action row's padding, the size a Form gives its rows.
+    @ViewBuilder
+    func pinnedRow(_ pinned: Bool) -> some View {
+        if pinned {
+            frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+        } else {
+            self
+        }
+    }
+}
+
 /// Export options, and the progress of the render they kick off.
 ///
 /// A sheet rather than more items in the ••• menu: the render can take real
@@ -569,6 +607,67 @@ struct ExportSheet: View {
 
     private static let cancelExportID = "cancelExport"
 
+    private var pinsAction: Bool { ExportActionPlacement.pinned(popover: popover) }
+
+    private var notesFooter: String? {
+        ExportNotesFooter.text(for: studio.song, options: studio.exportOptions)
+    }
+
+    /// The Export button, or the render's progress and Cancel export, or
+    /// the wait for the share sheet. As Form rows at the end of the form,
+    /// or, `pinned`, each padded to a row's size for `pinnedAction`.
+    @ViewBuilder
+    private func actionRows(pinned: Bool) -> some View {
+        switch ExportActionRow.state(isExporting: studio.isExporting,
+                                     startedAttempt: startedAttempt,
+                                     hasFile: studio.exportURL != nil) {
+        case .progress:
+            progressRow
+                .pinnedRow(pinned)
+            if pinned { Divider().padding(.leading, 20) }
+            cancelButton
+                .pinnedRow(pinned)
+        case .openingShare:
+            openingShareRow
+                .pinnedRow(pinned)
+        case .button:
+            Button {
+                guard startedAttempt == nil else { return }
+                startedAttempt = studio.export()
+            } label: {
+                // Pinned, the whole row is the button, as it is in a Form.
+                exportLabel
+                    .pinnedRow(pinned)
+            }
+            .disabled(startedAttempt != nil || !studio.song.hasNotes
+                       || ExportControls.blocksExport(song: studio.song, options: studio.exportOptions))
+            .accessibilityHint(ExportControls.disabledHint(song: studio.song, options: studio.exportOptions) ?? "")
+        }
+    }
+
+    /// The action rows on a plate drawn like a Form row, with the notes line
+    /// under it, held below the scrolling form.
+    private var pinnedAction: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) {
+                actionRows(pinned: true)
+            }
+            .background(ExportActionPlacement.rowBackground,
+                        in: RoundedRectangle(cornerRadius: ExportActionPlacement.rowRadius, style: .continuous))
+            if let text = notesFooter {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 20)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
+        .background(Theme.background.ignoresSafeArea())
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroller in
@@ -594,29 +693,11 @@ struct ExportSheet: View {
                     if ExportControls.showsSeparateChannels(format) { separateChannelsSection }
                     if ExportControls.showsStyle(format) { styleSection }
 
-                    Section {
-                        switch ExportActionRow.state(isExporting: studio.isExporting,
-                                                     startedAttempt: startedAttempt,
-                                                     hasFile: studio.exportURL != nil) {
-                        case .progress:
-                            progressRow
-                            cancelButton
-                        case .openingShare:
-                            openingShareRow
-                        case .button:
-                            Button {
-                                guard startedAttempt == nil else { return }
-                                startedAttempt = studio.export()
-                            } label: {
-                                exportLabel
-                            }
-                            .disabled(startedAttempt != nil || !studio.song.hasNotes
-                                       || ExportControls.blocksExport(song: studio.song, options: studio.exportOptions))
-                            .accessibilityHint(ExportControls.disabledHint(song: studio.song, options: studio.exportOptions) ?? "")
-                        }
-                    } footer: {
-                        if let text = ExportNotesFooter.text(for: studio.song, options: studio.exportOptions) {
-                            Text(text)
+                    if !pinsAction {
+                        Section {
+                            actionRows(pinned: false)
+                        } footer: {
+                            if let text = notesFooter { Text(text) }
                         }
                     }
                 }
@@ -625,6 +706,12 @@ struct ExportSheet: View {
                 // No anchor: the least scroll that shows Cancel, which is none
                 // when it's already on screen, and the progress row sits just
                 // above it.
+                // In a popover the Export button sits under the form instead
+                // of at its end, so it's on screen without scrolling
+                // (`ExportActionPlacement`).
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if pinsAction { pinnedAction }
+                }
                 .onChange(of: studio.isExporting) { _, exporting in
                     guard exporting else { return }
                     DispatchQueue.main.async {
