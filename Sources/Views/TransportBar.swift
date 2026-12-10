@@ -140,24 +140,21 @@ struct TransportBar: View {
     private static let space = "TransportBar"
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                stacked
-            } else {
-                // Every width in the row is fixed but the spacer's, so it
-                // can't compress: drawn wider than the window, it widened the
-                // whole stacked editor and pushed the grid and keys off the
-                // right edge (a 375pt SE at extra-extra-extra-large, a 320pt
-                // Slide Over window at any size). When it doesn't fit, drop
-                // BPM to a row of its own, and stack all three only when play
-                // and the mode tray don't fit side by side either. The order
-                // matches `ChipLayout.transportForm`, which is the same sums.
-                ViewThatFits(in: .horizontal) {
-                    row
-                    twoRows
-                    stacked
-                }
-            }
+        // Every width in the row is fixed but the spacer's, so it can't
+        // compress: drawn wider than the window, it widened the whole
+        // stacked editor and pushed the grid and keys off the right edge (a
+        // 375pt SE at extra-extra-extra-large, a 320pt Slide Over window at
+        // any size). When it doesn't fit, drop BPM to a row of its own, and
+        // stack all three only when play and the mode tray don't fit side by
+        // side either. The order matches `ChipLayout.transportForm`, which is
+        // the same sums. Accessibility sizes go through the same choice: the
+        // chrome stops growing at the first of them (`ChromeTypeCap`), where
+        // two rows fit a phone, and stacking all three there pushed the grid
+        // off the first screen.
+        ViewThatFits(in: .horizontal) {
+            row
+            twoRows
+            stacked
         }
         .padding(.horizontal, ChipLayout.chromeRowPadding)
         .padding(.bottom, 8)
@@ -231,8 +228,14 @@ struct TransportBar: View {
             HStack(spacing: ChipLayout.chromeRowSpacing) {
                 playButton()
                 recordButton
-                modeTray(stretched: false)
-                Spacer(minLength: 0)
+                // At accessibility sizes the words fill the fixed segments
+                // edge to edge, so the tray takes the rest of the row.
+                if dynamicTypeSize.isAccessibilitySize {
+                    modeTray(stretched: true)
+                } else {
+                    modeTray(stretched: false)
+                    Spacer(minLength: 0)
+                }
             }
             tempoStepper(stretched: true)
         }

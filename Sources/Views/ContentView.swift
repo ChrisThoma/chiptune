@@ -912,6 +912,7 @@ struct ContentView: View {
             PatternBar(studio: studio)
                 .simultaneousGesture(TapGesture().onEnded { endRenaming() })
         }
+        .dynamicTypeSize(...ChromeTypeCap.limit)
     }
 
     /// The display's fold, as `ChipLayout.resolve` takes it: the first
@@ -1183,6 +1184,9 @@ struct ContentView: View {
                 }
                 .modifier(EditorColumn(layout: stackedLayout))
             }
+            // The rows scroll under nothing: unclipped, the chrome slid up
+            // into the status bar and under the Dynamic Island.
+            .clipped()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if height > 0 { scrollingViewportHeight = height }
             }

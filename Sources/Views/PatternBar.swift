@@ -17,7 +17,6 @@ enum PatternChipAccessibility {
 /// The patterns strip: pick which block the grid is editing, and set its length.
 struct PatternBar: View {
     @Bindable var studio: Studio
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.chipLayout) private var layout
     // See TransportBar's `trayHeight`: the ratio scales for Dynamic Type,
     // the layout supplies the phone/pad base.
@@ -31,19 +30,16 @@ struct PatternBar: View {
     @State private var deleting: Int?
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    patternTray.frame(maxWidth: .infinity, alignment: .leading)
-                    steps
-                }
-            } else {
-                HStack(spacing: 8) {
-                    patternTray
-                    Spacer(minLength: 12)
-                    steps
-                }
-            }
+        // One row at every text size. Accessibility sizes used to put the
+        // strip and STEPS on a row each, but the chrome now stops growing at
+        // the first of them (`ChromeTypeCap`), where STEPS still leaves the
+        // strip room, and the strip scrolls its chips sideways when they
+        // don't all fit, as it does at any size. The extra row pushed the
+        // grid off an iPhone's first screen.
+        HStack(spacing: 8) {
+            patternTray
+            Spacer(minLength: 12)
+            steps
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
@@ -120,7 +116,6 @@ struct PatternBar: View {
                         range: Chip.patternLengthRange,
                         onChange: { studio.setPatternLength(studio.patternLength + $0 * 4) },
                         help: .init(decrease: .stepsDown, increase: .stepsUp))
-                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
                 .chipTray()
     }
 

@@ -396,8 +396,9 @@ struct ChipLayout: Equatable {
                   transportStepperWidth(stepperEndScale: stepperEndScale))
     }
 
-    /// The shapes `TransportBar` takes below accessibility text sizes, which
-    /// always stack.
+    /// The shapes `TransportBar` takes, at every text size: accessibility
+    /// sizes are held at the first of them (`ChromeTypeCap`) and choose the
+    /// same way.
     enum TransportForm: Equatable {
         /// Play, the mode tray and BPM on one row.
         case row
@@ -747,5 +748,19 @@ private struct CompactSheetDetents: ViewModifier {
                     selection = .large
                 }
             }
+    }
+}
+
+/// The largest text the editor's chrome (title, transport, pattern strip)
+/// grows to. At the largest accessibility size that chrome filled an iPhone
+/// down to the keys, so the grid wasn't on the first screen at all and the
+/// title read "First…". The grid's headers and the KEY/REST row already stop
+/// at the first accessibility size; the chrome stops there with them.
+enum ChromeTypeCap {
+    static let limit = DynamicTypeSize.accessibility1
+
+    /// The size the chrome is drawn at for the user's `size`.
+    static func applied(to size: DynamicTypeSize) -> DynamicTypeSize {
+        min(size, limit)
     }
 }
