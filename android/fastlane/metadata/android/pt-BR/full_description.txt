@@ -1,4 +1,4 @@
-O Chiptune é um criador de música retrô 8-bit e sequenciador de passos para escrever músicas no estilo dos consoles antigos. Toque em uma nota, toque em uma casa da grade e ela soa em um dos quatro canais ao estilo do NES. O Chiptune tem dois canais de pulso, um triangular e um de ruído. Cada canal é sintetizado ao vivo, sem samples.
+O Chiptune é um criador de música retrô 8-bit para escrever músicas como as dos videogames antigos. Toque em uma nota no piano, toque em um passo da grade e ela soa em um dos quatro canais como os que os consoles antigos tinham: dois de pulso, um triangular e um de ruído. O app cria cada som na hora em que toca.
 
 Os padrões vão de 4 a 64 passos e podem ser encadeados em um arranjo. Assim, uma peça passa de um único loop a uma música completa, com introdução, estrofes, refrões etc.
 

@@ -1,0 +1,3 @@
+Vyberte tóninu skladby novým tlačítkem KEY nad klavírem. Klavír pak očísluje noty této tóniny od 1 do 7, takže uvidíte, které se hodí.
+
+Vyberte si barevný motiv v nabídce •••. Je jich jedenáct a videa, která exportujete, použijí ten, který jste vybrali.

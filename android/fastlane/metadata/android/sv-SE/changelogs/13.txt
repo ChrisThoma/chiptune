@@ -1,0 +1,3 @@
+Välj tonart för din låt med den nya KEY-knappen ovanför pianot. Pianot numrerar sedan tonerna i tonarten från 1 till 7, så att du ser vilka som passar.
+
+Välj ett färgtema i •••-menyn. Det finns elva, och videor du exporterar använder temat du valde.

@@ -1,0 +1,3 @@
+Alege tonalitatea cântecului cu noul buton KEY de deasupra pianului. Pianul numerotează apoi notele din acea tonalitate de la 1 la 7, ca să vezi care se potrivesc.
+
+Alege o temă de culori din meniul •••. Sunt unsprezece, iar videoclipurile pe care le exporți folosesc tema aleasă.

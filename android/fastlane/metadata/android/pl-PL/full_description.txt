@@ -1,4 +1,4 @@
-Chiptune to retro kreator muzyki 8-bitowej i sekwencer krokowy do pisania utworów w stylu starych konsol do gier. Wystarczy stuknąć nutę, potem komórkę siatki, a zabrzmi dźwięk jednego z czterech kanałów w stylu NES. Chiptune ma dwa kanały pulse, kanał trójkątny i kanał szumu. Każdy kanał jest syntezowany na żywo, a nie odtwarzany z sampli.
+Chiptune to retro kreator muzyki 8-bitowej do pisania utworów brzmiących jak te ze starych gier wideo. Stuknij nutę na pianinie, potem krok na siatce, a zabrzmi na jednym z czterech kanałów takich, jakie miały stare konsole: dwa kanały pulse, kanał trójkątny i kanał szumu. Aplikacja tworzy każdy dźwięk w chwili, gdy go gra.
 
 Patterny mają od 4 do 64 kroków i można je łączyć w aranżację. Dzięki temu utwór może urosnąć z jednej pętli do pełnej piosenki ze wstępem, zwrotkami, refrenami i tak dalej.
 

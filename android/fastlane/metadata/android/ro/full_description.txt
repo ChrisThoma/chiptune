@@ -1,4 +1,4 @@
-Chiptune este un creator de muzică retro pe 8 biți și un secvențiator pas cu pas pentru a compune piese în stilul vechilor console de jocuri. Atingi o notă, atingi o celulă din grilă și se aude un sunet de pe unul dintre cele patru canale în stil NES. Chiptune are două canale puls, un triunghi și zgomot. Fiecare canal este sintetizat în timp real, fără mostre înregistrate.
+Chiptune este un creator de muzică retro pe 8 biți pentru a compune piese ca acelea din jocurile video vechi. Atingi o notă pe pian, atingi un pas din grilă și se aude pe unul dintre cele patru canale ca acelea ale consolelor vechi: două canale puls, un triunghi și zgomot. Aplicația creează fiecare sunet chiar în timp ce îl cântă.
 
 Pattern-urile pot avea între 4 și 64 de pași și pot fi legate într-un aranjament. Așa, o piesă poate crește de la o singură buclă la un cântec întreg, cu intro, strofe, refrene și altele.
 

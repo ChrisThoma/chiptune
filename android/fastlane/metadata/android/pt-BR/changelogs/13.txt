@@ -1,0 +1,3 @@
+Escolha o tom da sua música com o novo botão KEY acima do piano. Depois o piano numera de 1 a 7 as notas desse tom, para você ver quais combinam.
+
+Escolha um tema de cores no menu •••. São onze, e os vídeos que você exporta usam o tema escolhido.

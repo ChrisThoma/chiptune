@@ -1,0 +1,3 @@
+Tria la tonalitat de la cançó amb el nou botó KEY sobre el piano. Aleshores el piano numera de l'1 al 7 les notes d'aquesta tonalitat, perquè vegis quines hi encaixen.
+
+Tria un tema de colors al menú •••. N'hi ha onze, i els vídeos que exportis fan servir el que hagis triat.

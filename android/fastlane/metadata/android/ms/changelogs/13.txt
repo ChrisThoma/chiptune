@@ -1,0 +1,3 @@
+Pilih kunci nada lagu anda dengan butang KEY baharu di atas piano. Piano kemudian menomborkan nota dalam kunci nada itu dari 1 hingga 7, supaya anda dapat melihat nota mana yang sesuai.
+
+Pilih tema warna daripada menu •••. Terdapat sebelas tema, dan video yang anda eksport menggunakan tema yang anda pilih.

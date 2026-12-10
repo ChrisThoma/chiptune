@@ -1,0 +1,3 @@
+Wähle die Tonart deines Songs mit dem neuen KEY-Button über dem Klavier. Das Klavier nummeriert dann die Noten dieser Tonart von 1 bis 7, so siehst du, welche passen.
+
+Wähle im •••-Menü ein Farbthema. Es gibt elf, und Videos, die du exportierst, nutzen das gewählte Thema.

@@ -1,0 +1,3 @@
+Pilih nada dasar lagumu dengan tombol KEY baru di atas piano. Piano lalu memberi nomor 1 sampai 7 pada not dalam nada dasar itu, jadi kamu bisa melihat not mana yang cocok.
+
+Pilih tema warna dari menu •••. Ada sebelas tema, dan video yang kamu ekspor memakai tema yang kamu pilih.

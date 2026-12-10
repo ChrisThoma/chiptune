@@ -1,0 +1,3 @@
+Choisissez la tonalité de votre morceau avec le nouveau bouton KEY au-dessus du piano. Le piano numérote ensuite de 1 à 7 les notes de cette tonalité pour vous montrer celles qui conviennent.
+
+Choisissez un thème de couleurs dans le menu •••. Il y en a onze, et les vidéos que vous exportez utilisent celui que vous avez choisi.

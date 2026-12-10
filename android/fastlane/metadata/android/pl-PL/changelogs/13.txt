@@ -1,0 +1,3 @@
+Wybierz tonację utworu nowym przyciskiem KEY nad pianinem. Pianino ponumeruje wtedy nuty tej tonacji od 1 do 7, więc zobaczysz, które pasują.
+
+Wybierz motyw kolorystyczny w menu •••. Jest ich jedenaście, a eksportowane wideo korzysta z wybranego motywu.

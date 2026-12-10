@@ -1,0 +1,3 @@
+Elige la tonalidad de tu canción con el nuevo botón KEY encima del piano. Luego el piano numera del 1 al 7 las notas de esa tonalidad, para que veas cuáles encajan.
+
+Elige un tema de color en el menú •••. Hay once, y los vídeos que exportes usan el que hayas elegido.

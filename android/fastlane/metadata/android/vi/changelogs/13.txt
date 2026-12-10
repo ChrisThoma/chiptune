@@ -1,0 +1,3 @@
+Chọn tông của bài hát bằng nút KEY mới phía trên đàn piano. Sau đó piano sẽ đánh số các nốt thuộc tông đó từ 1 đến 7, để bạn thấy nốt nào hợp.
+
+Chọn một chủ đề màu trong menu •••. Có mười một chủ đề, và video bạn xuất sẽ dùng chủ đề bạn đã chọn.

@@ -1,0 +1,3 @@
+Válaszd ki a dalod hangnemét a zongora fölötti új KEY gombbal. A zongora ezután 1-től 7-ig megszámozza a hangnem hangjait, így látod, melyek illenek bele.
+
+Válassz színtémát a ••• menüben. Összesen tizenegy van, és az exportált videók a kiválasztott témát használják.

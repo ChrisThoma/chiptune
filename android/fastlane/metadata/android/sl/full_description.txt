@@ -1,4 +1,4 @@
-Chiptune je retro ustvarjalnik 8-bitne glasbe in koračni sekvencer za pisanje skladb v slogu starih igralnih konzol. Tapnite noto, tapnite celico v mreži in zaigra zvok enega od štirih kanalov v slogu NES. Chiptune ima dva pulzna kanala, trikotnega in šum. Vsak kanal se sintetizira v živo, brez posnetih vzorcev zvoka.
+Chiptune je retro ustvarjalnik 8-bitne glasbe za pisanje skladb, kot so tiste iz starih videoiger. Tapnite noto na klavirju, tapnite korak v mreži in zazveni na enem od štirih kanalov, kakršne so imele stare konzole: dva pulzna, trikotni in šum. Aplikacija ustvari vsak zvok sproti med predvajanjem.
 
 Vzorce (patterns) lahko nastavite od 4 do 64 korakov in jih povežete v aranžma. Tako skladba zraste iz ene same zanke v celo pesem z uvodom, kiticami, refreni in drugim.
 

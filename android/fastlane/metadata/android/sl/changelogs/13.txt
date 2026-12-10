@@ -1,0 +1,3 @@
+Izberite tonaliteto pesmi z novim gumbom KEY nad klavirjem. Klavir nato oštevilči note te tonalitete od 1 do 7, da vidite, katere sodijo vanjo.
+
+Izberite barvno temo v meniju •••. Na voljo jih je enajst, videi, ki jih izvozite, pa uporabijo izbrano temo.

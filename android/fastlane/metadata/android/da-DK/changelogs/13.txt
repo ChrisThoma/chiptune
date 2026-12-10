@@ -1,0 +1,3 @@
+Vælg tonearten for din sang med den nye KEY-knap over klaveret. Klaveret nummererer derefter noderne i tonearten fra 1 til 7, så du kan se, hvilke der passer.
+
+Vælg et farvetema i •••-menuen. Der er elleve, og videoer, du eksporterer, bruger det tema, du har valgt.

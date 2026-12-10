@@ -1,0 +1,3 @@
+Odaberite tonalitet pjesme novim gumbom KEY iznad klavira. Klavir će zatim označiti note tog tonaliteta brojevima od 1 do 7, pa ćete vidjeti koje se uklapaju.
+
+Odaberite temu boja u izborniku •••. Ima ih jedanaest, a izvezeni videozapisi koriste temu koju ste odabrali.

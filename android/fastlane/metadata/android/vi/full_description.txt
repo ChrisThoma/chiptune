@@ -1,4 +1,4 @@
-Chiptune là ứng dụng làm nhạc 8-bit retro và step sequencer để viết bài hát theo phong cách các máy chơi game cũ. Chỉ cần chạm một nốt, rồi chạm một ô trên lưới, âm thanh sẽ phát ra từ một trong bốn kênh kiểu NES. Chiptune có hai kênh pulse, một kênh triangle và một kênh noise. Mỗi kênh được tổng hợp trực tiếp, không dùng sample.
+Chiptune là ứng dụng làm nhạc 8-bit retro để viết bài hát giống nhạc trong các trò chơi điện tử cũ. Chạm một nốt trên đàn piano, chạm một bước trên lưới, nốt sẽ phát trên một trong bốn kênh giống kênh của các máy chơi game cũ: hai kênh pulse, một kênh triangle và một kênh noise. Ứng dụng tạo ra từng âm thanh ngay khi phát.
 
 Pattern có thể đặt từ 4 đến 64 bước và nối lại thành bố cục bài. Nhờ vậy một bản nhạc có thể đi từ một vòng lặp đơn đến cả bài hoàn chỉnh có intro, verse, điệp khúc và nhiều phần khác.
 

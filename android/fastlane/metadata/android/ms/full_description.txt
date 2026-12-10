@@ -1,4 +1,4 @@
-Chiptune ialah pembuat muzik retro 8-bit dan step sequencer untuk menulis lagu dalam gaya konsol permainan lama. Ketik sahaja satu nota, kemudian ketik satu sel pada grid, dan bunyi akan dimainkan daripada salah satu daripada empat saluran gaya NES. Chiptune mempunyai dua saluran pulse, satu triangle dan satu noise. Setiap saluran disintesis secara langsung, tanpa sampel.
+Chiptune ialah pembuat muzik retro 8-bit untuk menulis lagu seperti dalam permainan video lama. Ketik satu nota pada piano, ketik satu langkah pada grid, dan ia dimainkan pada salah satu daripada empat saluran seperti yang ada pada konsol lama: dua pulse, satu triangle dan satu noise. Apl ini menghasilkan setiap bunyi semasa ia dimainkan.
 
 Corak boleh ditetapkan daripada 4 hingga 64 langkah dan disambungkan menjadi susunan. Dengan itu, sesebuah karya boleh berkembang daripada satu gelung menjadi lagu penuh dengan intro, verse, korus dan sebagainya.
 
