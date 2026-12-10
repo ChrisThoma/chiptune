@@ -357,14 +357,51 @@ final class StudioSelectionTests: XCTestCase {
         XCTAssertEqual(studio.note(track: 3, step: 1), 28)
     }
 
-    func testTransposeClampsToMIDI() {
+    /// A transpose that would push any note past MIDI 0-127 is refused whole:
+    /// clipping each note on its own changed the gaps between them, so Up
+    /// then Down didn't come back to where it started.
+    func testTransposeIsRefusedWhenAnyNoteWouldLeaveMIDI() {
         studio.song.patterns[0].rows[0][0] = 126
         studio.song.patterns[0].rows[0][1] = 1
         studio.select(from: at(0, 0), to: at(0, 1))
         studio.transposeSelection(by: 12)
-        XCTAssertEqual(notes(0, 0..<2), [127, 13])
-        studio.transposeSelection(by: -24)
-        XCTAssertEqual(notes(0, 0..<2), [103, 0])
+        XCTAssertEqual(notes(0, 0..<2), [126, 1], "126 + 12 is past the top, so nothing moves")
+        studio.transposeSelection(by: -2)
+        XCTAssertEqual(notes(0, 0..<2), [126, 1], "1 - 2 is past the bottom, so nothing moves")
+        XCTAssertEqual(undoDepth(), 0, "a refused transpose records no undo step")
+    }
+
+    /// Right up to the limit is still a move.
+    func testTransposeToExactlyTheLimitMoves() {
+        studio.song.patterns[0].rows[0][0] = 126
+        studio.song.patterns[0].rows[0][1] = 1
+        studio.select(from: at(0, 0), to: at(0, 1))
+        studio.transposeSelection(by: 1)
+        XCTAssertEqual(notes(0, 0..<2), [127, 2])
+        studio.transposeSelection(by: -2)
+        XCTAssertEqual(notes(0, 0..<2), [125, 0])
+    }
+
+    /// A refused transpose keeps Redo, as an edit that changes nothing does.
+    func testARefusedTransposeKeepsRedo() {
+        armRedo()
+        studio.song.patterns[0].rows[0][0] = 127
+        studio.song.patterns[0].rows[0][1] = 60
+        studio.select(from: at(0, 0), to: at(0, 1))
+        studio.transposeSelection(by: 1)
+        XCTAssertTrue(studio.canRedo)
+        XCTAssertEqual(notes(0, 0..<2), [127, 60], "60 stays put beside the pinned 127")
+    }
+
+    /// The cell under the cursor follows the same rule.
+    func testASingleCellAtTheLimitIsNotTransposed() {
+        studio.song.patterns[0].rows[1][3] = 0
+        cursor(track: 1, step: 3)
+        studio.transposeSelection(by: -1)
+        XCTAssertEqual(studio.note(track: 1, step: 3), 0)
+        XCTAssertEqual(undoDepth(), 0)
+        studio.transposeSelection(by: 1)
+        XCTAssertEqual(studio.note(track: 1, step: 3), 1)
     }
 
     /// Nothing to move, or everything already pinned at the limit: no step.

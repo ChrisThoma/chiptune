@@ -158,7 +158,10 @@ class Studio(
         set(value) {
             val old = mutableState.value.song
             update { it.copy(song = value) }
-            if (value.id != old.id) pushAll()
+            if (value.id != old.id) {
+                pushAll()
+                cursorShown = false
+            }
             if (value != old) scheduleAutosave()
         }
 
@@ -187,13 +190,21 @@ class Studio(
         get() = mutableState.value.hardwareKeyboardInUse
         set(value) = update { it.copy(hardwareKeyboardInUse = value) }
 
+    var cursorShown: Boolean
+        get() = mutableState.value.cursorShown
+        set(value) = update { it.copy(cursorShown = value) }
+
     val dismissRequests: Int get() = mutableState.value.dismissRequests
 
     val revealRequest: RevealRequest get() = mutableState.value.revealRequest
 
+    /** Another pattern hides the cursor, as on iOS: the grid jumps to its top. */
     var selectedPattern: Int
         get() = mutableState.value.selectedPattern
-        set(value) = update { it.copy(selectedPattern = value) }
+        set(value) = update {
+            if (value == it.selectedPattern) it.copy(selectedPattern = value)
+            else it.copy(selectedPattern = value, cursorShown = false)
+        }
 
     /** The raw flag; [setSongMode] also tells the core. */
     @set:JvmName("assignSongMode")
@@ -597,7 +608,7 @@ class Studio(
     /** Arrow keys: stop at the edges rather than wrapping. Left and Right also
      * ask the grid to follow sideways. */
     fun moveCursor(track: Int = 0, step: Int = 0) {
-        hardwareKeyboardInUse = true
+        showCursor()
         clampCursor()
         selectedTrack = swiftClamp(selectedTrack + track, 0, maxOf(song.tracks.size - 1, 0))
         selectedStep = swiftClamp(selectedStep + step, 0, maxOf(patternLength - 1, 0))
@@ -607,6 +618,7 @@ class Studio(
     /** Follows a tap, but only once the keyboard is in play. */
     fun placeCursor(track: Int, step: Int) {
         if (!hardwareKeyboardInUse) return
+        cursorShown = true
         selectedTrack = track
         selectedStep = step
         clampCursor()
@@ -614,7 +626,7 @@ class Studio(
 
     /** Writes a note at the cursor and steps down, the way a tracker does. */
     fun typeNote(note: Int) {
-        hardwareKeyboardInUse = true
+        showCursor()
         clampCursor()
         if (song.tracks.isEmpty()) return
         // A cell that already holds this note is not an edit.
@@ -631,7 +643,7 @@ class Studio(
 
     /** Empties the cell under the cursor and steps down. */
     fun clearAtCursor() {
-        hardwareKeyboardInUse = true
+        showCursor()
         clampCursor()
         if (song.tracks.isEmpty()) return
         if (note(selectedTrack, selectedStep) != Chip.EMPTY_NOTE) {
@@ -641,6 +653,12 @@ class Studio(
             pinToSelectedPattern()
         }
         advanceCursor()
+    }
+
+    /** A key press that moves or writes at the cursor: the keyboard is in
+     * use, and the grid draws the cursor from here on. */
+    fun showCursor() {
+        update { it.copy(hardwareKeyboardInUse = true, cursorShown = true) }
     }
 
     /** Wraps, unlike the arrows: typing runs off the end of a pattern. */
@@ -1377,6 +1395,9 @@ class Studio(
      */
     fun export(options: ExportOptions = exportOptions): Int? {
         if (isExporting) return null
+        // Opening the Export sheet leaves the song playing, so it can still
+        // be heard while choosing; starting an export, of any kind, stops it.
+        if (isPlaying) stop()
         val attempt = completedExportAttempt + 1
         update { it.copy(isExporting = true, exportFile = null, exportTitle = null, exportError = null, exportProgress = 0.0) }
         // Only a video needs it: its frames go through a hardware encoder the

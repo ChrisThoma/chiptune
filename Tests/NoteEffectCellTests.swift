@@ -76,6 +76,20 @@ final class NoteEffectCellTests: XCTestCase {
         XCTAssertEqual(GridCellText.accessibilityValue(note: Chip.emptyNote, effect: .none), "Empty")
     }
 
+    /// A muted track's notes are drawn faded, so VoiceOver says so too
+    /// (round-8 decision 19), after the effect as the cell reads left to right.
+    func testANoteOnAMutedTrackSaysMuted() {
+        XCTAssertEqual(GridCellText.accessibilityValue(note: e5, effect: .none, muted: true), "E5, muted")
+        XCTAssertEqual(GridCellText.accessibilityValue(note: e5, effect: .vibrato, muted: true), "E5, Vibrato, muted")
+    }
+
+    /// Only a pitch: a rest or an empty step sounds the same muted or not.
+    func testARestOrEmptyStepOnAMutedTrackReadsAsBefore() {
+        XCTAssertEqual(GridCellText.accessibilityValue(note: Chip.noteOff, effect: .none, muted: true), "REST")
+        XCTAssertEqual(GridCellText.accessibilityValue(note: Chip.emptyNote, effect: .none, muted: true), "Empty")
+        XCTAssertEqual(GridCellText.accessibilityValue(note: e5, effect: .none, muted: false), "E5")
+    }
+
     func testThereIsAnActionForEveryEffectAndForNone() {
         XCTAssertEqual(NoteEffect.allCases.map(GridCellText.actionName), [
             "No effect", "Effect: Slide up", "Effect: Slide down",

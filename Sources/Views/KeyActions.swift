@@ -221,25 +221,28 @@ extension Studio {
         case .togglePlay: togglePlay()
         case let .move(track, step): moveCursor(track: track, step: step)
         case let .extendSelection(track, step): extendSelection(track: track, step: step)
+        // Edits the selection, or the cursor's cell only while the grid shows
+        // the cursor: as the first key, or the first after another pattern
+        // or song opened, it does nothing, and doesn't bring the cursor up.
         case let .transpose(semitones):
             hardwareKeyboardInUse = true
             transposeSelection(by: semitones)
         case let .type(note): typeNote(note)
         case .typeSelected: typeNote(selectedNote)
         case .toggleNoteOff:
-            hardwareKeyboardInUse = true
+            showCursor()
             toggleNoteOff()
         // Delete empties a selection where it stands; without one it clears
         // the step and walks on, so holding it still erases a run.
         case .clear:
             if hasSelection {
-                hardwareKeyboardInUse = true
+                showCursor()
                 deleteSelection()
             } else {
                 clearAtCursor()
             }
         case let .octave(delta):
-            hardwareKeyboardInUse = true
+            showCursor()
             shiftOctave(delta)
         case .dismiss: requestDismiss()
         case .clearSelection: clearSelection()

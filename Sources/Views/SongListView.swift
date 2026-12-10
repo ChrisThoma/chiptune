@@ -96,6 +96,19 @@ enum SongSidebarOrder {
     }
 }
 
+/// What the library does after its New song. `Studio.newSong` won't replace a
+/// song it couldn't save (a read-only Songs folder), so the open song is
+/// unchanged and `storageError` says why. The library then stays up and shows
+/// that on its own Save failed alert, as it does for its other failures
+/// (`claimStorageError`). Once the new song is open, the library closes.
+enum NewSongFromLibrary {
+    enum Outcome: Equatable { case close, showSaveFailure }
+
+    static func after(previousSongID: UUID, currentSongID: UUID) -> Outcome {
+        previousSongID == currentSongID ? .showSaveFailure : .close
+    }
+}
+
 /// Browse, open, duplicate and delete saved songs. Everything is autosaved, so
 /// this is the whole library rather than a list of things you remembered to save.
 ///
@@ -393,8 +406,12 @@ struct SongListView: View {
     private var addMenuItems: some View {
         Button {
             guard mayChangeSong() else { return }
+            let previous = studio.song.id
             studio.newSong()
-            finish()
+            switch NewSongFromLibrary.after(previousSongID: previous, currentSongID: studio.song.id) {
+            case .close: finish()
+            case .showSaveFailure: claimStorageError()
+            }
         } label: {
             Label("New song", systemImage: "doc.badge.plus")
         }

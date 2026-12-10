@@ -63,8 +63,14 @@ data class StudioState(
     val selectedStep: Int = 0,
     /** Octave the keys write in (C4 = 60 at octave 5), 0...8. */
     val octave: Int = 5,
-    /** A hardware key has been pressed; until then the grid draws no cursor. */
+    /** A hardware key has been pressed this session: keeps the Keyboard
+     * shortcuts menu item, and lets a tap place the cursor. */
     val hardwareKeyboardInUse: Boolean = false,
+    /** The grid draws the cursor. Shown by a key press (or a tap once the
+     * keyboard is in use); hidden again when another pattern or song opens,
+     * since the grid jumps to the top and the remembered row may be off
+     * screen (iOS `Studio.cursorShown`). */
+    val cursorShown: Boolean = false,
     /** Bumped by each Escape / Ctrl+. with something presented. */
     val dismissRequests: Int = 0,
     val revealRequest: RevealRequest = RevealRequest(),

@@ -116,12 +116,12 @@ fun Studio.apply(action: KeyAction) {
         is KeyAction.Type -> typeNote(action.note)
         KeyAction.TypeSelected -> typeNote(selectedNote)
         KeyAction.ToggleNoteOff -> {
-            hardwareKeyboardInUse = true
+            showCursor()
             toggleNoteOff()
         }
         KeyAction.Clear -> clearAtCursor()
         is KeyAction.Octave -> {
-            hardwareKeyboardInUse = true
+            showCursor()
             shiftOctave(action.delta)
         }
         KeyAction.Dismiss -> requestDismiss()

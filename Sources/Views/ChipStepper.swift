@@ -26,6 +26,13 @@ struct ChipStepper: View {
     private var trayHeight: CGFloat { layout.trayHeight * trayHeightScale }
     private var buttonWidth: CGFloat { layout.stepperEndWidth * buttonWidthScale }
 
+    /// The readout is read as one element, which drops the Button's own
+    /// trait; a tappable one (BPM, "Double tap to edit") puts it back so
+    /// VoiceOver announces a button.
+    static func readoutTraits(tappable: Bool) -> AccessibilityTraits {
+        tappable ? .isButton : []
+    }
+
     var canDecrease: Bool { value > range.lowerBound }
     var canIncrease: Bool { value < range.upperBound }
 
@@ -55,6 +62,7 @@ struct ChipStepper: View {
                         .accessibilityLabel(label)
                         .accessibilityValue("\(value)")
                         .accessibilityHint("Double tap to edit")
+                        .accessibilityAddTraits(Self.readoutTraits(tappable: true))
                         .chipHelp(help?.value.map { ControlHelp.text($0) } ?? "")
                 } else {
                     readout

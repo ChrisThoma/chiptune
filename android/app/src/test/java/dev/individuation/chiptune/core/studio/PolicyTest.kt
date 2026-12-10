@@ -119,6 +119,36 @@ class PolicyTest {
         assertFalse(EditorPresentation.canOpen(anyPresented = true))
     }
 
+    /** iOS `testTheSongsListClosesOnlyWhenTheNewSongOpened`: the Songs
+     * list's New song closes it once the new song is open, and otherwise
+     * stays up to show its own Save failed dialog. */
+    @Test fun theSongsListClosesOnlyWhenTheNewSongOpened() {
+        val a = UUID.randomUUID()
+        val b = UUID.randomUUID()
+        assertEquals(NewSongFromLibrary.Outcome.CLOSE, NewSongFromLibrary.after(a, b))
+        assertEquals(NewSongFromLibrary.Outcome.SHOW_SAVE_FAILURE, NewSongFromLibrary.after(a, a))
+    }
+
+    /** A read-only Songs folder: New song doesn't go ahead, and the Save
+     * failed dialog says the open song couldn't be saved. */
+    @Test fun aNewSongInAReadOnlyFolderSaysTheSongCantBeSaved() {
+        val h = StudioHarness()
+        try {
+            h.studio.open(Song.create("Kept"))
+            val kept = h.studio.song.id
+            h.temp.directory.setWritable(false)
+            h.studio.newSong()
+            assertEquals(kept, h.studio.song.id)
+            assertEquals(
+                "Couldn't save “Kept”. The app doesn't have permission to write the song file.",
+                h.studio.storageError,
+            )
+        } finally {
+            h.temp.directory.setWritable(true)
+            h.close()
+        }
+    }
+
     @Test fun libraryAndSurfacesCloseOnlyWhenTheSongChanges() {
         val a = UUID.randomUUID()
         val b = UUID.randomUUID()

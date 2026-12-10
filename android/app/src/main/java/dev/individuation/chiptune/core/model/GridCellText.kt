@@ -37,6 +37,14 @@ object GridCellText {
         return "$name, ${effect.displayName}"
     }
 
+    /** As above, with ", muted" after a pitch on a muted track: "E5, muted",
+     * "E5, Vibrato, muted". The grid draws those notes faded. A rest or an
+     * empty step sounds the same either way and reads as before. */
+    fun accessibilityValue(note: Int, effect: NoteEffect, muted: Boolean): String {
+        val value = accessibilityValue(note, effect)
+        return if (muted && offersEffects(note)) "$value, muted" else value
+    }
+
     /** A TalkBack action that sets this effect: "Effect: Glide", or
      * "No effect" to take one off. */
     fun actionName(effect: NoteEffect): String =

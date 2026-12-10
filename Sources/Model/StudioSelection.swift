@@ -49,12 +49,12 @@ extension Studio {
     var canPaste: Bool { hasVisibleTarget && pasteboard.mayHaveCells }
 
     /// Whether there are cells on screen for Cut, Copy and Paste to act on: a
-    /// selection, or the cursor, which the grid only draws once a hardware
-    /// key has been pressed. Without either, a touch-only iPad would edit a
-    /// cell nobody can see.
+    /// selection, or the cursor, which the grid only draws once a key press
+    /// has shown it (`cursorShown`). Without either, a touch-only iPad, or
+    /// a pattern just switched to, would edit a cell nobody can see.
     var hasVisibleTarget: Bool {
         guard !song.tracks.isEmpty, !reorderingTracks else { return false }
-        return selection != nil || hardwareKeyboardInUse
+        return selection != nil || cursorShown
     }
 
     /// A drag across the grid: `anchor` is where it started, `head` where the
@@ -78,7 +78,7 @@ extension Studio {
     /// like the plain arrows.
     func extendSelection(track trackDelta: Int, step stepDelta: Int) {
         guard !reorderingTracks else { return }
-        hardwareKeyboardInUse = true
+        showCursor()
         clampCursor()
         let state = currentSelectionState()
         let from = state?.head ?? CellPosition(track: selectedTrack, step: selectedStep)
@@ -236,17 +236,35 @@ extension Studio {
             patternID: id)
     }
 
-    /// Moves every note in the selection (or under the cursor) by `semitones`,
-    /// clamped to MIDI 0-127. Rests and note-offs have no pitch to move and
-    /// are skipped; effects stay on their notes. The noise channel's notes
-    /// move like any other: they set its clock rate, so transposing a drum
-    /// part retunes it the same way it retunes a melody.
+    /// Moves every note in the selection (or under the cursor) by `semitones`.
+    /// Rests and note-offs have no pitch to move and are skipped; effects stay
+    /// on their notes. The noise channel's notes move like any other: they set
+    /// its clock rate, so transposing a drum part retunes it the same way it
+    /// retunes a melody.
+    ///
+    /// If any note would leave MIDI 0-127 the whole transpose is refused:
+    /// nothing moves and no undo step is recorded. Clipping each note on its
+    /// own changed the gaps between them, so Up then Down didn't come back.
     func transposeSelection(by semitones: Int) {
-        guard semitones != 0, !reorderingTracks, let range = editRange() else { return }
+        guard semitones != 0, !reorderingTracks, let range = editRange(),
+              canTranspose(range, by: semitones) else { return }
         rewrite(range) { _, _, note, effect in
             guard note >= 0 else { return (note, effect) }
-            return (Int8((Int(note) + semitones).clamped(to: 0...127)), effect)
+            return (Int8(Int(note) + semitones), effect)
         }
+    }
+
+    /// Whether every pitch in `range` stays inside MIDI 0-127 moved by `semitones`.
+    private func canTranspose(_ range: CellRange, by semitones: Int) -> Bool {
+        guard let rows = song.patterns[safe: selectedPattern]?.rows else { return false }
+        for track in range.tracks where rows.indices.contains(track) {
+            for step in range.steps where rows[track].indices.contains(step) {
+                let note = rows[track][step]
+                guard note >= 0 else { continue }
+                if !(0...127).contains(Int(note) + semitones) { return false }
+            }
+        }
+        return true
     }
 
     // MARK: Plumbing
@@ -268,10 +286,11 @@ extension Studio {
                      step: position.step.clamped(to: 0...max(patternLength - 1, 0)))
     }
 
-    /// What a block edit acts on: the selection, or the cursor's cell.
+    /// What a block edit acts on: the selection, or the cursor's cell while
+    /// the grid shows it.
     private func editRange() -> CellRange? {
         if let selection { return selection }
-        guard hardwareKeyboardInUse else { return nil }
+        guard cursorShown else { return nil }
         clampCursor()
         guard !song.tracks.isEmpty, patternLength > 0 else { return nil }
         let here = CellPosition(track: selectedTrack, step: selectedStep)

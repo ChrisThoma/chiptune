@@ -9,7 +9,7 @@ final class Studio {
         didSet {
             // A selection is a rectangle in one song's pattern; another
             // song's cells are not what was chosen.
-            if song.id != oldValue.id { pushAll(); clearSelection() }
+            if song.id != oldValue.id { pushAll(); clearSelection(); cursorShown = false }
             if song != oldValue { scheduleAutosave() }
         }
     }
@@ -32,10 +32,19 @@ final class Studio {
     /// hardware one so the two can't drift apart and disagree about what
     /// pressing a key means.
     var octave: Int = 5
-    /// A hardware key has been pressed. Until then the grid draws no cursor:
-    /// with nothing to move it, a highlighted cell reads as a selection the
-    /// user didn't make.
+    /// A hardware key has been pressed this session. Keeps the Keyboard
+    /// shortcuts menu item, and lets a tap place the cursor, once a keyboard
+    /// has said something, even after it's unplugged.
     var hardwareKeyboardInUse = false
+    /// The grid draws the cursor, and the keys that edit at it (Option and an
+    /// arrow, Cut, Copy and Paste with nothing selected) act on its cell.
+    /// Until a key press or a tap shows it, those keys do nothing: with
+    /// nothing to move it, a highlighted cell reads as a selection the user
+    /// didn't make, and an edit there would land on a cell nobody can see.
+    /// Opening another pattern or song hides it again, since the grid jumps
+    /// to the top and the row it remembers may be off screen. Note keys and
+    /// Delete still write as the first key, and show it where they wrote.
+    var cursorShown = false
     /// Bumped each time Escape (or Cmd+.) is pressed with something presented.
     /// A counter rather than a flag because two presses are two requests, and
     /// a flag that was already true would swallow the second; the editor
@@ -58,7 +67,12 @@ final class Studio {
         // Every way of changing pattern (a chip, SONG-mode follow, undo, a
         // delete) lands here, so this is the one place that can promise a
         // selection never outlives the pattern it was drawn on.
-        didSet { if selectedPattern != oldValue { clearSelection() } }
+        didSet {
+            if selectedPattern != oldValue {
+                clearSelection()
+                cursorShown = false
+            }
+        }
     }
     /// The rectangle of cells selected in the pattern being edited, as the
     /// selection methods (`StudioSelection.swift`) last set it. Read
@@ -724,7 +738,7 @@ final class Studio {
     /// into a column nobody can see. Asked even at the end of the row, so a
     /// cursor scrolled out of sight comes back the way a caret does.
     func moveCursor(track trackDelta: Int = 0, step stepDelta: Int = 0) {
-        hardwareKeyboardInUse = true
+        showCursor()
         // A plain arrow ends a selection, as it does in a spreadsheet; Shift
         // and an arrow is `extendSelection`.
         clearSelection()
@@ -752,9 +766,17 @@ final class Studio {
         // a drag makes one without a key ever being pressed.
         clearSelection()
         guard hardwareKeyboardInUse else { return }
+        cursorShown = true
         selectedTrack = track
         selectedStep = step
         clampCursor()
+    }
+
+    /// A key press that moves or writes at the cursor: the keyboard is in
+    /// use, and the grid draws the cursor from here on.
+    func showCursor() {
+        hardwareKeyboardInUse = true
+        cursorShown = true
     }
 
     /// Writes a note at the cursor and steps down, the way a tracker does.
@@ -764,7 +786,7 @@ final class Studio {
     /// `steps` is how far it steps down: 1 for typing, `recordStepSize` for a
     /// MIDI keyboard in step record.
     func typeNote(_ note: Int8, advancingBy steps: Int = 1) {
-        hardwareKeyboardInUse = true
+        showCursor()
         // Typing walks the cursor away down the track; a rectangle left
         // behind would be a selection nobody is using.
         clearSelection()
@@ -785,7 +807,7 @@ final class Studio {
     /// Empties the cell under the cursor and steps down, so holding delete
     /// walks a run of notes off the same way typing walked it on.
     func clearAtCursor() {
-        hardwareKeyboardInUse = true
+        showCursor()
         clampCursor()
         guard !song.tracks.isEmpty else { return }
         if note(track: selectedTrack, step: selectedStep) != Chip.emptyNote {
@@ -1758,6 +1780,9 @@ final class Studio {
     func export(options: ExportOptions? = nil) -> Int? {
         let options = options ?? exportOptions
         guard !isExporting else { return nil }
+        // Opening the Export sheet leaves the song playing, so it can still
+        // be heard while choosing; starting an export, of any kind, stops it.
+        if isPlaying { stop() }
         let attempt = completedExportAttempt + 1
         isExporting = true
         exportingSongID = song.id

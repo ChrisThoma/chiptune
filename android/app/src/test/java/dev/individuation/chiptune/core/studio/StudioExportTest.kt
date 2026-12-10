@@ -110,6 +110,30 @@ class StudioExportTest {
         assertNotNull(h.studio.exportFile)
     }
 
+    /** Opening the Export sheet leaves the song playing; starting an export
+     * stops it, whichever format (iOS `testStartingAnExportStopsPlaybackForEveryFormat`). */
+    @Test fun startingAnExportStopsPlaybackForEveryFormat() {
+        val standIn = File(System.getProperty("java.io.tmpdir"), "stop-${UUID.randomUUID()}.wav")
+        val h = make { ExportResult.Success(standIn) }
+        for (format in ExportOptions.Format.entries) {
+            h.studio.isPlaying = true
+            h.studio.export(ExportOptions(format = format))
+            assertFalse("$format export", h.studio.isPlaying)
+            h.waitForExport()
+        }
+    }
+
+    /** A second tap while one export runs starts nothing, so it doesn't stop
+     * playback either. */
+    @Test fun anIgnoredSecondExportLeavesPlaybackAlone() {
+        val h = make()
+        h.studio.export()
+        h.studio.isPlaying = true
+        h.studio.export()
+        assertTrue(h.studio.isPlaying)
+        h.waitForExport()
+    }
+
     /** The same song in the same format writes the same path, so the file
      * alone can't tell the second success from the first; the attempt
      * counter has to move for each, with the file published. */

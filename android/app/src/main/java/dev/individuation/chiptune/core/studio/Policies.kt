@@ -121,6 +121,17 @@ object SongLibraryPresentation {
         isPresented && previousSongID == currentSongID
 }
 
+/** What the Songs list does after its New song (iOS `NewSongFromLibrary`).
+ * [Studio.newSong] won't replace a song it couldn't save, so the open song is
+ * unchanged and `storageError` says why: the list stays up and shows that on
+ * its own Save failed dialog. Once the new song is open, the list closes. */
+object NewSongFromLibrary {
+    enum class Outcome { CLOSE, SHOW_SAVE_FAILURE }
+
+    fun after(previousSongID: UUID, currentSongID: UUID): Outcome =
+        if (previousSongID == currentSongID) Outcome.SHOW_SAVE_FAILURE else Outcome.CLOSE
+}
+
 /** Every surface that edits or exports the open song; a different song
  * opening (an import, say) closes all of them. */
 data class PresentedSurfaces(

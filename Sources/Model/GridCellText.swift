@@ -18,6 +18,14 @@ enum GridCellText {
     }
 
     /// The cell's spoken value: "E5, Vibrato", "E5", "REST" or "Empty".
+    /// As above, with ", muted" after a pitch on a muted track: "E5, muted",
+    /// "E5, Vibrato, muted". The grid draws those notes faded. A rest or an
+    /// empty step sounds the same either way and reads as before.
+    static func accessibilityValue(note: Int8, effect: NoteEffect, muted: Bool) -> String {
+        let value = accessibilityValue(note: note, effect: effect)
+        return muted && offersEffects(note: note) ? "\(value), muted" : value
+    }
+
     static func accessibilityValue(note: Int8, effect: NoteEffect) -> String {
         if note == Chip.emptyNote { return "Empty" }
         let name = NoteName.label(note)

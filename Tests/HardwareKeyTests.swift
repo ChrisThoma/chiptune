@@ -182,6 +182,9 @@ final class HardwareKeyTests: XCTestCase {
 
     func testApplyingTransposeMovesTheNoteUnderTheCursor() {
         studio.song.patterns[0].rows[0][0] = 60
+        // Shown first: a transpose acts only on a cursor in view
+        // (`HiddenCursorEditTests`).
+        studio.apply(.move(track: 0, step: 0))
         studio.apply(.transpose(12))
         XCTAssertEqual(studio.note(track: 0, step: 0), 72)
         studio.apply(.transpose(-1))

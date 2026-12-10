@@ -215,7 +215,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
     val song by remember { derivedStateOf { ui.value.song } }
     val selectedPattern by remember { derivedStateOf { ui.value.selectedPattern } }
     val selectedTrack by remember { derivedStateOf { ui.value.selectedTrack } }
-    val cursor by remember { derivedStateOf { if (ui.value.hardwareKeyboardInUse) ui.value.selectedTrack to ui.value.selectedStep else null } }
+    val cursor by remember { derivedStateOf { if (ui.value.cursorShown) ui.value.selectedTrack to ui.value.selectedStep else null } }
     // In SONG mode the sequencer can be elsewhere, so the highlight only runs
     // when the pattern on screen is the one sounding. -1 when nothing plays.
     val playheadRow = remember { derivedStateOf { val s = ui.value; if (s.isPlaying && s.playingPattern == s.selectedPattern) s.playhead else -1 } }
@@ -411,7 +411,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
     LaunchedEffect(selectedPattern) { listState.scrollToItem(0) }
     // An arrow key walking the cursor off the visible rows brings the grid,
     // unless the playhead is driving.
-    val selectedStep by remember { derivedStateOf { if (ui.value.hardwareKeyboardInUse) ui.value.selectedStep else -1 } }
+    val selectedStep by remember { derivedStateOf { if (ui.value.cursorShown) ui.value.selectedStep else -1 } }
     LaunchedEffect(selectedStep) {
         if (selectedStep < 0 || playheadRow.value >= 0) return@LaunchedEffect
         val info = listState.layoutInfo
@@ -963,7 +963,7 @@ private fun GridCell(
             }
             .clearAndSetSemantics {
                 contentDescription = CellAccessibility.label(label, step)
-                stateDescription = CellAccessibility.value(note, effect)
+                stateDescription = CellAccessibility.value(note, effect, muted)
                 role = Role.Button
                 onClick { tap(track, step); true }
                 customActions = buildList {

@@ -50,6 +50,16 @@ class GridCellTextTest {
         assertEquals("Empty", GridCellText.accessibilityValue(Chip.EMPTY_NOTE, NoteEffect.NONE))
     }
 
+    /** A muted track's notes are drawn faded, so TalkBack says so too, after
+     * the effect. A rest or an empty step reads as before. */
+    @Test fun aNoteOnAMutedTrackSaysMuted() {
+        assertEquals("E5, muted", GridCellText.accessibilityValue(e5, NoteEffect.NONE, muted = true))
+        assertEquals("E5, Vibrato, muted", GridCellText.accessibilityValue(e5, NoteEffect.VIBRATO, muted = true))
+        assertEquals("REST", GridCellText.accessibilityValue(Chip.NOTE_OFF, NoteEffect.NONE, muted = true))
+        assertEquals("Empty", GridCellText.accessibilityValue(Chip.EMPTY_NOTE, NoteEffect.NONE, muted = true))
+        assertEquals("E5", GridCellText.accessibilityValue(e5, NoteEffect.NONE, muted = false))
+    }
+
     @Test fun actionNamesSayEffect() {
         assertEquals("No effect", GridCellText.actionName(NoteEffect.NONE))
         assertEquals("Effect: Bend in", GridCellText.actionName(NoteEffect.BEND_IN))

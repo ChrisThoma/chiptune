@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import dev.individuation.chiptune.core.model.NameCap
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.store.UnreadableSongs
+import dev.individuation.chiptune.core.studio.NewSongFromLibrary
 import dev.individuation.chiptune.core.studio.Studio
 import dev.individuation.chiptune.ui.editor.BarIconPill
 import dev.individuation.chiptune.ui.editor.BarPill
@@ -155,6 +156,14 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
         claimed.claimSave(studio)
         reload()
     }
+    fun newSong() {
+        val previous = studio.song.id
+        studio.newSong()
+        when (NewSongFromLibrary.after(previous, studio.song.id)) {
+            NewSongFromLibrary.Outcome.CLOSE -> onDismiss()
+            NewSongFromLibrary.Outcome.SHOW_SAVE_FAILURE -> claimed.claimSave(studio)
+        }
+    }
     fun share(song: Song) {
         // The editor hands studio.shareFile to the share effect.
         studio.share(song)
@@ -165,7 +174,7 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
         SheetBar(
             title = SongListCopy.TITLE,
             leading = { BarPill("Close", onDismiss) },
-            trailing = { AddMenu(onNew = { studio.newSong(); onDismiss() }, onImport = { editor.effects.importSong() }) },
+            trailing = { AddMenu(onNew = { newSong() }, onImport = { editor.effects.importSong() }) },
         )
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             if (songs.isEmpty()) {

@@ -67,6 +67,37 @@ final class StudioExportTests: XCTestCase {
         XCTAssertEqual(studio.exportURL, standIn)
     }
 
+    /// Opening the Export sheet leaves the song playing; starting an export
+    /// stops it, whichever format (round-8 decision 14).
+    func testStartingAnExportStopsPlaybackForEveryFormat() {
+        let studio = makeStudio()
+        let standIn = FileManager.default.temporaryDirectory
+            .appendingPathComponent("injected-\(UUID().uuidString).wav")
+        studio.renderer = { _ in .success(standIn) }
+        var stems = ExportOptions()
+        stems.separateChannels = true
+        let all = [ExportOptions(), stems, ExportOptions(format: .midi), ExportOptions(format: .video)]
+        for options in all {
+            studio.isPlaying = true
+            studio.playhead = 7
+            studio.export(options: options)
+            XCTAssertFalse(studio.isPlaying, "\(options.format) export, stems \(options.writesStems)")
+            XCTAssertEqual(studio.playhead, 0)
+            waitForExport(studio)
+        }
+    }
+
+    /// A second tap while one export is running starts nothing, so it
+    /// doesn't stop playback started since either.
+    func testAnIgnoredSecondExportLeavesPlaybackAlone() {
+        let studio = makeStudio()
+        studio.export()
+        studio.isPlaying = true
+        studio.export()
+        XCTAssertTrue(studio.isPlaying)
+        waitForExport(studio)
+    }
+
     /// With no options passed, the export takes the ones the sheet keeps, as
     /// Android's does; passed ones still win.
     func testExportWithoutOptionsUsesTheStoredOnes() throws {

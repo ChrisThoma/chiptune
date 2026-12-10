@@ -458,7 +458,7 @@ struct GridView: View {
             // rows has to bring the grid with it. Yields to the playhead while
             // that's running rather than the two fighting over the offset.
             .onChange(of: studio.selectedStep) { _, step in
-                guard studio.hardwareKeyboardInUse, !showsPlayhead else { return }
+                guard studio.cursorShown, !showsPlayhead else { return }
                 withAnimation(.easeOut(duration: 0.12)) {
                     proxy.scrollTo(step, anchor: .center)
                 }
@@ -663,10 +663,10 @@ private struct GridCell: View {
         let filled = note != Chip.emptyNote
         let isOff = note == Chip.noteOff
         let muted = trackModel.muted
-        // Only once a hardware key has been pressed. On a touch-only session
-        // there's nothing moving it, and a ringed cell would read as a
-        // selection the user didn't make.
-        let atCursor = studio.hardwareKeyboardInUse
+        // Only once a key press has shown it (`Studio.cursorShown`). On a
+        // touch-only session there's nothing moving it, and a ringed cell
+        // would read as a selection the user didn't make.
+        let atCursor = studio.cursorShown
             && studio.selectedTrack == track
             && studio.selectedStep == step
 
@@ -705,7 +705,7 @@ private struct GridCell: View {
             .contentShape(Rectangle())
 
         let label = "\(studio.song.fullLabel(for: track)) step \(step + 1)"
-        let value = GridCellText.accessibilityValue(note: note, effect: effect)
+        let value = GridCellText.accessibilityValue(note: note, effect: effect, muted: muted)
         let traits = SelectionAccessibility.gridCellTraits(selection: studio.selection,
                                                            track: track, step: step)
 

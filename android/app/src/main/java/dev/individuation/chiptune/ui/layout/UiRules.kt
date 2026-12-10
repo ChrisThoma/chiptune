@@ -172,6 +172,9 @@ object CellAccessibility {
     /** The value with the note's effect: "E5, Vibrato". */
     fun value(note: Int, effect: NoteEffect): String = GridCellText.accessibilityValue(note, effect)
 
+    /** With ", muted" after a pitch on a muted track: "E5, Vibrato, muted". */
+    fun value(note: Int, effect: NoteEffect, muted: Boolean): String = GridCellText.accessibilityValue(note, effect, muted)
+
     const val PREVIEW_ACTION = "Preview"
 
     /** The cell's custom actions in order: Preview, then on a pitch "No effect"
