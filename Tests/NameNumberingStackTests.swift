@@ -137,6 +137,23 @@ final class NameNumberingStackTests: XCTestCase {
         XCTAssertEqual(studio.song.name, "tower climb")
     }
 
+    /// Older builds could leave two songs sharing a name. Tapping into the
+    /// title and out again changes nothing, so it must not rename either.
+    func testEndingAnEditWithNoChangeLeavesAPreexistingDuplicateNameAlone() {
+        studio.setSongName("Tower Climb")
+        studio.normalizeSongName()
+        temp.save(Song(name: "Tower Climb"))
+
+        studio.normalizeSongName()
+        XCTAssertEqual(studio.song.name, "Tower Climb", "focus in and out, nothing typed")
+
+        studio.setSongName("Tower Clim")
+        studio.setSongName("Tower Climb")
+        studio.normalizeSongName()
+        XCTAssertEqual(studio.song.name, "Tower Climb", "typed back to the name it started with")
+        XCTAssertEqual(temp.store.load(id: studio.song.id)?.name, "Tower Climb")
+    }
+
     func testTitleBoxNumberingKeepsTheCap() {
         let full = String(repeating: "k", count: Song.maxNameLength)
         temp.save(Song(name: full))

@@ -136,6 +136,23 @@ class NameNumberingStackTest {
         assertEquals("tower climb", studio.song.name)
     }
 
+    /** Older builds could leave two songs sharing a name. Tapping into the
+     * title and out again changes nothing, so it must not rename either. */
+    @Test fun endingAnEditWithNoChangeLeavesAPreexistingDuplicateNameAlone() {
+        studio.setSongName("Tower Climb")
+        studio.normalizeSongName()
+        temp.save(Song.create("Tower Climb"))
+
+        studio.normalizeSongName()
+        assertEquals("focus in and out, nothing typed", "Tower Climb", studio.song.name)
+
+        studio.setSongName("Tower Clim")
+        studio.setSongName("Tower Climb")
+        studio.normalizeSongName()
+        assertEquals("typed back to the name it started with", "Tower Climb", studio.song.name)
+        assertEquals("Tower Climb", temp.store.load(studio.song.id)?.name)
+    }
+
     @Test fun titleBoxNumberingKeepsTheCap() {
         val full = "k".repeat(Song.MAX_NAME_LENGTH)
         temp.save(Song.create(full))

@@ -1255,13 +1255,21 @@ class Studio(
         // not only when the song is next loaded.
         val name = NameCap.edit(song.name, NameNumbering.singleLine(typed), Song.MAX_NAME_LENGTH)
         if (name == song.name) return
+        if (nameAtEditStart?.first != song.id) nameAtEditStart = song.id to song.name
         checkpoint(run = CheckpointRun.RENAME)
         song = song.copy(name = name)
     }
 
+    /** The open song's name when the current title edit began, so ending the
+     * edit numbers a clash only when this edit made it. Tapping in and out
+     * must leave a name an older build let two songs share alone. */
+    private var nameAtEditStart: Pair<UUID, String>? = null
+
     /** Ends a title-bar rename: trims, restores the previous name if nothing
      * is left, and closes the run. */
     fun normalizeSongName() {
+        val start = nameAtEditStart
+        nameAtEditStart = null
         try {
             val trimmed = SwiftText.trimWhitespaces(song.name)
             if (trimmed.isEmpty()) {
@@ -1275,8 +1283,11 @@ class Studio(
             }
             // Another song's name (Rename's comparison) is numbered rather
             // than kept; only here, as editing ends. The open song's own name
-            // doesn't count, so a change of case stays.
-            val others = store.loadAll().filter { it.id != song.id }.map { it.name }
+            // doesn't count, so a change of case stays. Only when this edit
+            // changed the name: an unchanged one may be a clash an older build
+            // left, and tapping in and out mustn't rename it.
+            val changed = start != null && start.first == song.id && start.second != trimmed
+            val others = if (changed) store.loadAll().filter { it.id != song.id }.map { it.name } else emptyList()
             val final = if (others.any { NameNumbering.same(it, trimmed) }) NameNumbering.songTitle(trimmed, others) else trimmed
             if (final != song.name) song = song.copy(name = final)
             saveNow()

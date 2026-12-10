@@ -1477,6 +1477,10 @@ final class Studio {
     /// whitespace, so saves in that window keep it. Cleared when editing ends
     /// or a real name is typed.
     private var nameBeforeBlank: (id: UUID, name: String)?
+    /// The open song's name when the current title edit began, so ending
+    /// the edit numbers a clash only when this edit made it. Tapping in and
+    /// out must leave a name an older build let two songs share alone.
+    private var nameAtEditStart: (id: UUID, name: String)?
 
     private func scheduleAutosave() {
         guard autosaveEnabled else { return }
@@ -1594,6 +1598,7 @@ final class Studio {
         }
         let name = NameCap.clip(oneLine, to: Song.maxNameLength)
         guard name != song.name else { return }
+        if nameAtEditStart?.id != song.id { nameAtEditStart = (song.id, song.name) }
         checkpoint(run: .rename)
         song.name = name
     }
@@ -1601,7 +1606,8 @@ final class Studio {
     /// Ends a title-bar rename: trims, restores the previous name if what's
     /// left is empty, and closes the run so the next rename is its own step.
     func normalizeSongName() {
-        defer { endCheckpointRun(); nameBeforeBlank = nil }
+        let start = nameAtEditStart
+        defer { endCheckpointRun(); nameBeforeBlank = nil; nameAtEditStart = nil }
         let trimmed = song.name.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {
             // Undoing rather than substituting a placeholder: the name before
@@ -1618,7 +1624,10 @@ final class Studio {
         // kept, so two songs never read the same in the list. Only here, as
         // editing ends: numbering per keystroke would fight the typing. The
         // open song's own name doesn't count, so a change of case stays.
-        let others = store.loadAll().filter { $0.id != song.id }.map(\.name)
+        // Only when this edit changed the name: an unchanged one may be a
+        // clash an older build left, and tapping in and out mustn't rename it.
+        let changed = start.map { $0.id == song.id && $0.name != trimmed } ?? false
+        let others = changed ? store.loadAll().filter { $0.id != song.id }.map(\.name) : []
         let final = others.contains { NameNumbering.same($0, trimmed) }
             ? NameNumbering.songTitle(trimmed, taken: others) : trimmed
         if final != song.name { song.name = final }
