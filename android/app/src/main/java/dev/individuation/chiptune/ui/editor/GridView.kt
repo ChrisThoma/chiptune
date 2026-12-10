@@ -155,6 +155,7 @@ import dev.individuation.chiptune.ui.layout.CellAccessibility
 import dev.individuation.chiptune.ui.layout.ChipLayout
 import dev.individuation.chiptune.ui.layout.GridFollow
 import dev.individuation.chiptune.ui.layout.GridPinning
+import dev.individuation.chiptune.ui.layout.GridTop
 import dev.individuation.chiptune.ui.layout.GridReveal
 import dev.individuation.chiptune.ui.theme.ChipColors
 import dev.individuation.chiptune.ui.theme.ChipRadii
@@ -407,8 +408,9 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
             listState.animateScrollBy(delta, tween(ms, easing = LinearOutSlowInEasing))
         }
     }
-    // A pattern switch starts at the top of the new block.
-    LaunchedEffect(selectedPattern) { listState.scrollToItem(0) }
+    // A pattern switch starts at the top of the new block, and so does a
+    // different song (see `GridTop`).
+    LaunchedEffect(GridTop(song.id, selectedPattern)) { listState.scrollToItem(0) }
     // An arrow key walking the cursor off the visible rows brings the grid,
     // unless the playhead is driving.
     val selectedStep by remember { derivedStateOf { if (ui.value.cursorShown) ui.value.selectedStep else -1 } }

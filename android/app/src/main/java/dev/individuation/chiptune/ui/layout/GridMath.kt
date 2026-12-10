@@ -92,6 +92,13 @@ object GridReveal {
     }
 }
 
+/** What puts the step rows back at step 01 when it changes: another pattern,
+ * or another song (port of `GridTop` in `GridView.swift`). Songs open on
+ * pattern 0, so a song opened from Songs, a New song or the one after a
+ * delete left the pattern index where it was and the rows where playback had
+ * scrolled them, with 01 out of sight. */
+data class GridTop(val song: UUID, val pattern: Int)
+
 /** Whether playback drags the step rows along with the playhead, and where. */
 object GridFollow {
     /** The rows' gap and the list's padding above and below. */

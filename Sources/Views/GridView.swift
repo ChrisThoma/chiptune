@@ -98,6 +98,15 @@ enum GridReveal {
     }
 }
 
+/// What puts the step rows back at step 01 when it changes: another pattern,
+/// or another song. Songs open on pattern 0, so a song opened from Songs, a
+/// New song or the one after a delete left the pattern index where it was and
+/// the grid where playback had scrolled it, with 01 out of sight.
+struct GridTop: Equatable {
+    var song: UUID
+    var pattern: Int
+}
+
 /// Whether playback drags the step rows along with the playhead. Only when
 /// the pattern's rows don't all fit: a 16-step pattern on an iPhone shows
 /// about half its rows, and used to play off screen under a "more than 16
@@ -328,6 +337,8 @@ struct GridView: View {
 
     /// Scroll target for the header row's trailing edge.
     static let trailingEdgeID = "gridTrailingEdge"
+    /// The step rows' stack, for scrolling back to its top.
+    static let stepsTopID = "gridStepsTop"
 
     /// Scroll target for a column the arrow keys move the cursor onto.
     private struct CursorFrameID: Hashable { var track: UUID }
@@ -424,6 +435,10 @@ struct GridView: View {
                     }
                 }
                 .padding(.vertical, GridFollow.verticalPadding)
+                // The rows with their top padding, so going back to the top
+                // lands where a fresh grid starts; step 0's own top is the
+                // padding further down.
+                .id(GridView.stepsTopID)
                 .coordinateSpace(.named(GridView.cellsSpace))
                 .overlay(alignment: .topLeading) {
                     selectionOutline(columnWidth: columnWidth)
@@ -450,9 +465,10 @@ struct GridView: View {
                 }
             }
             // A pattern switch (yours, or the arrangement's) should put you at
-            // the top of the new block rather than wherever you last scrolled.
-            .onChange(of: studio.selectedPattern) { _, _ in
-                proxy.scrollTo(0, anchor: .top)
+            // the top of the new block rather than wherever you last scrolled,
+            // and so should a different song: see `GridTop`.
+            .onChange(of: GridTop(song: studio.song.id, pattern: studio.selectedPattern)) { _, _ in
+                proxy.scrollTo(GridView.stepsTopID, anchor: .top)
             }
             // An arrow key that walks the cursor off the bottom of the visible
             // rows has to bring the grid with it. Yields to the playhead while
