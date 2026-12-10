@@ -10,6 +10,7 @@ import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.model.SongClock
 import dev.individuation.chiptune.core.model.SongRename
+import dev.individuation.chiptune.core.model.refusal
 import dev.individuation.chiptune.core.model.Track
 import dev.individuation.chiptune.core.studio.WriteFailureMessage
 import dev.individuation.chiptune.core.text.Graphemes
@@ -332,6 +333,11 @@ object SongListCopy {
     /** Blank, or another song's name, is refused by the model: grey Rename out. */
     fun canRename(text: String, songs: List<Song>, renaming: UUID?): Boolean =
         SongRename.isAllowed(text, renaming, songs)
+
+    /** The line under the rename field saying why Rename is off: only for
+     * a taken name, since a blank field shows its own reason. */
+    fun renameMessage(text: String, songs: List<Song>, renaming: UUID?): String? =
+        SongRename.refusal(text, renaming, songs)?.message
 }
 
 object InstrumentEditorCopy {

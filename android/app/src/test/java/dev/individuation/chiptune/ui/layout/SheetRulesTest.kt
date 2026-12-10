@@ -630,6 +630,17 @@ class SongListCopyTest {
         assertTrue(SongListCopy.canRename("ALPHA", songs, a.id))
     }
 
+    /** Rename greyed out for a taken name says why (`SongRenameRefusalTests`). */
+    @Test fun aTakenNameIsExplained() {
+        val a = TestSongs.empty(name = "Alpha")
+        val b = TestSongs.empty(name = "Beta")
+        val songs = listOf(a, b)
+        assertEquals("Another song already has this name.", SongListCopy.renameMessage("beta", songs, a.id))
+        assertNull(SongListCopy.renameMessage("   ", songs, a.id))
+        assertNull(SongListCopy.renameMessage("Gamma", songs, a.id))
+        assertNull(SongListCopy.renameMessage("ALPHA", songs, a.id))
+    }
+
     /** Port of `SongRenameCapTests`: the button judges the name the rename
      * would store (trimmed, then held to 100 characters), not the raw text. */
     @Test fun renameIsGreyedForANameThatClipsToAnotherSongs() {

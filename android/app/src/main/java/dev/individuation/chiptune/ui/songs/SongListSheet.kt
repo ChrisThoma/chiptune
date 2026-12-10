@@ -222,6 +222,7 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
         RenameSongDialog(
             song = song,
             canRename = { SongListCopy.canRename(it, songs, song.id) },
+            renameMessage = { SongListCopy.renameMessage(it, songs, song.id) },
             onRename = { name ->
                 studio.rename(song, name)
                 claimed.claimSave(studio)
@@ -346,41 +347,54 @@ private fun SongRow(
 }
 
 /** "Rename song": the field is "Song title" to TalkBack; Rename is greyed
- * for a blank name or one another song has. */
+ * for a blank name or one another song has, and a line under the field says
+ * when it's the second. */
 @Composable
 private fun RenameSongDialog(
     song: Song,
     canRename: (String) -> Boolean,
+    renameMessage: (String) -> String?,
     onRename: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by remember(song.id) { mutableStateOf(song.name) }
     val focus = remember { FocusRequester() }
     val enabled = canRename(text)
+    val message = renameMessage(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChipColors.panelHigh,
         title = { Text("Rename song") },
         text = {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(ChipColors.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
-                BasicTextField(
-                    value = text,
-                    // Past the cap the keystroke or the rest of a paste is
-                    // refused, so it never shows (as iOS's rename field does).
-                    onValueChange = { text = NameCap.edit(text, it, Song.MAX_NAME_LENGTH) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = ChipColors.text),
-                    cursorBrush = SolidColor(ChipColors.text),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (enabled) onRename(text) }),
-                    modifier = Modifier.fillMaxWidth().reportsTextEntryFocus().focusRequester(focus).semantics { contentDescription = "Song title" },
-                    decorationBox = { field ->
-                        Box {
-                            if (text.isEmpty()) Text("Name", color = ChipColors.dim, style = MaterialTheme.typography.bodyLarge)
-                            field()
-                        }
-                    },
-                )
+            Column {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(ChipColors.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    BasicTextField(
+                        value = text,
+                        // Past the cap the keystroke or the rest of a paste is
+                        // refused, so it never shows (as iOS's rename field does).
+                        onValueChange = { text = NameCap.edit(text, it, Song.MAX_NAME_LENGTH) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = ChipColors.text),
+                        cursorBrush = SolidColor(ChipColors.text),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (enabled) onRename(text) }),
+                        modifier = Modifier.fillMaxWidth().reportsTextEntryFocus().focusRequester(focus).semantics { contentDescription = "Song title" },
+                        decorationBox = { field ->
+                            Box {
+                                if (text.isEmpty()) Text("Name", color = ChipColors.dim, style = MaterialTheme.typography.bodyLarge)
+                                field()
+                            }
+                        },
+                    )
+                }
+                if (message != null) {
+                    Text(
+                        message,
+                        color = ChipColors.dim,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
         },
         confirmButton = {

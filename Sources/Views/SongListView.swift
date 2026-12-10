@@ -131,6 +131,13 @@ struct SongListView: View {
     @State private var pendingDelete: Song?
     @State private var renaming: Song?
     @State private var renameText = ""
+    /// Why the Rename alert's button is off, if it is: a blank name, or one
+    /// another song has (`SongRename.refusal`). The button and the message
+    /// under the field both read it.
+    private var renameRefusal: SongRename.Refusal? {
+        SongRename.refusal(for: renameText, renaming: renaming?.id,
+                           existing: songs.map { (id: $0.id, name: $0.name) })
+    }
     @State private var showingImporter = false
     /// A save failure raised by an action taken here, moved out of the studio
     /// so only this sheet's alert presents it. See `claimStorageError()`.
@@ -217,8 +224,13 @@ struct SongListView: View {
             // A blank name, or one that collides with a different existing
             // song's name, is rejected by the model; gray the button out
             // instead of letting it dismiss and silently do nothing.
-            .disabled(!SongRename.isAllowed(renameText, renaming: renaming?.id,
-                                            existing: songs.map { (id: $0.id, name: $0.name) }))
+            .disabled(renameRefusal != nil)
+        } message: {
+            // Says why Rename is off when the name is taken; a blank field
+            // already shows its own reason.
+            if let message = renameRefusal?.message {
+                Text(message)
+            }
         }
         // Failures raised in here get their own presenters, bound to local
         // state rather than to the studio; see `claimStorageError()`.
