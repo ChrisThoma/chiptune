@@ -66,7 +66,8 @@ final class Studio {
     var selectedPattern: Int = 0 {
         // Every way of changing pattern (a chip, SONG-mode follow, undo, a
         // delete) lands here, so this is the one place that can promise a
-        // selection never outlives the pattern it was drawn on.
+        // selection never outlives the pattern it was drawn on. SONG-mode
+        // follow puts the cursor back up afterwards (`applyPlayhead`).
         didSet {
             if selectedPattern != oldValue {
                 clearSelection()
@@ -609,8 +610,16 @@ final class Studio {
         // you're watching a playhead run over the wrong notes. Unless the user
         // has pinned a pattern by selecting or editing one mid-playback — then
         // their pattern wins and only the playing dot moves.
+        // The person didn't change pattern, the song moved on, so a cursor
+        // they brought up with a key stays up (held to the new pattern's
+        // length) instead of vanishing at every section.
         if songMode, followsArrangement, pattern < song.patterns.count {
+            let shown = cursorShown
             selectedPattern = pattern
+            if shown {
+                cursorShown = true
+                clampCursor()
+            }
         }
     }
 
@@ -1571,16 +1580,19 @@ final class Studio {
     ///
     /// No trimming here — rejecting whitespace mid-word makes a space
     /// untypeable. `normalizeSongName()` cleans up when editing ends.
-    func setSongName(_ name: String) {
-        guard name != song.name else { return }
-        if name.trimmingCharacters(in: .whitespaces).isEmpty {
+    func setSongName(_ typed: String) {
+        // One line as it's typed: a pasted line break becomes a space now,
+        // not only when the song is next loaded.
+        let oneLine = NameNumbering.singleLine(typed)
+        guard oneLine != song.name else { return }
+        if oneLine.trimmingCharacters(in: .whitespaces).isEmpty {
             if !song.name.trimmingCharacters(in: .whitespaces).isEmpty {
                 nameBeforeBlank = (song.id, song.name)
             }
         } else {
             nameBeforeBlank = nil
         }
-        let name = NameCap.clip(name, to: Song.maxNameLength)
+        let name = NameCap.clip(oneLine, to: Song.maxNameLength)
         guard name != song.name else { return }
         checkpoint(run: .rename)
         song.name = name
@@ -1602,7 +1614,14 @@ final class Studio {
             }
             return
         }
-        if trimmed != song.name { song.name = trimmed }
+        // Another song's name (Rename's comparison) is numbered rather than
+        // kept, so two songs never read the same in the list. Only here, as
+        // editing ends: numbering per keystroke would fight the typing. The
+        // open song's own name doesn't count, so a change of case stays.
+        let others = store.loadAll().filter { $0.id != song.id }.map(\.name)
+        let final = others.contains { NameNumbering.same($0, trimmed) }
+            ? NameNumbering.songTitle(trimmed, taken: others) : trimmed
+        if final != song.name { song.name = final }
         saveNow()
     }
 

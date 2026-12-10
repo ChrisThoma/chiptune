@@ -2,6 +2,8 @@ package dev.individuation.chiptune.core.model
 
 import dev.individuation.chiptune.core.text.Graphemes
 import dev.individuation.chiptune.core.text.SwiftText
+import java.text.Normalizer
+import java.util.Locale
 
 /** The one rule for how much of a typed name a capped field may show
  * (port of `NameCap.swift`). Characters are grapheme clusters. */
@@ -48,9 +50,11 @@ object NameCap {
  * can't disagree. Both judge the name the song would actually get: trimmed,
  * then held to [Song.MAX_NAME_LENGTH]. */
 object SongRename {
-    /** The name a rename stores for what was typed; empty means refused. */
-    fun finalName(typed: String): String =
-        SwiftText.trimWhitespaces(NameCap.clip(SwiftText.trimWhitespaces(typed), Song.MAX_NAME_LENGTH))
+    /** The name a rename stores for what was typed, on one line (a pasted
+     * line break becomes a space); empty means refused. */
+    fun finalName(typed: String): String = SwiftText.trimWhitespaces(
+        NameCap.clip(SwiftText.trimWhitespaces(NameNumbering.singleLine(typed)), Song.MAX_NAME_LENGTH),
+    )
 
     /** Whether renaming the song [renaming] to [typed] would take effect:
      * not blank, and not another song's name. */
@@ -67,34 +71,77 @@ object SongRename {
  * ("Lead 2", "Lead 3"). Each takes the first number not already in use. */
 object NameNumbering {
     /** Whether two names count as the same one; case is ignored. */
-    fun same(a: String, b: String): Boolean = a.lowercase() == b.lowercase()
+    fun same(a: String, b: String): Boolean = key(a) == key(b)
+
+    /** What [same] compares, matching iOS's
+     * `precomposedStringWithCanonicalMapping` + `folding(.caseInsensitive)`:
+     * NFC, then a full case fold. Upper- then lower-casing folds "ß" to "ss"
+     * and "ﬁ" to "fi" as Foundation does; Java lower-cases a word-final Σ
+     * to ς, which Foundation folds to σ, so ς is mapped to σ last. */
+    fun key(name: String): String =
+        Normalizer.normalize(name, Normalizer.Form.NFC)
+            .uppercase(Locale.ROOT)
+            .lowercase(Locale.ROOT)
+            .replace('\u03C2', '\u03C3')
 
     /** [base] with the first [tail] (n counting up from [start]) whose result
      * isn't in [taken]. The base is shortened, and trimmed, so the whole name
      * fits in [limit] characters with the suffix intact. */
     fun firstFree(base: String, limit: Int, taken: Collection<String>, start: Int = 1, tail: (Int) -> String): String {
-        val used = taken.mapTo(HashSet()) { it.lowercase() }
+        val used = taken.mapTo(HashSet()) { key(it) }
         var n = start
         while (true) {
             val suffix = tail(n)
             val room = maxOf(limit - Graphemes.count(suffix), 0)
             val name = SwiftText.trimWhitespaceAndNewlines(NameCap.clip(base, room)) + suffix
-            if (name.lowercase() !in used) return name
+            if (key(name) !in used) return name
             n += 1
         }
     }
 
-    /** "X copy", then "X copy 2", "X copy 3"… */
-    fun songCopy(name: String, taken: Collection<String>): String =
-        firstFree(name, Song.MAX_NAME_LENGTH, taken) { if (it == 1) " copy" else " copy $it" }
+    /** "X copy", then "X copy 2", "X copy 3"… A copy of "X copy" or
+     * "X copy 2" continues the count rather than stacking ("X copy copy"). */
+    fun songCopy(name: String, taken: Collection<String>): String {
+        val (base, start) = continuing(name, COPY, 1)
+        return firstFree(base, Song.MAX_NAME_LENGTH, taken, start) { if (it == 1) " copy" else " copy $it" }
+    }
 
-    /** "X (imported)", then "X (imported 2)", "X (imported 3)"… */
-    fun imported(name: String, taken: Collection<String>): String =
-        firstFree(name, Song.MAX_NAME_LENGTH, taken) { if (it == 1) " (imported)" else " (imported $it)" }
+    /** "X (imported)", then "X (imported 2)", "X (imported 3)"… An import
+     * of "X (imported)" continues the count. */
+    fun imported(name: String, taken: Collection<String>): String {
+        val (base, start) = continuing(name, IMPORTED, 1)
+        return firstFree(base, Song.MAX_NAME_LENGTH, taken, start) { if (it == 1) " (imported)" else " (imported $it)" }
+    }
 
-    /** "Lead 2", then "Lead 3"… */
-    fun trackCopy(name: String, taken: Collection<String>): String =
-        firstFree(name, Track.MAX_NAME_LENGTH, taken, start = 2) { " $it" }
+    /** "Lead 2", then "Lead 3"… A copy of "Lead 2" is "Lead 3" (or the next
+     * free number after it), not "Lead 2 2". */
+    fun trackCopy(name: String, taken: Collection<String>): String = numbered(name, Track.MAX_NAME_LENGTH, taken)
+
+    /** The editor's title when editing ends on another song's name:
+     * "Tower Climb 2", or the next free number. */
+    fun songTitle(name: String, taken: Collection<String>): String = numbered(name, Song.MAX_NAME_LENGTH, taken)
+
+    /** [name] with " 2" or the next free number; a name already ending in
+     * " N" counts on from N + 1. */
+    private fun numbered(name: String, limit: Int, taken: Collection<String>): String {
+        val (base, start) = continuing(name, NUMBER, 2)
+        return firstFree(base, limit, taken, start) { " $it" }
+    }
+
+    /** The base to number and the first number to try. A name that already
+     * carries the suffix ([pattern]: the base, then an optional number; no
+     * number counts as 1) continues from the number after it. */
+    private fun continuing(name: String, pattern: Regex, start: Int): Pair<String, Int> {
+        val match = pattern.matchEntire(name) ?: return name to start
+        val n = match.groups[2]?.value?.toIntOrNull() ?: 1
+        return match.groupValues[1] to maxOf(n + 1, start)
+    }
+
+    // (?U): Unicode \S, as Swift's Regex has. The number pattern's base is
+    // lazy, so it gives the trailing digits up to the number.
+    private val COPY = Regex("""(?U)(.*\S) copy(?: ([0-9]{1,9}))?""")
+    private val IMPORTED = Regex("""(?U)(.*\S) \(imported(?: ([0-9]{1,9}))?\)""")
+    private val NUMBER = Regex("""(?U)(.*?\S)(?: ([0-9]{1,9}))?""")
 
     /** `CharacterSet.newlines`: U+000A–U+000D, U+0085, U+2028, U+2029. */
     private fun isLineBreak(cp: Int): Boolean = cp in 0x0A..0x0D || cp == 0x85 || cp == 0x2028 || cp == 0x2029

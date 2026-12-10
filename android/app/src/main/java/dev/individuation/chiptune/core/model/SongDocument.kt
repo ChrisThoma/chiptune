@@ -73,9 +73,16 @@ object SongDocument {
     /** A song whose id is already in the library gets a new identity and a
      * name that says where it came from, rather than overwriting the copy
      * there: "X (imported)", or "X (imported 2)" and up when [takenNames]
-     * (the library's, compared without case) already holds that. */
+     * (the library's, compared without case) already holds that. A song
+     * whose name alone matches a library song's (the comparison Rename uses)
+     * keeps its id but gets the same numbered name. */
     fun resolvingCollision(song: Song, existing: Collection<UUID>, takenNames: Collection<String> = emptyList()): Song {
-        if (song.id !in existing) return song
-        return song.copy(id = UUID.randomUUID(), name = NameNumbering.imported(song.name, takenNames))
+        val idTaken = song.id in existing
+        val nameTaken = takenNames.any { NameNumbering.same(it, song.name) }
+        if (!idTaken && !nameTaken) return song
+        return song.copy(
+            id = if (idTaken) UUID.randomUUID() else song.id,
+            name = NameNumbering.imported(song.name, takenNames),
+        )
     }
 }

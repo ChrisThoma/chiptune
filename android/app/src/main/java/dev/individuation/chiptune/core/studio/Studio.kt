@@ -509,7 +509,16 @@ class Studio(
         playingPattern = pattern
         // Following the arrangement means the grid follows too, unless the
         // user has pinned a pattern by selecting or editing one.
-        if (songMode && followsArrangement && pattern < song.patterns.size) selectedPattern = pattern
+        // The person didn't change pattern, the song moved on, so a cursor a
+        // key brought up stays up (held to the new pattern's length).
+        if (songMode && followsArrangement && pattern < song.patterns.size) {
+            val shown = cursorShown
+            selectedPattern = pattern
+            if (shown) {
+                cursorShown = true
+                clampCursor()
+            }
+        }
     }
 
     fun setSongMode(on: Boolean) {
@@ -1242,7 +1251,9 @@ class Studio(
      * rest of a paste is refused (`NameCap.edit`), so a paste into the
      * middle of a long title keeps its ending, as on iOS. */
     fun setSongName(typed: String) {
-        val name = NameCap.edit(song.name, typed, Song.MAX_NAME_LENGTH)
+        // One line as it's typed: a pasted line break becomes a space now,
+        // not only when the song is next loaded.
+        val name = NameCap.edit(song.name, NameNumbering.singleLine(typed), Song.MAX_NAME_LENGTH)
         if (name == song.name) return
         checkpoint(run = CheckpointRun.RENAME)
         song = song.copy(name = name)
@@ -1262,7 +1273,12 @@ class Studio(
                 }
                 return
             }
-            if (trimmed != song.name) song = song.copy(name = trimmed)
+            // Another song's name (Rename's comparison) is numbered rather
+            // than kept; only here, as editing ends. The open song's own name
+            // doesn't count, so a change of case stays.
+            val others = store.loadAll().filter { it.id != song.id }.map { it.name }
+            val final = if (others.any { NameNumbering.same(it, trimmed) }) NameNumbering.songTitle(trimmed, others) else trimmed
+            if (final != song.name) song = song.copy(name = final)
             saveNow()
         } finally {
             history.endRun()

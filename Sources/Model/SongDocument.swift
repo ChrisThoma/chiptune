@@ -131,12 +131,16 @@ enum SongDocument {
     /// copy already there. So a collision gets a new identity and a name that
     /// says where it came from: "X (imported)", or "X (imported 2)" and up
     /// when `takenNames` (the library's, compared without case) already
-    /// holds that.
+    /// holds that. A song whose name alone matches a library song's (the
+    /// comparison Rename uses) keeps its id but gets the same numbered name,
+    /// so two songs never read the same in the list.
     static func resolvingCollision(_ song: Song, against existing: [UUID],
                                    takenNames: [String] = []) -> Song {
         var song = song
-        guard existing.contains(song.id) else { return song }
-        song.id = UUID()
+        let idTaken = existing.contains(song.id)
+        let nameTaken = takenNames.contains { NameNumbering.same($0, song.name) }
+        guard idTaken || nameTaken else { return song }
+        if idTaken { song.id = UUID() }
         song.name = NameNumbering.imported(song.name, taken: takenNames)
         return song
     }

@@ -7,9 +7,11 @@ import Foundation
 /// whose first 100 characters matched another song's keep Rename enabled,
 /// then do nothing.
 enum SongRename {
-    /// The name a rename stores for what was typed; empty means refused.
+    /// The name a rename stores for what was typed, on one line (a pasted
+    /// line break becomes a space); empty means refused.
     static func finalName(_ typed: String) -> String {
-        NameCap.clip(typed.trimmingCharacters(in: .whitespaces), to: Song.maxNameLength)
+        NameCap.clip(NameNumbering.singleLine(typed).trimmingCharacters(in: .whitespaces),
+                     to: Song.maxNameLength)
             .trimmingCharacters(in: .whitespaces)
     }
 

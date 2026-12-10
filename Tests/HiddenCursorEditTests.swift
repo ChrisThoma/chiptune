@@ -176,4 +176,37 @@ final class HiddenCursorEditTests: XCTestCase {
         studio.newSong()
         XCTAssertFalse(studio.cursorShown)
     }
+
+    // MARK: SONG-mode playback following the arrangement
+
+    /// Playback moving the grid to the next section is not the person
+    /// changing pattern: the cursor they brought up with a key stays up.
+    func testSongModeFollowKeepsTheCursorShown() throws {
+        cursorOnStep15()
+        _ = try XCTUnwrap(studio.addPattern())
+        studio.selectPattern(0)
+        studio.apply(.move(track: 0, step: -1))
+        XCTAssertTrue(studio.cursorShown, "precondition")
+        studio.songMode = true
+        studio.isPlaying = true
+
+        studio.applyPlayhead(step: 0, pattern: 1)
+
+        XCTAssertEqual(studio.selectedPattern, 1, "precondition: the grid followed")
+        XCTAssertTrue(studio.cursorShown, "following playback must not hide the cursor")
+    }
+
+    /// The person picking a pattern mid-playback still hides it.
+    func testSelectingAPatternWhilePlayingStillHidesTheCursor() throws {
+        cursorOnStep15()
+        let b = try XCTUnwrap(studio.addPattern())
+        studio.selectPattern(0)
+        studio.apply(.move(track: 0, step: -1))
+        studio.songMode = true
+        studio.isPlaying = true
+
+        studio.selectPattern(b)
+
+        XCTAssertFalse(studio.cursorShown)
+    }
 }

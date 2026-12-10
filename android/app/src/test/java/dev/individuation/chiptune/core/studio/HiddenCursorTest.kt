@@ -80,4 +80,35 @@ class HiddenCursorTest {
         studio.newSong()
         assertFalse(studio.cursorShown)
     }
+
+    /** Playback moving the grid to the next section is not the person
+     * changing pattern: the cursor a key brought up stays up. */
+    @Test fun songModeFollowKeepsTheCursorShown() {
+        cursorOnStep15()
+        studio.addPattern()!!
+        studio.selectPattern(0)
+        studio.apply(KeyAction.Move(0, -1))
+        assertTrue("precondition", studio.cursorShown)
+        studio.songMode = true
+        studio.isPlaying = true
+
+        studio.applyPlayhead(0, 1)
+
+        assertEquals("precondition: the grid followed", 1, studio.selectedPattern)
+        assertTrue("following playback must not hide the cursor", studio.cursorShown)
+    }
+
+    /** The person picking a pattern mid-playback still hides it. */
+    @Test fun selectingAPatternWhilePlayingStillHidesTheCursor() {
+        cursorOnStep15()
+        val b = studio.addPattern()!!
+        studio.selectPattern(0)
+        studio.apply(KeyAction.Move(0, -1))
+        studio.songMode = true
+        studio.isPlaying = true
+
+        studio.selectPattern(b)
+
+        assertFalse(studio.cursorShown)
+    }
 }
