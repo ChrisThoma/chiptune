@@ -4,16 +4,20 @@ import Foundation
 /// the arrangement summary — three screens that must describe a song the same
 /// way, and used to do it with three copies of the same `String(format:)`.
 enum Format {
-    /// `1:07` — minutes and zero-padded seconds, rounded. Under ten seconds
-    /// it keeps a tenth, `0:01.8`: the starter song exports in 1.8 s, and a
-    /// truncated "0:01" undersold it by nearly half.
+    /// `1:07` — minutes and zero-padded seconds, rounded, at every length,
+    /// so a short song's `0:02` sits beside a long one's `0:33` in the same
+    /// format (it kept a tenth under ten seconds, `0:01.8`, until 12-10).
+    /// Anything that lasts at all reads at least `0:01`, never `0:00`.
     static func clock(_ seconds: TimeInterval) -> String {
-        let tenths = Int((max(seconds, 0) * 10).rounded())
-        if tenths > 0, tenths < 100 {
-            return String(format: "0:%02d.%d", tenths / 10, tenths % 10)
-        }
-        let whole = Int(max(seconds, 0).rounded())
+        let seconds = max(seconds, 0)
+        let whole = seconds > 0 ? max(Int(seconds.rounded()), 1) : 0
         return String(format: "%d:%02d", whole / 60, whole % 60)
+    }
+
+    /// How many times the arrangement plays: `once`, `2 times`. The export
+    /// footers and the Repeats stepper all say it this way.
+    static func times(_ n: Int) -> String {
+        n == 1 ? "once" : "\(n) times"
     }
 
     /// `3 patterns`, `1 pattern`. English-only, like the rest of the UI.

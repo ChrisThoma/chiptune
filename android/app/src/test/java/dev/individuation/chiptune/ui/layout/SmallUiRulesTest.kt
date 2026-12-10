@@ -52,15 +52,16 @@ class ScreenshotModeTest {
 
 /** Ports of `FormatClockTests.swift` and `FormatPercentTests.swift`. */
 class FormatTest {
-    @Test fun shortDurationsShowTenths() {
-        assertEquals("0:01.8", Format.clock(1.8))
-        assertEquals("0:00.5", Format.clock(0.5))
-        assertEquals("0:09.9", Format.clock(9.94))
+    @Test fun shortDurationsRoundToWholeSeconds() {
+        assertEquals("0:02", Format.clock(1.8))
+        assertEquals("0:01", Format.clock(1.4))
+        assertEquals("0:09", Format.clock(9.4))
+        assertEquals("0:04", Format.clock(3.6))
     }
 
-    @Test fun tenthsRoundRatherThanTruncate() {
-        assertEquals("0:01.9", Format.clock(1.86))
-        assertEquals("0:03.6", Format.clock(3.6))
+    @Test fun underASecondReadsAsOneSecond() {
+        assertEquals("0:01", Format.clock(0.5))
+        assertEquals("0:01", Format.clock(0.1))
     }
 
     @Test fun tenSecondsAndUpRoundToWholeSeconds() {
@@ -69,11 +70,17 @@ class FormatTest {
         assertEquals("1:07", Format.clock(67.2))
     }
 
-    @Test fun roundingUpToTenDropsTheTenths() = assertEquals("0:10", Format.clock(9.96))
+    @Test fun justUnderTenRoundsUpToTen() = assertEquals("0:10", Format.clock(9.96))
 
     @Test fun roundingCarriesIntoTheMinute() = assertEquals("1:00", Format.clock(59.6))
 
     @Test fun zeroIsWhole() = assertEquals("0:00", Format.clock(0.0))
+
+    @Test fun oneTimeIsOnce() {
+        assertEquals("once", Format.times(1))
+        assertEquals("2 times", Format.times(2))
+        assertEquals("16 times", Format.times(16))
+    }
 
     @Test fun percentRoundsRatherThanTruncates() {
         assertEquals("57%", Format.percent(0.57))

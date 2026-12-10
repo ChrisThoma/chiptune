@@ -54,7 +54,7 @@ fun ExportNotesFooter.text(song: Song, format: ExportOptions.Format): String? = 
     ExportOptions.Format.MIDI -> if (!song.hasNotes) {
         text(song)
     } else {
-        val line = StringBuilder("The whole arrangement once: ${Format.clock(song.arrangementDuration)}. ")
+        val line = StringBuilder("The whole arrangement ${Format.times(1)}: ${Format.clock(song.arrangementDuration)}. ")
             .append("Arpeggios come out as the note you wrote.")
         // Worked out once: only a silent track with notes the arrangement
         // plays has anything in the file to speak of.
@@ -248,7 +248,7 @@ object ExportCopy {
     /** The repeats readout, with a video's ring out and length warning
      * after it. A video has no Ending section to say it rings out. */
     fun repeatsFooter(song: Song, options: ExportOptions): String {
-        var line = "The whole arrangement, ${Format.count(options.loopCount, "time")}: ${duration(song, options)}."
+        var line = "The whole arrangement ${Format.times(options.loopCount)}: ${duration(song, options)}."
         if (options.format == ExportOptions.Format.VIDEO) line += " Then it rings out."
         val warning = ExportLength.warning(options.format, ExportLength.seconds(song, options)) ?: return line
         return "$line $warning"

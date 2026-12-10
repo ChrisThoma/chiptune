@@ -269,11 +269,11 @@ class ExportCopyTest {
         // Golden: 16 steps at 132 BPM, 4 steps a beat = 1.818 s a pass.
         val song = TestSongs.golden()
         assertEquals(
-            "The whole arrangement, 1 time: 0:01.8.",
+            "The whole arrangement once: 0:02.",
             ExportCopy.repeatsFooter(song, ExportOptions(loopCount = 1)),
         )
         assertEquals(
-            "The whole arrangement, 4 times: 0:07.3.",
+            "The whole arrangement 4 times: 0:07.",
             ExportCopy.repeatsFooter(song, ExportOptions(loopCount = 4)),
         )
     }
@@ -424,7 +424,7 @@ class ExportCopyTest {
         val line = ExportCopy.repeatsFooter(song, video)
         assertTrue(line, line.endsWith(". Then it rings out. Over 3:00, YouTube posts it as a regular video, not a Short."))
         assertEquals(
-            "The whole arrangement, 2 times: ${ExportCopy.duration(song, ExportOptions(loopCount = 2))}.",
+            "The whole arrangement 2 times: ${ExportCopy.duration(song, ExportOptions(loopCount = 2))}.",
             ExportCopy.repeatsFooter(song, ExportOptions(loopCount = 2)),
         )
     }
@@ -435,7 +435,7 @@ class ExportCopyTest {
         val song = TestSongs.golden()
         val video = ExportOptions(loopCount = 6, format = ExportOptions.Format.VIDEO)
         assertEquals(
-            "The whole arrangement, 6 times: ${ExportCopy.duration(song, video)}. Then it rings out.",
+            "The whole arrangement 6 times: ${ExportCopy.duration(song, video)}. Then it rings out.",
             ExportCopy.repeatsFooter(song, video),
         )
     }
@@ -557,8 +557,8 @@ class ArrangementCopyTest {
     @Test fun summaryCountsDistinctPatternsStepsAndClock() {
         // Two patterns, 16 + 8 steps, A twice: 40 steps at 120 = 5 s.
         val song = TestSongs.twoPatterns(lengths = 16 to 8, repeats = 2 to 1)
-        assertEquals("2 patterns \u00b7 40 steps \u00b7 0:05.0 at 120 BPM", ArrangementCopy.summary(song))
-        assertEquals("1 pattern \u00b7 16 steps \u00b7 0:02.0 at 120 BPM", ArrangementCopy.summary(TestSongs.empty()))
+        assertEquals("2 patterns \u00b7 40 steps \u00b7 0:05 at 120 BPM", ArrangementCopy.summary(song))
+        assertEquals("1 pattern \u00b7 16 steps \u00b7 0:02 at 120 BPM", ArrangementCopy.summary(TestSongs.empty()))
     }
 
     @Test fun capacityWarningNamesTheLimit() =

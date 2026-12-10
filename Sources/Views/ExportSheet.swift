@@ -55,7 +55,7 @@ extension ExportNotesFooter {
             return text(for: song)
         case .midi:
             guard song.hasNotes else { return text(for: song) }
-            var line = "The whole arrangement once: \(Format.clock(song.arrangementDuration)). Arpeggios come out as the note you wrote."
+            var line = "The whole arrangement \(Format.times(1)): \(Format.clock(song.arrangementDuration)). Arpeggios come out as the note you wrote."
             // Worked out once: only a silent track with notes the
             // arrangement plays has anything in the file to speak of.
             let chain = song.chain
@@ -178,7 +178,7 @@ enum ExportLength {
 /// video that it rings out and any length warning.
 enum ExportLengthFooter {
     static func text(format: ExportOptions.Format, loopCount: Int, seconds: Double) -> String {
-        var line = "The whole arrangement, \(Format.count(loopCount, "time")): \(Format.clock(seconds))."
+        var line = "The whole arrangement \(Format.times(loopCount)): \(Format.clock(seconds))."
         if format == .video { line += " Then it rings out." }
         guard let warning = ExportLength.warning(format: format, seconds: seconds) else { return line }
         return "\(line) \(warning)"
@@ -357,7 +357,7 @@ struct ExportSheet: View {
                      range: 1...ExportOptions.maxLoopCount,
                      isEnabled: !settingsLocked,
                      accessibilityLabel: "Repeats",
-                     accessibilityValue: Format.count(studio.exportOptions.loopCount, "time"))
+                     accessibilityValue: Format.times(studio.exportOptions.loopCount))
     }
 
     private var repeatsControls: some View {

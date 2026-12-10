@@ -25,14 +25,18 @@ import java.time.format.FormatStyle
 /** Display formatters shared by the export sheet, the library rows and the
  * arrangement summary (port of `Format`). */
 object Format {
-    /** `1:07`; under ten seconds it keeps a tenth, `0:01.8`. */
+    /** `1:07`: whole seconds, rounded, at every length, so a short song's
+     * `0:02` sits beside a long one's `0:33`. Anything that lasts at all
+     * reads at least `0:01`, never `0:00`. */
     fun clock(seconds: Double): String {
         val s = maxOf(seconds, 0.0)
-        val tenths = swiftRound(s * 10)
-        if (tenths in 1..99) return String.format(Locale.ROOT, "0:%02d.%d", tenths / 10, tenths % 10)
-        val whole = swiftRound(s)
+        val whole = if (s > 0) maxOf(swiftRound(s), 1L) else 0L
         return String.format(Locale.ROOT, "%d:%02d", whole / 60, whole % 60)
     }
+
+    /** How many times the arrangement plays: `once`, `2 times`. The export
+     * footers and the Repeats stepper all say it this way. */
+    fun times(n: Int): String = if (n == 1) "once" else "$n times"
 
     /** `3 patterns`, `1 pattern`. */
     fun count(n: Int, noun: String): String = "$n $noun${if (n == 1) "" else "s"}"

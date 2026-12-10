@@ -189,7 +189,7 @@ fun ExportPanel(editor: Editor, onDismiss: () -> Unit) {
                             onValueChange = { studio.exportOptions = options.withLoopCount(it) },
                             range = 1..ExportOptions.MAX_LOOP_COUNT,
                             accessibilityLabel = "Repeats",
-                            accessibilityValue = Format.count(options.loopCount, "time"),
+                            accessibilityValue = Format.times(options.loopCount),
                             isEnabled = !locked,
                         )
                     }

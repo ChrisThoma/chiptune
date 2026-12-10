@@ -109,16 +109,16 @@ final class ExportLengthFooterTests: XCTestCase {
 
     func testAWavSaysTheCountAndLength() {
         XCTAssertEqual(ExportLengthFooter.text(format: .wav, loopCount: 1, seconds: 4.1),
-                       "The whole arrangement, 1 time: 0:04.1.")
+                       "The whole arrangement once: 0:04.")
     }
 
     func testAVideoSaysItRingsOut() {
         XCTAssertEqual(ExportLengthFooter.text(format: .video, loopCount: 6, seconds: 13.1),
-                       "The whole arrangement, 6 times: 0:13. Then it rings out.")
+                       "The whole arrangement 6 times: 0:13. Then it rings out.")
     }
 
     func testALongVideoAddsItsWarning() {
         XCTAssertEqual(ExportLengthFooter.text(format: .video, loopCount: 16, seconds: 200),
-                       "The whole arrangement, 16 times: 3:20. Then it rings out. Over 3:00, YouTube posts it as a regular video, not a Short.")
+                       "The whole arrangement 16 times: 3:20. Then it rings out. Over 3:00, YouTube posts it as a regular video, not a Short.")
     }
 }

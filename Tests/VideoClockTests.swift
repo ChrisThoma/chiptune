@@ -11,7 +11,7 @@ final class VideoClockTests: XCTestCase {
 
     func testTotalMatchesTheSheetUnderTenSeconds() {
         XCTAssertEqual(VideoClock.total(1.8), Format.clock(1.8))
-        XCTAssertEqual(VideoClock.total(9.94), "0:09.9")
+        XCTAssertEqual(VideoClock.total(9.4), "0:09")
     }
 
     func testElapsedStaysInWholeSecondsWithoutRunningAhead() {
@@ -24,15 +24,14 @@ final class VideoClockTests: XCTestCase {
         XCTAssertEqual(VideoClock.elapsed(24.05, total: 24.07, isFinalFrame: true), "0:24")
     }
 
-    /// Under ten seconds the total keeps a tenth, so the running clock does
-    /// too: "0:00" against "0:04.1" read as two different clocks.
-    func testElapsedKeepsATenthWhenTheTotalDoes() {
-        XCTAssertEqual(VideoClock.total(4.1), "0:04.1")
-        XCTAssertEqual(VideoClock.elapsed(0, total: 4.1, isFinalFrame: false), "0:00.0")
-        XCTAssertEqual(VideoClock.elapsed(2.37, total: 4.1, isFinalFrame: false), "0:02.3")
-        XCTAssertEqual(VideoClock.elapsed(4.09, total: 4.1, isFinalFrame: false), "0:04.0")
-        XCTAssertEqual(VideoClock.elapsed(0.3, total: 4.1, isFinalFrame: false), "0:00.3")
-        XCTAssertEqual(VideoClock.elapsed(4.1, total: 4.1, isFinalFrame: true), "0:04.1")
+    /// A short video's clock is in whole seconds like a long one's, and the
+    /// running clock never passes the total.
+    func testAShortVideoCountsWholeSeconds() {
+        XCTAssertEqual(VideoClock.total(4.1), "0:04")
+        XCTAssertEqual(VideoClock.elapsed(0, total: 4.1, isFinalFrame: false), "0:00")
+        XCTAssertEqual(VideoClock.elapsed(2.37, total: 4.1, isFinalFrame: false), "0:02")
+        XCTAssertEqual(VideoClock.elapsed(4.09, total: 4.1, isFinalFrame: false), "0:04")
+        XCTAssertEqual(VideoClock.elapsed(4.1, total: 4.1, isFinalFrame: true), "0:04")
     }
 
     /// 9.96 s rounds to "0:10" on the sheet, a whole-second total, so the
