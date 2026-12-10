@@ -144,10 +144,10 @@ struct Instrument: Codable, Equatable {
     /// launch — fail to decode, which reads to the user as their song vanishing.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        duty = try c.decodeIfPresent(Int.self, forKey: .duty) ?? 2
+        duty = try c.decodeLenientIntIfPresent(forKey: .duty) ?? 2
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? 0.8
         decay = try c.decodeIfPresent(Double.self, forKey: .decay) ?? 0.35
-        arpeggio = try c.decodeIfPresent([Int].self, forKey: .arpeggio) ?? []
+        arpeggio = try c.decodeLenientIntsIfPresent(forKey: .arpeggio) ?? []
         if let saved = try c.decodeIfPresent(Bool.self, forKey: .sustain) {
             sustain = saved
         } else if decay >= Instrument.legacyHoldDecay {
@@ -215,7 +215,7 @@ struct Track: Codable, Equatable, Identifiable {
         // a kind written by a newer build, or plain corruption — would fail the
         // raw conversion and lose the whole song over one track. A future kind
         // has no sound here, so it lands on pulse1 and the song still opens.
-        let rawKind = try c.decodeIfPresent(Int.self, forKey: .kind)
+        let rawKind = try c.decodeLenientIntIfPresent(forKey: .kind)
         kind = rawKind.flatMap(ChannelKind.init(rawValue:)) ?? .pulse1
         // Optional for the same reason every key inside `Instrument` is: a file
         // missing this should cost a voice's settings, not the whole song.
@@ -226,7 +226,7 @@ struct Track: Codable, Equatable, Identifiable {
         // Decoded as [Int] rather than [Int8]: a legacy file with one
         // out-of-range value (e.g. 200) would otherwise fail Int8's raw
         // conversion and lose the whole song instead of just that note.
-        legacyNotes = try c.decodeIfPresent([Int].self, forKey: .notes)?.map(Chip.clampNote)
+        legacyNotes = try c.decodeLenientIntsIfPresent(forKey: .notes)?.map(Chip.clampNote)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -296,10 +296,10 @@ struct Pattern: Codable, Equatable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "A"
-        length = try c.decodeIfPresent(Int.self, forKey: .length) ?? 16
-        let rawRows = try c.decodeIfPresent([[Int]].self, forKey: .rows) ?? []
+        length = try c.decodeLenientIntIfPresent(forKey: .length) ?? 16
+        let rawRows = try c.decodeLenientIntRowsIfPresent(forKey: .rows) ?? []
         rows = rawRows.map { $0.map(Chip.clampNote) }
-        let rawEffects = try c.decodeIfPresent([[Int]].self, forKey: .effects) ?? []
+        let rawEffects = try c.decodeLenientIntRowsIfPresent(forKey: .effects) ?? []
         effects = rows.indices.map { track in
             let saved = rawEffects[safe: track] ?? []
             return (0..<max(rows[track].count, Chip.maxSteps)).map { step in
@@ -437,6 +437,20 @@ struct SongSection: Codable, Equatable, Identifiable {
     var repeats: Int = 1
 
     static let maxRepeats = 16
+
+    private enum CodingKeys: String, CodingKey { case id, patternID, repeats }
+}
+
+extension SongSection {
+    /// The synthesized decoder's rules (every key required), except that
+    /// `repeats` may be written as a fraction; see `LenientInt`. In an
+    /// extension so the memberwise initializer survives.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        patternID = try c.decode(UUID.self, forKey: .patternID)
+        repeats = try c.decodeLenientInt(forKey: .repeats)
+    }
 }
 
 struct Song: Codable, Equatable, Identifiable {
@@ -495,7 +509,7 @@ struct Song: Codable, Equatable, Identifiable {
             // Written before patterns existed: the tracks' own note arrays are
             // the whole song, so they become pattern A.
             var first = Pattern(name: "A",
-                                length: try c.decodeIfPresent(Int.self, forKey: .length) ?? 16,
+                                length: try c.decodeLenientIntIfPresent(forKey: .length) ?? 16,
                                 trackCount: tracks.count)
             for (i, track) in tracks.enumerated() {
                 if let notes = track.legacyNotes, i < first.rows.count { first.rows[i] = notes }
@@ -524,7 +538,9 @@ struct Song: Codable, Equatable, Identifiable {
     mutating func normalize() {
         // Rename refuses a blank name, so a blank one arriving by import (or
         // an old file) would be a song the library cannot show or identify.
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The title box is one line, so a line break inside an imported
+        // name becomes a space.
+        let trimmedName = NameNumbering.singleLine(name).trimmingCharacters(in: .whitespacesAndNewlines)
         // Clipped by user-perceived character, then trimmed again so a cut
         // that lands after a space still leaves a normalized name.
         let clipped = NameCap.clip(trimmedName, to: Song.maxNameLength)

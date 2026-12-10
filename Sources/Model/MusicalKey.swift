@@ -43,7 +43,7 @@ struct MusicalKey: Codable, Equatable, Hashable {
     /// so it is refused here and `Song` drops the whole key.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let root = try c.decode(Int.self, forKey: .root)
+        let root = try c.decodeLenientInt(forKey: .root)
         guard (0...11).contains(root) else {
             throw DecodingError.dataCorruptedError(forKey: .root, in: c,
                                                    debugDescription: "root \(root) is not a pitch class")

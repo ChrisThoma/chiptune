@@ -167,7 +167,6 @@ class MusicalKeyCodecTest {
             """{"root": 3}""",
             """{"scale": "major"}""",
             """{"root": "C", "scale": "major"}""",
-            """{"root": 1.5, "scale": "major"}""",
             """{"root": 3, "scale": 1}""",
             """"C major"""",
             "null",

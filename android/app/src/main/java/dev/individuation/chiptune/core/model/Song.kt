@@ -288,7 +288,9 @@ data class Song(
     // MARK: Invariants
 
     fun normalized(): Song {
-        val trimmedName = SwiftText.trimWhitespaceAndNewlines(name)
+        // The title box is one line, so a line break inside an imported name
+        // becomes a space.
+        val trimmedName = SwiftText.trimWhitespaceAndNewlines(NameNumbering.singleLine(name))
         // Clipped by user-perceived character, then trimmed again so a cut
         // that lands after a space still leaves a normalized name.
         val clippedName = SwiftText.trimWhitespaceAndNewlines(NameCap.clip(trimmedName, MAX_NAME_LENGTH))

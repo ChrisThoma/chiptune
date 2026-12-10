@@ -110,6 +110,57 @@
       ]
     ]
   },
+  "song-edge-fractional-int.chipsong": {
+    "decodes": true,
+    "id": "15806454-CF95-5B11-A9E8-5CB3B49B941C",
+    "name": "Edge",
+    "tempo": 120,
+    "modified": 780000000,
+    "trackCount": 1,
+    "patternCount": 1,
+    "sectionCount": 1,
+    "trackKinds": [
+      0
+    ],
+    "trackNames": [
+      null
+    ],
+    "patternLengths": [
+      17
+    ],
+    "sectionRepeats": [
+      2
+    ],
+    "sectionPatternIndices": [
+      0
+    ],
+    "cells": [
+      [
+        0,
+        0,
+        0,
+        60
+      ],
+      [
+        0,
+        0,
+        1,
+        -1
+      ],
+      [
+        0,
+        0,
+        2,
+        64
+      ],
+      [
+        0,
+        0,
+        3,
+        -1
+      ]
+    ]
+  },
   "song-edge-ignored-keys.chipsong": {
     "decodes": true,
     "id": "15806454-CF95-5B11-A9E8-5CB3B49B941C",
@@ -3408,9 +3459,6 @@
     "decodes": false
   },
   "song-reject-bool-as-int.chipsong": {
-    "decodes": false
-  },
-  "song-reject-fractional-int.chipsong": {
     "decodes": false
   },
   "song-reject-int-as-string.chipsong": {

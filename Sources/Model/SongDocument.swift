@@ -129,16 +129,15 @@ enum SongDocument {
     /// A song shared between two people who both started from the same file
     /// carries the same id, and saving it as-is would silently overwrite the
     /// copy already there. So a collision gets a new identity and a name that
-    /// says where it came from.
-    static func resolvingCollision(_ song: Song, against existing: [UUID]) -> Song {
+    /// says where it came from: "X (imported)", or "X (imported 2)" and up
+    /// when `takenNames` (the library's, compared without case) already
+    /// holds that.
+    static func resolvingCollision(_ song: Song, against existing: [UUID],
+                                   takenNames: [String] = []) -> Song {
         var song = song
         guard existing.contains(song.id) else { return song }
         song.id = UUID()
-        // The base is shortened so the suffix survives the length cap.
-        let suffix = " (imported)"
-        let base = NameCap.clip(song.name, to: Song.maxNameLength - suffix.count)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        song.name = base + suffix
+        song.name = NameNumbering.imported(song.name, taken: takenNames)
         return song
     }
 }

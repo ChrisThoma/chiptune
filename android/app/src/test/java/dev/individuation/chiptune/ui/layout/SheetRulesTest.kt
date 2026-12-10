@@ -624,8 +624,10 @@ class SongListCopyTest {
         assertFalse(SongListCopy.canRename("  Beta ", songs, a.id))
         // Its own name is fine (the model treats it as a no-op).
         assertTrue(SongListCopy.canRename("Alpha", songs, a.id))
-        // Case-sensitive, as the model is.
-        assertTrue(SongListCopy.canRename("beta", songs, a.id))
+        // Case doesn't make a name new, as in the model; its own name in
+        // another case is fine.
+        assertFalse(SongListCopy.canRename("beta", songs, a.id))
+        assertTrue(SongListCopy.canRename("ALPHA", songs, a.id))
     }
 
     /** Port of `SongRenameCapTests`: the button judges the name the rename

@@ -1348,6 +1348,11 @@ final class Studio {
         let selectedTracks = rememberSelectedTracks()
         var copy = song.tracks[index]
         copy.id = UUID()
+        // "Lead 2", so the copy can be told apart. An unnamed track already
+        // is: its label gets a letter ("PU1 A", "PU1 B").
+        if let name = copy.name {
+            copy.name = NameNumbering.trackCopy(of: name, taken: song.tracks.compactMap(\.name))
+        }
         song.tracks.insert(copy, at: index + 1)
         for i in song.patterns.indices {
             // Squared up first so the effects rows sit at the same indices as
@@ -1517,7 +1522,8 @@ final class Studio {
         // Two songs sharing a name are indistinguishable in the library list
         // and in the "OPEN" indicator, so a collision with a *different*
         // song's name is refused rather than silently renaming into it.
-        let collides = store.loadAll().contains { $0.id != other.id && $0.name == trimmed }
+        let collides = !SongRename.isAllowed(trimmed, renaming: other.id,
+                                             existing: store.loadAll().map { ($0.id, $0.name) })
         guard !collides else { return }
         if other.id == song.id {
             // One step, not folded into whatever came before: a rename from the
@@ -1686,8 +1692,9 @@ final class Studio {
         // A value the UI can't produce — a NaN tempo — fails to encode, so
         // without this the import would land in the editor and nowhere else.
         incoming.normalize()
-        let existing = store.loadAll().map(\.id)
-        let song = SongDocument.resolvingCollision(incoming, against: existing)
+        let library = store.loadAll()
+        let song = SongDocument.resolvingCollision(incoming, against: library.map(\.id),
+                                                   takenNames: library.map(\.name))
         do {
             try store.save(song, makeCurrent: false)
         } catch {
@@ -1711,25 +1718,22 @@ final class Studio {
     func duplicate(_ other: Song) {
         var copy = other
         copy.id = UUID()
-        copy.name = Self.copyName(of: other.name)
+        copy.name = copyName(of: other.name)
         save(copy, makeCurrent: false)
     }
 
-    /// A duplicate's name. The base is shortened so " copy" survives the
-    /// length cap, as an import's " (imported)" does; otherwise a full-length
-    /// name's copy would be clipped back to the original's name on load.
-    static func copyName(of name: String) -> String {
-        let suffix = " copy"
-        let base = NameCap.clip(name, to: Song.maxNameLength - suffix.count)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return base + suffix
+    /// A duplicate's name: "X copy", or "X copy 2" and up when a song in the
+    /// library (or the open one) already has that name, case aside. The base
+    /// is shortened so the suffix survives the length cap.
+    private func copyName(of name: String) -> String {
+        NameNumbering.songCopy(of: name, taken: store.loadAll().map(\.name) + [song.name])
     }
 
     func duplicateSong() {
         saveNow()
         var copy = song
         copy.id = UUID()
-        copy.name = Self.copyName(of: song.name)
+        copy.name = copyName(of: song.name)
         open(copy)
     }
 

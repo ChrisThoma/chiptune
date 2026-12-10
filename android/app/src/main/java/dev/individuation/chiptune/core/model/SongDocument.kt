@@ -71,13 +71,11 @@ object SongDocument {
     }
 
     /** A song whose id is already in the library gets a new identity and a
-     * name that says where it came from, rather than overwriting the copy there. */
-    fun resolvingCollision(song: Song, existing: Collection<UUID>): Song {
+     * name that says where it came from, rather than overwriting the copy
+     * there: "X (imported)", or "X (imported 2)" and up when [takenNames]
+     * (the library's, compared without case) already holds that. */
+    fun resolvingCollision(song: Song, existing: Collection<UUID>, takenNames: Collection<String> = emptyList()): Song {
         if (song.id !in existing) return song
-        // The base is shortened so the suffix survives the length cap.
-        val suffix = " (imported)"
-        val base = SwiftText.trimWhitespaceAndNewlines(
-            NameCap.clip(song.name, Song.MAX_NAME_LENGTH - Graphemes.count(suffix)))
-        return song.copy(id = UUID.randomUUID(), name = base + suffix)
+        return song.copy(id = UUID.randomUUID(), name = NameNumbering.imported(song.name, takenNames))
     }
 }

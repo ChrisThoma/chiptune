@@ -11,6 +11,7 @@ import dev.individuation.chiptune.core.model.Instrument
 import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.MusicalKey
 import dev.individuation.chiptune.core.model.NameCap
+import dev.individuation.chiptune.core.model.NameNumbering
 import dev.individuation.chiptune.core.model.SongRename
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.Pattern
@@ -1048,7 +1049,13 @@ class Studio(
     fun duplicateTrack(index: Int) {
         if (!song.canAddTrack || index !in song.tracks.indices) return
         checkpoint()
-        val copy = song.tracks[index].copy(id = UUID.randomUUID())
+        val original = song.tracks[index]
+        // "Lead 2", so the copy can be told apart. An unnamed track already
+        // is: its label gets a letter ("PU1 A", "PU1 B").
+        val copy = original.copy(
+            id = UUID.randomUUID(),
+            name = original.name?.let { NameNumbering.trackCopy(it, song.tracks.mapNotNull { t -> t.name }) },
+        )
         song = song.copy(
             tracks = song.tracks.toMutableList().apply { add(index + 1, copy) },
             patterns = song.patterns.map { p ->
@@ -1201,7 +1208,7 @@ class Studio(
     fun rename(other: Song, name: String) {
         val trimmed = SongRename.finalName(name)
         if (trimmed.isEmpty()) return
-        if (store.loadAll().any { it.id != other.id && it.name == trimmed }) return
+        if (!SongRename.isAllowed(trimmed, other.id, store.loadAll())) return
         if (other.id == song.id) {
             if (trimmed == song.name) return
             checkpoint()
@@ -1320,8 +1327,8 @@ class Studio(
      * and with a new identity if its id is already taken. */
     fun importDecoded(incoming: Song): Boolean {
         val normalized = incoming.normalized()
-        val existing = store.loadAll().map { it.id }
-        val resolved = SongDocument.resolvingCollision(normalized, existing)
+        val library = store.loadAll()
+        val resolved = SongDocument.resolvingCollision(normalized, library.map { it.id }, library.map { it.name })
         try {
             store.save(resolved, makeCurrent = false)
         } catch (e: Exception) {
@@ -1346,15 +1353,11 @@ class Studio(
         open(song.copy(id = UUID.randomUUID(), name = copyName(song.name)))
     }
 
-    /** A duplicate's name. The base is shortened so " copy" survives the
-     * length cap, as an import's " (imported)" does; otherwise a full-length
-     * name's copy would be clipped back to the original's name on load. */
-    private fun copyName(name: String): String {
-        val suffix = " copy"
-        val base = SwiftText.trimWhitespaceAndNewlines(
-            NameCap.clip(name, Song.MAX_NAME_LENGTH - Graphemes.count(suffix)))
-        return base + suffix
-    }
+    /** A duplicate's name: "X copy", or "X copy 2" and up when a song in the
+     * library (or the open one) already has that name, case aside. The base
+     * is shortened so the suffix survives the length cap. */
+    private fun copyName(name: String): String =
+        NameNumbering.songCopy(name, store.loadAll().map { it.name } + song.name)
 
     // MARK: Export
 

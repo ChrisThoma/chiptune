@@ -14,11 +14,12 @@ enum SongRename {
     }
 
     /// Whether renaming the song `renaming` to `typed` would take effect:
-    /// not blank, and not another song's name.
+    /// not blank, and not another song's name in any case. A song may change
+    /// the case of its own name.
     static func isAllowed(_ typed: String, renaming: UUID?,
                           existing: [(id: UUID, name: String)]) -> Bool {
         let name = finalName(typed)
         guard !name.isEmpty else { return false }
-        return !existing.contains { $0.id != renaming && $0.name == name }
+        return !existing.contains { $0.id != renaming && NameNumbering.same($0.name, name) }
     }
 }

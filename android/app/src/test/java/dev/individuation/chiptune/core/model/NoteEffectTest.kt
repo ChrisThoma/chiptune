@@ -213,7 +213,7 @@ class NoteEffectTest {
     }
 
     @Test fun effectsOfTheWrongTypeRejectTheSong() {
-        for (bad in listOf("\"x\"", "[\"x\"]", "[[\"x\"]]", "[[1.5]]", "[[null]]", "{}")) {
+        for (bad in listOf("\"x\"", "[\"x\"]", "[[\"x\"]]", "[[null]]", "{}")) {
             try {
                 SongCodec.decode(swiftShapedSong(",\n \"effects\" : $bad"))
                 fail("effects $bad decoded")

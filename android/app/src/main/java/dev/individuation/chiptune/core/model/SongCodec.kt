@@ -59,8 +59,10 @@ object SongCodec {
         fun obj(key: String): JsonValue.Obj? = present(key)?.let { asObject(it, key) }
     }
 
+    /** Swift's `LenientInt`: a fraction is rounded half away from zero and
+     * left for `normalized()` to clamp; a non-number still rejects the song. */
     private fun asLong(v: JsonValue, key: String): Long =
-        ((v as? JsonValue.Num) ?: mismatch(key, "an Int")).asLongOrNull() ?: mismatch(key, "an Int")
+        ((v as? JsonValue.Num) ?: mismatch(key, "an Int")).asRoundedLongOrNull() ?: mismatch(key, "an Int")
 
     /** Swift's `Int` is 64-bit; every Int the model keeps is clamped into a
      * small range by `normalized()`, so saturating here changes nothing a
@@ -116,7 +118,7 @@ object SongCodec {
      * scale or a hand-edited root shouldn't cost the user their notes. */
     private fun decodeKey(value: JsonValue?): MusicalKey? {
         val obj = value as? JsonValue.Obj ?: return null
-        val root = (obj["root"] as? JsonValue.Num)?.asLongOrNull() ?: return null
+        val root = (obj["root"] as? JsonValue.Num)?.asRoundedLongOrNull() ?: return null
         val scale = (obj["scale"] as? JsonValue.Str)?.let { MusicalKey.Scale.fromRaw(it.value) } ?: return null
         if (root !in MusicalKey.ROOTS.first.toLong()..MusicalKey.ROOTS.last.toLong()) return null
         return MusicalKey(root.toInt(), scale)

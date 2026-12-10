@@ -57,7 +57,75 @@ object SongRename {
     fun isAllowed(typed: String, renaming: java.util.UUID?, existing: List<Song>): Boolean {
         val name = finalName(typed)
         if (name.isEmpty()) return false
-        return existing.none { it.id != renaming && it.name == name }
+        return existing.none { it.id != renaming && NameNumbering.same(it.name, name) }
+    }
+}
+
+/** The names the app makes up for copies (port of `NameNumbering.swift`): a
+ * duplicated song ("X copy", "X copy 2"), an import whose id is already in
+ * the library ("X (imported)", "X (imported 2)"), and a duplicated track
+ * ("Lead 2", "Lead 3"). Each takes the first number not already in use. */
+object NameNumbering {
+    /** Whether two names count as the same one; case is ignored. */
+    fun same(a: String, b: String): Boolean = a.lowercase() == b.lowercase()
+
+    /** [base] with the first [tail] (n counting up from [start]) whose result
+     * isn't in [taken]. The base is shortened, and trimmed, so the whole name
+     * fits in [limit] characters with the suffix intact. */
+    fun firstFree(base: String, limit: Int, taken: Collection<String>, start: Int = 1, tail: (Int) -> String): String {
+        val used = taken.mapTo(HashSet()) { it.lowercase() }
+        var n = start
+        while (true) {
+            val suffix = tail(n)
+            val room = maxOf(limit - Graphemes.count(suffix), 0)
+            val name = SwiftText.trimWhitespaceAndNewlines(NameCap.clip(base, room)) + suffix
+            if (name.lowercase() !in used) return name
+            n += 1
+        }
+    }
+
+    /** "X copy", then "X copy 2", "X copy 3"… */
+    fun songCopy(name: String, taken: Collection<String>): String =
+        firstFree(name, Song.MAX_NAME_LENGTH, taken) { if (it == 1) " copy" else " copy $it" }
+
+    /** "X (imported)", then "X (imported 2)", "X (imported 3)"… */
+    fun imported(name: String, taken: Collection<String>): String =
+        firstFree(name, Song.MAX_NAME_LENGTH, taken) { if (it == 1) " (imported)" else " (imported $it)" }
+
+    /** "Lead 2", then "Lead 3"… */
+    fun trackCopy(name: String, taken: Collection<String>): String =
+        firstFree(name, Track.MAX_NAME_LENGTH, taken, start = 2) { " $it" }
+
+    /** `CharacterSet.newlines`: U+000A–U+000D, U+0085, U+2028, U+2029. */
+    private fun isLineBreak(cp: Int): Boolean = cp in 0x0A..0x0D || cp == 0x85 || cp == 0x2028 || cp == 0x2029
+
+    /** A name held to one line: each run of whitespace that holds a line
+     * break becomes one space. Whitespace without a break is left as it is;
+     * the ends are the caller's to trim. */
+    fun singleLine(text: String): String {
+        if (text.codePoints().noneMatch(::isLineBreak)) return text
+        val out = StringBuilder()
+        val run = StringBuilder()
+        var runHasBreak = false
+        fun flush() {
+            if (runHasBreak) out.append(' ') else out.append(run)
+            run.setLength(0)
+            runHasBreak = false
+        }
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            if (SwiftText.isWhitespaceOrNewline(cp)) {
+                run.appendCodePoint(cp)
+                if (isLineBreak(cp)) runHasBreak = true
+            } else {
+                flush()
+                out.appendCodePoint(cp)
+            }
+            i += Character.charCount(cp)
+        }
+        flush()
+        return out.toString()
     }
 }
 

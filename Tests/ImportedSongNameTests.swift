@@ -35,4 +35,31 @@ final class ImportedSongNameTests: XCTestCase {
         temp.save(song)
         XCTAssertEqual(temp.store.load(id: song.id)?.name, "Untitled")
     }
+    // MARK: Line breaks (#6)
+
+    func testALineBreakInsideANameBecomesASpace() throws {
+        XCTAssertEqual(try importedName("Boss\nDoor"), "Boss Door")
+        XCTAssertEqual(try importedName("Boss\r\nDoor"), "Boss Door")
+        XCTAssertEqual(try importedName("Boss\rDoor"), "Boss Door")
+    }
+
+    func testEveryKindOfLineBreakBecomesASpace() throws {
+        XCTAssertEqual(try importedName("A\u{2028}B\u{2029}C\u{85}D\u{0B}E\u{0C}F"), "A B C D E F")
+    }
+
+    func testARunOfBreaksAndTheSpacesAroundThemCollapsesToOneSpace() throws {
+        XCTAssertEqual(try importedName("Boss \n\n  Door"), "Boss Door")
+    }
+
+    func testBreaksAtTheEndsAreTrimmedAndDoubleSpacesWithoutABreakStay() throws {
+        XCTAssertEqual(try importedName("\nBoss  Door\n"), "Boss  Door")
+    }
+
+    func testASavedNameWithALineBreakIsFixedOnLoad() throws {
+        let temp = makeTempStore()
+        var song = Song(name: "x")
+        song.name = "Tower\nClimb"
+        temp.save(song)
+        XCTAssertEqual(temp.store.load(id: song.id)?.name, "Tower Climb")
+    }
 }

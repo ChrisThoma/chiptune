@@ -35,6 +35,19 @@ sealed class JsonValue {
             return d.toLong()
         }
 
+        /** What the song decoder's `LenientInt` gives: [asLongOrNull], or else
+         * the number rounded half away from zero (`64.5` is 65), so a
+         * fraction in a whole-number field is pulled into range like an
+         * out-of-range whole number instead of failing the import. Null
+         * (throw) when even the rounded value doesn't fit in an Int64. */
+        fun asRoundedLongOrNull(): Long? {
+            asLongOrNull()?.let { return it }
+            val d = swiftRounded(text.toDouble())
+            if (!d.isFinite()) return null
+            if (d < -9.223372036854775808E18 || d >= 9.223372036854775808E18) return null
+            return d.toLong()
+        }
+
         /** What Swift's decoder gives for a `Double`; null (throw) when the
          * value overflows to infinity, as `1e400` does. */
         fun asDoubleOrNull(): Double? = text.toDouble().takeIf { it.isFinite() }
