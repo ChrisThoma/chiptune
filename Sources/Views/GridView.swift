@@ -583,7 +583,7 @@ struct GridView: View {
     private func row(step: Int, columnWidth: CGFloat) -> some View {
         let backing = GridPinning.backing(gutterWidth: gutterWidth, scrollX: scrollX)
         return HStack(spacing: GridPinning.columnGap) {
-            Text(String(format: "%02d", step))
+            Text(StepLabel.text(step))
                 .chipFont(11)
                 .foregroundStyle(step % 4 == 0 ? Theme.text : Theme.dim)
                 .frame(width: gutterWidth, height: rowHeight)

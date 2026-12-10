@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.ContactSupport
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
@@ -256,7 +256,8 @@ private fun SongMenu(editor: Editor) {
             }
             MenuRow("How it works", Icons.AutoMirrored.Outlined.HelpOutline) { pick { editor.presentation.openGuide(null) } }
             MenuRow("Rate Chiptune", Icons.Filled.Star) { pick { editor.effects.openUrl(EditorEffects.RATE_URL) } }
-            MenuRow("Contact support", Icons.Filled.Email) { pick { editor.effects.openUrl(EditorEffects.SUPPORT_URL) } }
+            // Opens the contact page in the browser, not an email.
+            MenuRow("Contact support", Icons.AutoMirrored.Filled.ContactSupport) { pick { editor.effects.openUrl(EditorEffects.SUPPORT_URL) } }
             MenuRow("Privacy policy", Icons.Filled.PrivacyTip) { pick { editor.effects.openUrl(EditorEffects.PRIVACY_URL) } }
             if (buildStamp.lines.isNotEmpty()) {
                 // Last, because it's read rarely; tapping copies the release

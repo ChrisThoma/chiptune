@@ -24,6 +24,7 @@ import dev.individuation.chiptune.core.model.GridCellText
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.Pattern
 import dev.individuation.chiptune.core.model.Song
+import dev.individuation.chiptune.core.model.StepLabel
 import dev.individuation.chiptune.core.video.ChannelPulse
 import dev.individuation.chiptune.core.video.FrameRect
 import dev.individuation.chiptune.core.video.GridFrame
@@ -165,7 +166,7 @@ class VideoFrameDrawer(
     private fun drawGridHeader(pattern: Pattern, step: Int) {
         val header = layout.headerRect
         text(VideoLayout.displayTitle(song.name), layout.titleFontSize, bold, TEXT, FrameRect(header.x, header.y, header.width, 72.0))
-        val readout = "${pattern.name}  ·  STEP ${twoDigits(step)}  ·  ${song.tempo.toInt()} BPM"
+        val readout = "${pattern.name}  ·  STEP ${StepLabel.text(step)}  ·${song.tempo.toInt()} BPM"
         text(readout, layout.subtitleFontSize, semibold, DIM, FrameRect(header.x, header.y + 86, header.width, 44.0))
     }
 
@@ -186,7 +187,7 @@ class VideoFrameDrawer(
         if (light <= 0.004) return
         val bg = backgroundColor
         val gutter = layout.gutterRect(centerY)
-        text(twoDigits(step), layout.gutterFontSize, medium,
+        text(StepLabel.text(step), layout.gutterFontSize, medium,
             (if (step % 4 == 0) TEXT else DIM).blended(bg, light), gutter, Paint.Align.CENTER)
 
         val radius = layout.cellRadius.toFloat()
@@ -507,8 +508,5 @@ class VideoFrameDrawer(
         const val CELL_TEXT_INSET = 6.0
 
         fun rgb(r: Int, g: Int, b: Int) = Rgba(r / 255.0, g / 255.0, b / 255.0)
-
-        /** "07", in ASCII digits whatever the locale, as the iOS frame shows. */
-        fun twoDigits(n: Int): String = n.toString().padStart(2, '0')
     }
 }

@@ -112,7 +112,7 @@ final class VideoFrameRenderer {
         let header = layout.headerRect
         Self.text(Self.drawnName(song.name), size: layout.titleFontSize, weight: .bold, color: palette.text,
                   in: CGRect(x: header.minX, y: header.minY, width: header.width, height: 72))
-        let readout = "\(pattern.name)  ·  STEP \(String(format: "%02d", step))  ·  \(Int(song.tempo)) BPM"
+        let readout = "\(pattern.name)  ·  STEP \(StepLabel.text(step))  ·\(Int(song.tempo)) BPM"
         Self.text(readout, size: layout.subtitleFontSize, weight: .semibold, color: palette.dim,
                   in: CGRect(x: header.minX, y: header.minY + 86, width: header.width, height: 44))
     }
@@ -136,7 +136,7 @@ final class VideoFrameRenderer {
         guard light > 0.004 else { return }
         let bg = palette.background
         let gutter = layout.gutterRect(centerY: centerY)
-        Self.text(String(format: "%02d", step), size: layout.gutterFontSize, weight: .medium,
+        Self.text(StepLabel.text(step), size: layout.gutterFontSize, weight: .medium,
                   color: (step % 4 == 0 ? palette.text : palette.dim).blended(over: bg, light),
                   in: gutter, alignment: .center)
 

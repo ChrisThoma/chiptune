@@ -1340,7 +1340,9 @@ struct ContentView: View {
                     Label("Rate Chiptune", systemImage: "star")
                 }
                 Link(destination: URL(string: "https://individuation.dev/contact/")!) {
-                    Label("Contact support", systemImage: "envelope")
+                    // Opens the contact page in Safari, not an email, so
+                    // no envelope.
+                    Label("Contact support", systemImage: "questionmark.bubble")
                 }
                 if !build.lines.isEmpty {
                     // Which build this is, last in the menu because it's read

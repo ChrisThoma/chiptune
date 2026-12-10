@@ -146,6 +146,7 @@ import dev.individuation.chiptune.core.studio.ControlLabel
 import dev.individuation.chiptune.core.model.ChannelKind
 import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.GridCellText
+import dev.individuation.chiptune.core.model.StepLabel
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.Pattern
 import dev.individuation.chiptune.core.model.Track
@@ -158,7 +159,6 @@ import dev.individuation.chiptune.ui.layout.GridReveal
 import dev.individuation.chiptune.ui.theme.ChipColors
 import dev.individuation.chiptune.ui.theme.ChipRadii
 import dev.individuation.chiptune.ui.theme.chipFont
-import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
 import kotlinx.coroutines.android.awaitFrame
@@ -842,7 +842,7 @@ private fun StepRow(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                String.format(Locale.ROOT, "%02d", step),
+                StepLabel.text(step),
                 style = chipFont(11f),
                 color = if (step % 4 == 0) ChipColors.text else ChipColors.dim,
                 maxLines = 1,
