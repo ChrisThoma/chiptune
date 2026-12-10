@@ -1,6 +1,7 @@
 package dev.individuation.chiptune.core.video
 
 import dev.individuation.chiptune.core.model.Chip
+import dev.individuation.chiptune.core.model.StepLabel
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -288,6 +289,11 @@ class VideoLayout(trackCount: Int) {
          * and the Cartridge places its tempo line under the lines the title
          * wrapped to. */
         fun displayTitle(name: String): String = name.replace(LINE_BREAKS, " ").trim()
+
+        /** The Grid header's line under the title: "A  ·  STEP 01  ·  120 BPM".
+         * The tempo is drawn whole, cut rather than rounded, as on iOS. */
+        fun gridReadout(patternName: String, step: Int, tempo: Double): String =
+            "$patternName  ·  STEP ${StepLabel.text(step)}  ·  ${tempo.toInt()} BPM"
 
         private val LINE_BREAKS = Regex("[ \\t]*[\\n\\r\\u000B\\u000C\\u0085\\u2028\\u2029]+[ \\t]*")
 

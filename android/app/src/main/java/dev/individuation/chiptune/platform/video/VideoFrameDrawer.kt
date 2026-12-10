@@ -166,7 +166,7 @@ class VideoFrameDrawer(
     private fun drawGridHeader(pattern: Pattern, step: Int) {
         val header = layout.headerRect
         text(VideoLayout.displayTitle(song.name), layout.titleFontSize, bold, TEXT, FrameRect(header.x, header.y, header.width, 72.0))
-        val readout = "${pattern.name}  ·  STEP ${StepLabel.text(step)}  ·${song.tempo.toInt()} BPM"
+        val readout = VideoLayout.gridReadout(pattern.name, step, song.tempo)
         text(readout, layout.subtitleFontSize, semibold, DIM, FrameRect(header.x, header.y + 86, header.width, 44.0))
     }
 

@@ -112,7 +112,7 @@ final class VideoFrameRenderer {
         let header = layout.headerRect
         Self.text(Self.drawnName(song.name), size: layout.titleFontSize, weight: .bold, color: palette.text,
                   in: CGRect(x: header.minX, y: header.minY, width: header.width, height: 72))
-        let readout = "\(pattern.name)  ·  STEP \(StepLabel.text(step))  ·\(Int(song.tempo)) BPM"
+        let readout = Self.gridReadout(patternName: pattern.name, step: step, tempo: song.tempo)
         Self.text(readout, size: layout.subtitleFontSize, weight: .semibold, color: palette.dim,
                   in: CGRect(x: header.minX, y: header.minY + 86, width: header.width, height: 44))
     }
@@ -430,6 +430,12 @@ final class VideoFrameRenderer {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: " ")
+    }
+
+    /// The Grid header's line under the title: "A  ·  STEP 01  ·  120 BPM".
+    /// The tempo is drawn whole, cut rather than rounded, as before.
+    static func gridReadout(patternName: String, step: Int, tempo: Double) -> String {
+        "\(patternName)  ·  STEP \(StepLabel.text(step))  ·  \(Int(tempo)) BPM"
     }
 
     /// A cell's text in the Grid video, the same as the app's grid cell:
