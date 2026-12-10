@@ -155,12 +155,42 @@ enum ExportFlow {
         var endsFlow = false
     }
 
-    static func afterRender(url: URL?, exportPresented: Bool) -> Step {
+    /// Whether the share sheet comes up over the export panel, which then
+    /// stays on screen until the sheet covers it. `UIActivityViewController`
+    /// takes a couple of seconds to appear, and with the panel already gone
+    /// those seconds showed only the editor. The Mac's save panel keeps the
+    /// close-first hand-off.
+    #if os(macOS)
+    static let sharesOverPanel = false
+    #else
+    static let sharesOverPanel = true
+    #endif
+
+    static func afterRender(url: URL?, exportPresented: Bool, sharesOverPanel: Bool = false) -> Step {
         guard url != nil else { return Step() }
         // With no panel up there is no disappearance to wait for — a queued
         // share would sit there unspent — so that case goes straight out.
-        guard exportPresented else { return Step(shareNow: true) }
+        // Neither is there over a panel that stays up.
+        guard exportPresented, !sharesOverPanel else { return Step(shareNow: true) }
         return Step(closeExport: true, shareWhenExportCloses: true)
+    }
+
+    /// A share made over the panel has ended. Backing out of it leaves the
+    /// panel up for another try, as `reopensExportAfterShare` brings it back
+    /// after the close-first hand-off. Anything else takes it down: the job
+    /// is done, a failure's alert needs the panel gone, and a panel for a
+    /// song no longer open has nothing to offer.
+    static func closesPanelAfterShare(outcome: ShareOutcome,
+                                      sharedSongID: UUID?, currentSongID: UUID) -> Bool {
+        !reopensExportAfterShare(outcome: outcome, sharedSongID: sharedSongID, currentSongID: currentSongID)
+    }
+
+    /// An alert's message as the editor should see it. SwiftUI won't put an
+    /// alert up from the editor while the panel is on screen, and a failed
+    /// share over the panel sets its message before the panel has gone, so
+    /// the message waits for the panel to leave.
+    static func alertMessage(_ message: String?, panelOnScreen: Bool) -> String? {
+        panelOnScreen ? nil : message
     }
 
     /// The panel had to close for the share sheet to come up, but backing out
@@ -220,8 +250,11 @@ enum ExportFlow {
     /// The panel closing with no share owed was closed by hand (Close, a
     /// swipe, Escape, another song opening), which ends the export. Closing
     /// for the share sheet doesn't: a canceled share brings the panel back.
-    static func afterExportClosed(pendingShare: Bool) -> Step {
-        Step(shareNow: pendingShare, endsFlow: !pendingShare)
+    ///
+    /// A Photos refusal over the panel closes it with a retry on offer, and
+    /// that keeps the export going like a share does (`endsFlowAfterShare`).
+    static func afterExportClosed(pendingShare: Bool, photosRetryOffered: Bool = false) -> Step {
+        Step(shareNow: pendingShare, endsFlow: !pendingShare && !photosRetryOffered)
     }
 
     /// The export panel can disappear without the Close button ever running —
@@ -353,6 +386,14 @@ struct ContentView: View {
     /// panel has left the screen — `.popover` has no `onDismiss:`, so the
     /// content's `.onDisappear` is what spends this.
     @State private var shareWhenExportCloses = false
+    /// The export share sheet is up over the Export panel rather than on its
+    /// own (`ExportFlow.sharesOverPanel`), so the panel's own `.sheet`
+    /// presents it and the editor's doesn't.
+    @State private var shareOverPanel = false
+    /// The Export panel is on screen, from its `onAppear` to its
+    /// `onDisappear`. Alerts from the editor wait for it to go
+    /// (`ExportFlow.alertMessage`).
+    @State private var exportPanelOnScreen = false
     /// The export share sheet's dismissal and its completion handler, put
     /// together: whichever lands second decides what happens next. Started
     /// fresh each time the sheet is (re-)presented, so a previous share's
@@ -522,27 +563,10 @@ struct ContentView: View {
         // the control that opens it — ARR in the transport, the ••• menu — so
         // at regular width it arrives as a popover beside its button with the
         // grid still visible, and adapts back to a sheet on a phone.
-        .sheet(isPresented: $showingShare, onDismiss: {
-            if let outcome = shareEnding.sheetDismissed() { afterShare(outcome) }
-        }) {
-            if let url = studio.exportURL {
-                ShareSheet(items: [url], onComplete: { completed, error in
-                    if let error {
-                        switch ShareFailureMessage.sheetFailure(file: WriteFailureMessage.fileNoun(for: url),
-                                                                error: error) {
-                        case .photosDenied:
-                            switch PhotosRetry.afterDenial(url: url, sharedSongID: sharedSongID) {
-                            case .retry(let retry): photosDenied = retry
-                            case .message(let text): studio.shareError = text
-                            }
-                        case .message(let text):
-                            studio.shareError = text
-                        }
-                    }
-                    let outcome: ShareOutcome = completed ? .completed : (error != nil ? .failed : .canceled)
-                    if let decided = shareEnding.activityFinished(outcome) { afterShare(decided) }
-                })
-            }
+        .sheet(isPresented: Binding(get: { showingShare && !shareOverPanel },
+                                    set: { showingShare = $0 }),
+               onDismiss: exportShareDismissed) {
+            exportShareSheet
         }
         .songShareSheet(for: studio)
         // Export renders off the main thread; the share sheet waits for the
@@ -555,9 +579,13 @@ struct ContentView: View {
             Haptics.exportSucceeded()
             shareEnding = ShareSheetEnding()
             sharedSongID = studio.song.id
-            // The options panel gets out of the way first, and the share sheet
-            // waits for it to actually be gone — see `ExportFlow`.
-            let step = ExportFlow.afterRender(url: url, exportPresented: showingExport)
+            // On iOS the share sheet comes up over the panel, which stays
+            // on screen until the sheet covers it. Elsewhere the panel gets
+            // out of the way first, and the share sheet waits for it to
+            // actually be gone — see `ExportFlow`.
+            let step = ExportFlow.afterRender(url: url, exportPresented: showingExport,
+                                              sharesOverPanel: ExportFlow.sharesOverPanel)
+            shareOverPanel = step.shareNow && showingExport
             if step.closeExport { showingExport = false }
             shareWhenExportCloses = step.shareWhenExportCloses
             if step.shareNow { showingShare = true }
@@ -584,9 +612,11 @@ struct ContentView: View {
         .errorAlert("Save failed", message: $studio.storageError)
         .errorAlert("Audio unavailable", message: $studio.audioError)
         .errorAlert("Import failed", message: $studio.importError)
-        .errorAlert("Share failed", message: $studio.shareError)
+        .errorAlert("Share failed", message: Binding(
+            get: { ExportFlow.alertMessage(studio.shareError, panelOnScreen: exportPanelOnScreen) },
+            set: { studio.shareError = $0 }))
         .alert(PhotosDeniedAlert.title,
-               isPresented: Binding(get: { photosDenied != nil },
+               isPresented: Binding(get: { photosDenied != nil && !exportPanelOnScreen },
                                     set: { if !$0 { photosDenied = nil } }),
                presenting: photosDenied) { retry in
             Button(PhotosDeniedAlert.openSettings) {
@@ -797,16 +827,62 @@ struct ContentView: View {
                                             stillPresented: showingExport) {
             studio.cancelExport()
         }
-        let step = ExportFlow.afterExportClosed(pendingShare: shareWhenExportCloses)
+        // Closed (Close, Escape) while the share sheet over it was still
+        // coming up: that sheet went with it, and may never say so.
+        if shareOverPanel && showingShare {
+            showingShare = false
+            if let outcome = shareEnding.sheetClosedByApp() { afterShare(outcome) }
+        }
+        let step = ExportFlow.afterExportClosed(pendingShare: shareWhenExportCloses,
+                                                photosRetryOffered: photosDenied != nil || photosRetryWatch.pending != nil)
         shareWhenExportCloses = false
         if step.endsFlow { studio.endExportFlow() }
         guard step.shareNow else { return }
         showingShare = true
     }
 
+    /// The finished export's share sheet, presented by the editor or, on
+    /// iOS, over the Export panel (`ExportFlow.sharesOverPanel`).
+    @ViewBuilder
+    private var exportShareSheet: some View {
+        if let url = studio.exportURL {
+            ShareSheet(items: [url], onComplete: { completed, error in
+                if let error {
+                    switch ShareFailureMessage.sheetFailure(file: WriteFailureMessage.fileNoun(for: url),
+                                                            error: error) {
+                    case .photosDenied:
+                        switch PhotosRetry.afterDenial(url: url, sharedSongID: sharedSongID) {
+                        case .retry(let retry): photosDenied = retry
+                        case .message(let text): studio.shareError = text
+                        }
+                    case .message(let text):
+                        studio.shareError = text
+                    }
+                }
+                let outcome: ShareOutcome = completed ? .completed : (error != nil ? .failed : .canceled)
+                if let decided = shareEnding.activityFinished(outcome) { afterShare(decided) }
+            })
+        }
+    }
+
+    private func exportShareDismissed() {
+        if let outcome = shareEnding.sheetDismissed() { afterShare(outcome) }
+    }
+
     /// The share sheet has gone and its activity has said how it went (see
     /// `ShareSheetEnding`).
     private func afterShare(_ outcome: ShareOutcome) {
+        if shareOverPanel {
+            // The panel is still up under it. Closing it ends the export
+            // (`shareAfterExport`), unless a Photos retry is on offer.
+            shareOverPanel = false
+            if ExportFlow.closesPanelAfterShare(outcome: outcome, sharedSongID: sharedSongID,
+                                                currentSongID: studio.song.id) {
+                showingExport = false
+            }
+            sharedSongID = nil
+            return
+        }
         if ExportFlow.reopensExportAfterShare(outcome: outcome, sharedSongID: sharedSongID,
                                               currentSongID: studio.song.id) {
             showingExport = true
@@ -1250,11 +1326,24 @@ struct ContentView: View {
             menuButton(layout)
                 .popover(isPresented: $showingExport,
                          attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
-                    ExportSheet(studio: studio, popover: layout.isRegularWidth)
+                    ExportSheet(studio: studio, popover: layout.isRegularWidth,
+                                sharing: showingShare && shareOverPanel)
                         .presentationCompactAdaptation(.sheet)
-                        // A popover has no `onDismiss:`, and the share sheet
-                        // can't be presented until this is off screen.
-                        .onDisappear { shareAfterExport() }
+                        // On iOS the finished export's share sheet comes up
+                        // over the panel (`ExportFlow.sharesOverPanel`).
+                        .sheet(isPresented: Binding(get: { showingShare && shareOverPanel },
+                                                    set: { showingShare = $0 }),
+                               onDismiss: exportShareDismissed) {
+                            exportShareSheet
+                        }
+                        .onAppear { exportPanelOnScreen = true }
+                        // A popover has no `onDismiss:`, and elsewhere the
+                        // share sheet can't be presented until this is off
+                        // screen.
+                        .onDisappear {
+                            exportPanelOnScreen = false
+                            shareAfterExport()
+                        }
                 }
         }
         .padding(.horizontal, 12)

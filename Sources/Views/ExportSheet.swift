@@ -306,6 +306,21 @@ enum ExportControls {
     }
 }
 
+/// What sits where the Export button does: the button, the progress of the
+/// render it started, or, once that render has left a file, a line saying
+/// the share sheet is on its way. On iOS that sheet comes up over the panel
+/// (`ExportFlow.sharesOverPanel`) and takes a couple of seconds to appear.
+enum ExportActionRow: Equatable {
+    case button, progress, openingShare
+
+    static let openingShareText = "Getting it ready to share…"
+
+    static func state(isExporting: Bool, startedAttempt: Int?, hasFile: Bool) -> ExportActionRow {
+        if isExporting { return .progress }
+        return startedAttempt != nil && hasFile ? .openingShare : .button
+    }
+}
+
 /// Export options, and the progress of the render they kick off.
 ///
 /// A sheet rather than more items in the ••• menu: the render can take real
@@ -318,6 +333,10 @@ struct ExportSheet: View {
     /// from the environment: a popover's content is handed a compact size
     /// class whatever the window behind it is.
     var popover = false
+    /// The finished export's share sheet is up over this panel. When it goes
+    /// and the panel is still here (the share was backed out of), the Export
+    /// button comes back for another try.
+    var sharing = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Separate from `studio.isExporting`: SwiftUI can miss a render that starts
@@ -527,6 +546,18 @@ struct ExportSheet: View {
         .accessibilityValue(ExportAnnouncement.progressValue(format: format, progress: studio.exportProgress) ?? "")
     }
 
+    /// The render is done and the share sheet is on its way. One element for
+    /// VoiceOver, which the share sheet takes over from when it comes up.
+    private var openingShareRow: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .tint(Theme.dim)
+            Text(ExportActionRow.openingShareText)
+                .foregroundStyle(Theme.dim)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private var cancelButton: some View {
         Button("Cancel export", role: .destructive) {
             studio.cancelExport()
@@ -564,10 +595,15 @@ struct ExportSheet: View {
                     if ExportControls.showsStyle(format) { styleSection }
 
                     Section {
-                        if studio.isExporting {
+                        switch ExportActionRow.state(isExporting: studio.isExporting,
+                                                     startedAttempt: startedAttempt,
+                                                     hasFile: studio.exportURL != nil) {
+                        case .progress:
                             progressRow
                             cancelButton
-                        } else {
+                        case .openingShare:
+                            openingShareRow
+                        case .button:
                             Button {
                                 guard startedAttempt == nil else { return }
                                 startedAttempt = studio.export()
@@ -649,6 +685,11 @@ struct ExportSheet: View {
                                                    completedAttempt: completedAttempt,
                                                    producedFile: studio.exportURL != nil) else { return }
             startedAttempt = nil
+        }
+        // A share backed out of leaves the panel up: the file it offered
+        // stays, and the button is back for another export.
+        .onChange(of: sharing) { _, isSharing in
+            if !isSharing { startedAttempt = nil }
         }
         .onChange(of: studio.isExporting) { _, exporting in
             // Let go when the render ends, so the next one setting it true
