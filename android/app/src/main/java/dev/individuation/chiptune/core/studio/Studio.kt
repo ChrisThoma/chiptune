@@ -365,14 +365,25 @@ class Studio(
     // MARK: Saving
 
     /** Writes a song, surfacing a failure instead of dropping it. */
-    private fun save(song: Song, makeCurrent: Boolean = true): Boolean = try {
-        store.save(song, makeCurrent)
-        storageError = null
-        countForReview(song)
-        true
-    } catch (e: Exception) {
-        storageError = WriteFailureMessage.save(song.name, e)
-        false
+    private fun save(song: Song, makeCurrent: Boolean = true): Boolean {
+        // A title cleared mid-edit is not a committed name: write the one it
+        // had before, so a relaunch or a Home press with the field empty
+        // doesn't turn the song into "Untitled".
+        val held = nameBeforeBlank
+        val written = if (held != null && held.first == song.id && SwiftText.trimWhitespaces(song.name).isEmpty()) {
+            song.copy(name = held.second)
+        } else {
+            song
+        }
+        return try {
+            store.save(written, makeCurrent)
+            storageError = null
+            countForReview(written)
+            true
+        } catch (e: Exception) {
+            storageError = WriteFailureMessage.save(written.name, e)
+            false
+        }
     }
 
     /** A song the user started counts the first time it's saved with notes. A
@@ -1253,7 +1264,14 @@ class Studio(
     fun setSongName(typed: String) {
         // One line as it's typed: a pasted line break becomes a space now,
         // not only when the song is next loaded.
-        val name = NameCap.edit(song.name, NameNumbering.singleLine(typed), Song.MAX_NAME_LENGTH)
+        val oneLine = NameNumbering.singleLine(typed)
+        if (oneLine == song.name) return
+        if (SwiftText.trimWhitespaces(oneLine).isEmpty()) {
+            if (SwiftText.trimWhitespaces(song.name).isNotEmpty()) nameBeforeBlank = song.id to song.name
+        } else {
+            nameBeforeBlank = null
+        }
+        val name = NameCap.edit(song.name, oneLine, Song.MAX_NAME_LENGTH)
         if (name == song.name) return
         if (nameAtEditStart?.first != song.id) nameAtEditStart = song.id to song.name
         checkpoint(run = CheckpointRun.RENAME)
@@ -1264,6 +1282,12 @@ class Studio(
      * edit numbers a clash only when this edit made it. Tapping in and out
      * must leave a name an older build let two songs share alone. */
     private var nameAtEditStart: Pair<UUID, String>? = null
+
+    /** The last real name of the open song while its title field is blank or
+     * whitespace, so saves in that window keep it. Cleared when editing ends
+     * or a real name is typed; scoped to the song's id, so it never names
+     * another song. */
+    private var nameBeforeBlank: Pair<UUID, String>? = null
 
     /** Ends a title-bar rename: trims, restores the previous name if nothing
      * is left, and closes the run. */
@@ -1293,6 +1317,7 @@ class Studio(
             saveNow()
         } finally {
             history.endRun()
+            nameBeforeBlank = null
         }
     }
 

@@ -206,9 +206,12 @@ object ExportFlow {
     /** A panel dismissed mid-render cancels the render. A panel that leaves
      * the composition while Export is still the surface up was only rebuilt
      * (a font size or density change makes the sheet build a new window), so
-     * the render goes on. */
-    fun afterPanelDisappeared(isExporting: Boolean, stillPresented: Boolean): Boolean =
-        isExporting && !stillPresented
+     * the render goes on. A panel torn down with its activity
+     * ([activityGoing]: finishing, or recreated by a change it doesn't
+     * handle in place) cancels: Export is not restored on the new activity,
+     * so the render would go on with nothing on screen to show or stop it. */
+    fun afterPanelDisappeared(isExporting: Boolean, stillPresented: Boolean, activityGoing: Boolean = false): Boolean =
+        isExporting && (!stillPresented || activityGoing)
 }
 
 /** Which render progress reports are worth a new [StudioState]. A video

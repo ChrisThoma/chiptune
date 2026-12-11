@@ -71,11 +71,11 @@ fun AppRoot(model: StudioViewModel, screenshotMode: ScreenshotMode?) {
     // A song opened with Chiptune waits for the Studio, as iOS's pendingImport does.
     LaunchedEffect(studio, pending) {
         val ready = studio
-        val uri = pending
+        val entry = pending
         // An activity that is closing leaves the file for the one opening.
         val closing = (context as? android.app.Activity)?.isFinishing == true
-        if (ready != null && uri != null && !closing && incoming.consume(uri)) {
-            SongImporter.import(context, ready, uri)
+        if (ready != null && entry != null && !closing && incoming.consume(entry)) {
+            SongImporter.import(context, ready, entry.value)
         }
     }
     var screenshotApplied by rememberSaveable { mutableStateOf(false) }

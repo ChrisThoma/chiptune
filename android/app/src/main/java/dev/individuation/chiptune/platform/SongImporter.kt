@@ -8,6 +8,7 @@ import dev.individuation.chiptune.core.model.SongDecodeException
 import dev.individuation.chiptune.core.studio.Studio
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -64,25 +65,35 @@ object SongImporter {
 /** Song URIs that arrived (VIEW/SEND) and wait for the Studio, as iOS's `pendingImport`.
  * Every activity's root watches this app-wide queue, and during a relaunch two
  * activities are alive at once, so a file is imported only by whoever
- * [consume]s it first, and a second file arriving early waits its turn. */
+ * [consume]s it first, and a second file arriving early waits its turn.
+ *
+ * Each offer is its own [Entry], numbered in arrival order, so the same file
+ * sent twice is two different heads: taking the first changes [pending], and
+ * AppRoot's effect keyed on it runs again for the second (and everything
+ * queued behind it) instead of stalling. */
 class IncomingImports<T : Any> {
-    private val queue = MutableStateFlow<List<T>>(emptyList())
+    /** One delivery of [value]; [seq] tells two deliveries of the same file apart. */
+    data class Entry<T : Any>(val seq: Long, val value: T)
 
-    /** The file to import next, if any. */
-    val pending: Flow<T?> = queue.map { it.firstOrNull() }.distinctUntilChanged()
+    private val queue = MutableStateFlow<List<Entry<T>>>(emptyList())
+    private val nextSeq = AtomicLong()
 
-    /** The file to import next, if any, right now. */
-    fun peek(): T? = queue.value.firstOrNull()
+    /** The delivery to import next, if any. */
+    val pending: Flow<Entry<T>?> = queue.map { it.firstOrNull() }.distinctUntilChanged()
+
+    /** The delivery to import next, if any, right now. */
+    fun peek(): Entry<T>? = queue.value.firstOrNull()
 
     fun offer(uri: T) {
-        queue.update { it + uri }
+        val entry = Entry(nextSeq.getAndIncrement(), uri)
+        queue.update { it + entry }
     }
 
-    /** True for exactly one caller per offered file: that caller imports it. */
-    fun consume(uri: T): Boolean {
+    /** True for exactly one caller per offered delivery: that caller imports it. */
+    fun consume(entry: Entry<T>): Boolean {
         while (true) {
             val current = queue.value
-            if (current.firstOrNull() != uri) return false
+            if (current.firstOrNull() != entry) return false
             if (queue.compareAndSet(current, current.drop(1))) return true
         }
     }

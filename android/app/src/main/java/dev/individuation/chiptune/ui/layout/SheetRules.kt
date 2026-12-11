@@ -323,8 +323,10 @@ object SongListCopy {
     fun deleteTitle(name: String): String = "Delete \u201c$name\u201d?"
 
     /** `120 BPM \u00b7 3 patterns \u00b7 Oct 9, 2026`: no clock, so a long
-     * song doesn't wrap on a narrow phone. */
-    fun detail(song: Song, locale: Locale = Locale.getDefault(), zone: ZoneId = ZoneId.systemDefault()): String =
+     * song doesn't wrap on a narrow phone. [locale] is the configuration's
+     * (no default), since a language change is handled without recreating
+     * the activity and the process default may lag it. */
+    fun detail(song: Song, locale: Locale, zone: ZoneId = ZoneId.systemDefault()): String =
         "${Format.bpm(song.tempo)} \u00b7 ${Format.count(song.patterns.size, "pattern")} \u00b7 ${date(song.modified, locale, zone)}"
 
     /** `Date.formatted(date: .abbreviated, time: .omitted)`; [modified] is

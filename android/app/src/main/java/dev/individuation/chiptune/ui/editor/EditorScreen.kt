@@ -265,7 +265,8 @@ private fun HardwareKeysHook(keys: EditorKeyHandler) {
     }
 }
 
-private fun Context.findActivity(): Activity? {
+/** The activity behind this context, through any wrappers (a sheet's window has its own). */
+internal fun Context.findActivity(): Activity? {
     var c: Context? = this
     while (c is ContextWrapper) {
         if (c is Activity) return c

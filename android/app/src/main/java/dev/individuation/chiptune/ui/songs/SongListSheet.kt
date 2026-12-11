@@ -53,6 +53,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -342,7 +343,9 @@ private fun SongRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(SongListCopy.detail(song), style = chipFont(11f, FontWeight.Normal), color = ChipColors.dim, maxLines = 1)
+                        // The configuration's locale, read here so a language change
+                        // handled in place redraws the date in the new language.
+                        Text(SongListCopy.detail(song, LocalConfiguration.current.locales[0]), style = chipFont(11f, FontWeight.Normal), color = ChipColors.dim, maxLines = 1)
                     }
                     if (isOpen) Text("OPEN", style = chipFont(11f, FontWeight.Bold), color = ChipColors.accentGreen)
                 }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import dev.individuation.chiptune.core.studio.ExportFlow
 import dev.individuation.chiptune.ui.editor.BarPill
 import dev.individuation.chiptune.ui.editor.ChipSheet
 import dev.individuation.chiptune.ui.editor.Editor
+import dev.individuation.chiptune.ui.editor.findActivity
 import dev.individuation.chiptune.ui.editor.Presented
 import dev.individuation.chiptune.ui.editor.ErrorDialog
 import dev.individuation.chiptune.ui.editor.FormButtonRow
@@ -141,10 +143,12 @@ fun ExportPanel(editor: Editor, onDismiss: () -> Unit) {
                 previous = if (exporting) now else 0.0
             }
     }
+    val activity = LocalContext.current.findActivity()
     DisposableEffect(Unit) {
         onDispose {
             val stillPresented = editor.presentation.current == Presented.Export
-            if (ExportFlow.afterPanelDisappeared(studio.isExporting, stillPresented)) studio.cancelExport()
+            val activityGoing = activity != null && (activity.isFinishing || activity.isChangingConfigurations)
+            if (ExportFlow.afterPanelDisappeared(studio.isExporting, stillPresented, activityGoing)) studio.cancelExport()
         }
     }
 

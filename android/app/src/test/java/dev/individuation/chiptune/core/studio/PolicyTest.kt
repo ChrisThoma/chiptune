@@ -237,6 +237,16 @@ class PolicyTest {
         assertFalse(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = true))
     }
 
+    @Test
+    fun aPanelTornDownWithItsActivityCancelsTheRender() {
+        // A change the activity doesn't handle in place recreates it, and the
+        // Export surface is not restored afterwards (PresentationSnapshot), so
+        // a render left going would run with nothing on screen to show or stop it.
+        assertTrue(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = true, activityGoing = true))
+        assertFalse(ExportFlow.afterPanelDisappeared(isExporting = false, stillPresented = true, activityGoing = true))
+        assertFalse(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = true, activityGoing = false))
+    }
+
     /** The same song in the same format writes the same path, and the
      * file's clear-then-set can fold into no change at all; the attempt
      * counter moves for every finished render. */
