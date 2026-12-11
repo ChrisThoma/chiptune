@@ -31,9 +31,9 @@ device:
 asc:
   app: 6794059658
 play: android/fastlane/metadata/android
-# the Play set is the raw capture, no frame or caption, at the size shoot.sh uses
-plainDevices: [android-phone]
-sizes: { android-phone: [1080, 2160] }
+# the Play sets are the raw captures, no frame or caption, at the sizes shoot.sh uses; only 3-themes has a caption
+plainDevices: [android-phone, android-tablet10]
+sizes: { android-phone: [1080, 2160], android-tablet10: [2560, 1440] }
 locales:
   - en-US
   - de-DE
@@ -46,11 +46,13 @@ devices:
   - duo-inner
   - ipad13-landscape
   - android-phone
+  - android-tablet10
 raw:
   iphone69: AppStore/screenshots/iphone-6.9/{id}.png
   duo-inner: AppStore/screenshots/iphone-duo/{id}.png
   ipad13-landscape: AppStore/screenshots/ipad-13/{id}.png
   android-phone: android/screenshots/phone/{id}.png   # android/Tools/play/shoot.sh writes here
+  android-tablet10: android/screenshots/tablet/{id}.png
 capture:
   - AppStore/shoot.sh "${CHIPTUNE_IPHONE_UDID:?set CHIPTUNE_IPHONE_UDID}" iphone-6.9
   - SHOT_DISPLAY=3 AppStore/shoot.sh "${CHIPTUNE_DUO_UDID:?set CHIPTUNE_DUO_UDID}" iphone-duo landscape
@@ -90,15 +92,15 @@ slides:
       ru: Те же формы волны, что у NES
       th: สร้างจากรูปคลื่นแบบเดียวกับที่ NES ใช้
       uk: З тих самих форм хвилі, які використовувала NES
-    accent: "#4CD9FF"
+    accent: "#FFA040"
   - id: 3-effects
     headline:
       en-US: Bend, slide and wobble notes
       de-DE: Bendings, Slides und Vibrato
-      ja: 音符を|ベンド、スライド、ビブラート
-      ru: Глиссандо, вибрато и бенды
+      ja: ベンド・スライド・|ビブラート
+      ru: Слайд, вибрато и бенды
       th: เบนด์ สไลด์ และ|สั่นโน้ต
-      uk: Глісандо, вібрато й бенди
+      uk: Слайд, вібрато й бенди
     subline:
       en-US: Hold a note to give it an effect
       de-DE: Halte eine Note, um ihr einen Effekt zu geben
@@ -106,7 +108,7 @@ slides:
       ru: Удерживайте ноту, чтобы добавить эффект
       th: กดโน้ตค้างไว้เพื่อใส่เอฟเฟกต์
       uk: Утримуйте ноту, щоб додати ефект
-    accent: "#FF5973"
+    accent: "#FFCA7C"
   - id: 3-editor
     headline:
       en-US: Shape every sound
@@ -125,7 +127,7 @@ slides:
     devices:
       - iphone69
       - android-phone
-    accent: "#FFC740"
+    accent: "#7FDCC0"
   - id: 3-arrangement
     headline:
       en-US: Turn loops into full songs
@@ -144,7 +146,8 @@ slides:
     devices:
       - duo-inner
       - ipad13-landscape
-    accent: "#B28CFF"
+      - android-tablet10
+    accent: "#DF0FFF"
   - id: 4-arrangement
     headline:
       en-US: Turn loops into full songs
@@ -163,7 +166,7 @@ slides:
     devices:
       - iphone69
       - android-phone
-    accent: "#B28CFF"
+    accent: "#DF0FFF"
   - id: 4-pattern
     headline:
       en-US: Patterns of any length
@@ -182,7 +185,8 @@ slides:
     devices:
       - duo-inner
       - ipad13-landscape
-    accent: "#FFC740"
+      - android-tablet10
+    accent: "#EB84F8"
   - id: 5-export
     headline:
       en-US: Share what you make
@@ -198,7 +202,32 @@ slides:
       ru: Экспортируйте любую песню в WAV, MIDI или видео
       th: ส่งออกเพลงใดก็ได้เป็นไฟล์ WAV, MIDI หรือวิดีโอ
       uk: Експортуйте будь-яку пісню у WAV, MIDI чи відео
-    accent: "#66F299"
+    accent: "#3EFFF9"
+  # One tile per editor theme (AppStore/compose/themes_grid.py), drawn without
+  # a device frame. The other slides are each captured in a theme; their accents
+  # are from that theme.
+  - id: 3-themes
+    headline:
+      en-US: 11 color themes
+      de-DE: 11 Farbthemen
+      ja: 11種類の|カラーテーマ
+      ru: 11 цветовых тем
+      th: ธีมสี 11 แบบ
+      uk: 11 кольорових тем
+    subline:
+      en-US: Exported videos use your theme too
+      de-DE: Exportierte Videos nutzen dein Thema auch
+      ja: 書き出す動画にも選んだテーマを使用
+      ru: Видео экспортируются в выбранной теме
+      th: วิดีโอที่ส่งออกใช้ธีมที่คุณเลือกด้วย
+      uk: Відео експортуються у вибраній темі
+    accent: "#FFC740"
+    outlineWidth: 0
+    outlineColour: transparent
+    device:
+      iphone69: { scale: 1.1 }
+      android-phone: { plain: false, scale: 1.1 }
+      android-tablet10: { plain: false, headlineSize: 4.1, captionMargin: [0.0509, 0.0509], scale: 1.04 }
   - id: 6-library
     headline:
       en-US: All your songs in one place
@@ -214,4 +243,4 @@ slides:
       ru: Всё сохраняется во время работы
       th: ทุกอย่างบันทึกอัตโนมัติระหว่างทำงาน
       uk: Усе зберігається під час роботи
-    accent: "#4CD9FF"
+    accent: "#F2A97E"
