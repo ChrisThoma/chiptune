@@ -217,4 +217,25 @@ class NameNumberingStackTest {
         val other = Song.create("Café")
         assertFalse(SongRename.isAllowed("café", UUID.randomUUID(), listOf(other)))
     }
+
+    /** Android's regex engine (ICU) throws on the JVM-only flags `(?U)` and
+     * `(?d)`, so a pattern using one passes every test here and crashes on a
+     * phone. Opening any saved song did, on 2026-12-10. */
+    @Test fun noRegexUsesAFlagAndroidRejects() {
+        val main = java.io.File("src/main/java").takeIf { it.isDirectory } ?: java.io.File("app/src/main/java")
+        val sources = main.walk().filter { it.extension == "kt" }.toList()
+        assertTrue("no sources under ${main.absolutePath}", sources.isNotEmpty())
+        val flag = Regex("""\(\?[a-zA-Z-]*[Ud]""")
+        val bad = sources.filter { f -> f.readLines().any { !it.trim().startsWith("//") && flag.containsMatchIn(it) } }
+        assertEquals(emptyList<String>(), bad.map { it.name })
+    }
+
+    /** The base ends on a character that isn't Unicode whitespace: a
+     * no-break space, a next-line and an ideographic space all count. */
+    @Test fun aBaseEndingInUnicodeSpaceIsNotContinued() {
+        for (space in listOf("\u00A0", "\u0085", "\u3000", "\u2003")) {
+            assertEquals("X$space copy copy", NameNumbering.songCopy("X$space copy", listOf("X$space copy")))
+        }
+        assertEquals("\u66F2 copy 2", NameNumbering.songCopy("\u66F2 copy", listOf("\u66F2 copy")))
+    }
 }

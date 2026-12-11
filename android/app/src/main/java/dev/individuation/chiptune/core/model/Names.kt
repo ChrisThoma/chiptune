@@ -137,11 +137,15 @@ object NameNumbering {
         return match.groupValues[1] to maxOf(n + 1, start)
     }
 
-    // (?U): Unicode \S, as Swift's Regex has. The number pattern's base is
-    // lazy, so it gives the trailing digits up to the number.
-    private val COPY = Regex("""(?U)(.*\S) copy(?: ([0-9]{1,9}))?""")
-    private val IMPORTED = Regex("""(?U)(.*\S) \(imported(?: ([0-9]{1,9}))?\)""")
-    private val NUMBER = Regex("""(?U)(.*?\S)(?: ([0-9]{1,9}))?""")
+    // The base ends on a character that isn't Unicode whitespace, as \S means
+    // in Swift's Regex. Written out because the JVM's \S is ASCII-only and
+    // Android's regex engine throws on the JVM's (?U) flag.
+    // The number pattern's base is lazy, so it gives the trailing digits up to
+    // the number.
+    private const val NON_SPACE = """[^\s\x0B\x85\p{Z}]"""
+    private val COPY = Regex("""(.*$NON_SPACE) copy(?: ([0-9]{1,9}))?""")
+    private val IMPORTED = Regex("""(.*$NON_SPACE) \(imported(?: ([0-9]{1,9}))?\)""")
+    private val NUMBER = Regex("""(.*?$NON_SPACE)(?: ([0-9]{1,9}))?""")
 
     /** `CharacterSet.newlines`: U+000A–U+000D, U+0085, U+2028, U+2029. */
     private fun isLineBreak(cp: Int): Boolean = cp in 0x0A..0x0D || cp == 0x85 || cp == 0x2028 || cp == 0x2029
