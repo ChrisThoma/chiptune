@@ -163,6 +163,8 @@ fun Modifier.plainClickable(
     return this
         .graphicsLayer { alpha = if (pressed) pressedAlpha else 1f }
         .clickable(interaction, indication = null, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = onClick)
+        // clickable(enabled = false) only drops the click; TalkBack still reads the node as enabled.
+        .semantics { if (!enabled) disabled() }
 }
 
 /** Small dark control button of the keyboard row (iOS `PadStyle`): at least
@@ -303,10 +305,10 @@ fun PlainStepper(
                 contentDescription = accessibilityLabel
                 stateDescription = accessibilityValue
                 if (!isEnabled) disabled()
-                customActions = listOf(
-                    CustomAccessibilityAction(PlainStepperRules.INCREMENT_ACTION_NAME) { step(PlainStepperRules.delta(true)); true },
-                    CustomAccessibilityAction(PlainStepperRules.DECREMENT_ACTION_NAME) { step(PlainStepperRules.delta(false)); true },
-                )
+                customActions = PlainStepperRules.actions(value, range, isEnabled).map { name ->
+                    val up = name == PlainStepperRules.INCREMENT_ACTION_NAME
+                    CustomAccessibilityAction(name) { step(PlainStepperRules.delta(up)); true }
+                }
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {

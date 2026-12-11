@@ -58,11 +58,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -304,6 +306,14 @@ private fun PatternChip(
                 menu = false
                 delete()
             }
+            PatternChipActions.reason(canAddPattern, patternCount)?.let { why ->
+                Text(
+                    why,
+                    color = ChipColors.dim,
+                    fontSize = 12.sp,
+                    modifier = Modifier.widthIn(max = 220.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }
@@ -316,6 +326,7 @@ private fun ChipMenuRow(title: String, icon: ImageVector, enabled: Boolean = tru
         leadingIcon = { Icon(icon, contentDescription = null) },
         enabled = enabled,
         onClick = onClick,
+        modifier = Modifier.semantics { if (!enabled) disabled() },
         colors = MenuDefaults.itemColors(
             textColor = color,
             leadingIconColor = color,

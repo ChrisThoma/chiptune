@@ -2,6 +2,7 @@ package dev.individuation.chiptune.ui.layout
 
 import dev.individuation.chiptune.core.audio.ExportOptions
 import dev.individuation.chiptune.core.model.GridCellText
+import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.NameCap
 import dev.individuation.chiptune.core.model.NoteEffect
 import dev.individuation.chiptune.core.model.NoteName
@@ -97,6 +98,12 @@ object PlainStepperRules {
     fun canDecrease(value: Int, range: IntRange, isEnabled: Boolean): Boolean = isEnabled && value > range.first
 
     fun canIncrease(value: Int, range: IntRange, isEnabled: Boolean): Boolean = isEnabled && value < range.last
+
+    /** The custom actions TalkBack may offer: none that cannot move the value. */
+    fun actions(value: Int, range: IntRange, isEnabled: Boolean): List<String> = buildList {
+        if (canIncrease(value, range, isEnabled)) add(INCREMENT_ACTION_NAME)
+        if (canDecrease(value, range, isEnabled)) add(DECREMENT_ACTION_NAME)
+    }
 }
 
 /** TalkBack's increment/decrement, as iOS's `AccessibilityAdjustmentDirection`. */
@@ -150,6 +157,13 @@ object PatternChipActions {
     fun canDuplicate(canAddPattern: Boolean): Boolean = canAddPattern
 
     fun canDelete(patternCount: Int): Boolean = patternCount > 1
+
+    /** Why a row is off, for the line under the menu; null when none is. */
+    fun reason(canAddPattern: Boolean, patternCount: Int): String? = when {
+        !canDuplicate(canAddPattern) -> "A song can hold up to ${Chip.MAX_PATTERNS} patterns."
+        !canDelete(patternCount) -> "A song needs at least one pattern."
+        else -> null
+    }
 
     /** The TalkBack actions, in menu order; the menu shows all four and dims these. */
     fun available(canAddPattern: Boolean, patternCount: Int): List<String> = buildList {

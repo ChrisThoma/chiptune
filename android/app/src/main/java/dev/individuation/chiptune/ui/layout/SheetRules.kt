@@ -10,6 +10,7 @@ import dev.individuation.chiptune.core.model.InstrumentPreset
 import dev.individuation.chiptune.core.model.Song
 import dev.individuation.chiptune.core.model.SongClock
 import dev.individuation.chiptune.core.model.SongRename
+import dev.individuation.chiptune.core.model.SongSection
 import dev.individuation.chiptune.core.model.refusal
 import dev.individuation.chiptune.core.model.Track
 import dev.individuation.chiptune.core.studio.WriteFailureMessage
@@ -307,6 +308,10 @@ object ArrangementCopy {
     /** A song needs a section; the model puts a fresh one back rather than
      * remove the last, so the sheet doesn't offer a delete that does nothing. */
     fun canDelete(sectionCount: Int): Boolean = sectionCount > 1
+
+    /** Said under the list while a section sits at the repeat cap. */
+    fun repeatsLimitNote(repeats: List<Int>): String? =
+        if (repeats.any { it >= SongSection.MAX_REPEATS }) "A section can repeat up to ${SongSection.MAX_REPEATS} times." else null
 }
 
 object SongListCopy {
@@ -355,6 +360,7 @@ object InstrumentEditorCopy {
     const val CHANNEL_CAPTION = "Switching waveform keeps this track's notes and loads the new channel's default sound."
     const val ARPEGGIO_CAPTION = "Cycles through the chord tones fast enough to sound like one voice \u2014 " +
         "the classic way to fake a chord on a single channel."
+    const val TRACK_MINIMUM_FOOTER = "A song needs at least one track."
     val TRACK_LIMIT_FOOTER = "A song can hold up to ${Chip.MAX_TRACKS} tracks."
 
     val VOLUME_RANGE = 0.0..1.0

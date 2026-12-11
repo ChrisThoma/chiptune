@@ -269,7 +269,11 @@ fun InstrumentEditorBody(
             FormCaption(InstrumentEditorCopy.ARPEGGIO_CAPTION)
         }
 
-        FormSection(footer = if (canAddTrack) null else InstrumentEditorCopy.TRACK_LIMIT_FOOTER) {
+        FormSection(footer = when {
+            !canAddTrack -> InstrumentEditorCopy.TRACK_LIMIT_FOOTER
+            trackCount <= 1 -> InstrumentEditorCopy.TRACK_MINIMUM_FOOTER
+            else -> null
+        }) {
             FormButtonRow("Duplicate track", icon = Icons.Filled.LibraryAdd, enabled = canAddTrack, onClick = {
                 studio.duplicateTrack(track)
                 onDismiss()

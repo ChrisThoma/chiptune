@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -380,7 +381,7 @@ private fun MenuRow(
             disabledTextColor = ChipColors.dim,
             disabledLeadingIconColor = ChipColors.dim,
         ),
-        modifier = Modifier.alpha(1f),
+        modifier = Modifier.alpha(1f).semantics { if (!enabled) disabled() },
     )
 }
 

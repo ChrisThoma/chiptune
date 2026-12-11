@@ -312,6 +312,7 @@ private fun ArrangementList(editor: Editor, editing: Boolean) {
         item(key = "add") { AddSectionRow(studio, song) }
         item(key = "summary") {
             FormFooter(ArrangementCopy.summary(song))
+            ArrangementCopy.repeatsLimitNote(song.arrangement.map { it.repeats })?.let { FormFooter(it) }
             Spacer(Modifier.height(18.dp))
         }
         if (song.exceedsChainCapacity) {
