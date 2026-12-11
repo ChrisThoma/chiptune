@@ -68,8 +68,10 @@ class MainActivity : ComponentActivity(), HardwareKeyHost {
         lifecycleScope.launch {
             snapshotFlow { ChipColors.theme }.collect { LaunchThemes.rememberForSplash(this@MainActivity, it) }
         }
-        // A recreated activity still holds the intent that already imported.
-        if (savedInstanceState == null) handleIncoming(intent)
+        // A recreated activity, or one relaunched from Recents, still holds
+        // the intent that already imported.
+        val fromHistory = intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (IncomingSongIntent.isFreshDelivery(savedInstanceState != null, fromHistory)) handleIncoming(intent)
         val screenshot = if (BuildConfig.DEBUG) screenshotMode(intent) else null
         setContent {
             ChiptuneTheme {

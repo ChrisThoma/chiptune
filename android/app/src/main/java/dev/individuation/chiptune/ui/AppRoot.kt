@@ -58,7 +58,7 @@ fun AppRoot(model: StudioViewModel, screenshotMode: ScreenshotMode?) {
     val studio by model.studio.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val incoming = (context.applicationContext as ChiptuneApp).incoming
-    val pending by incoming.pending.collectAsStateWithLifecycle()
+    val pending by incoming.pending.collectAsStateWithLifecycle(initialValue = incoming.peek())
     // The screen stays on while a video renders, so the phone doesn't lock
     // and stop the activity halfway (iOS's isIdleTimerDisabled). Collected
     // whatever the lifecycle, so it is let go even while stopped.
@@ -72,8 +72,9 @@ fun AppRoot(model: StudioViewModel, screenshotMode: ScreenshotMode?) {
     LaunchedEffect(studio, pending) {
         val ready = studio
         val uri = pending
-        if (ready != null && uri != null) {
-            incoming.consume(uri)
+        // An activity that is closing leaves the file for the one opening.
+        val closing = (context as? android.app.Activity)?.isFinishing == true
+        if (ready != null && uri != null && !closing && incoming.consume(uri)) {
             SongImporter.import(context, ready, uri)
         }
     }

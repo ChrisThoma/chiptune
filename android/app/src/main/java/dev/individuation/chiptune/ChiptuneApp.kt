@@ -51,7 +51,7 @@ class ChiptuneApp : Application() {
 
     /** The Studio, once [buildStudio] has run. Main thread only. */
     /** Song files that arrived by VIEW/SEND, waiting for the Studio. */
-    val incoming = IncomingImports()
+    val incoming = IncomingImports<android.net.Uri>()
 
     /** Holds the screen on while a video renders; [AppRoot] watches it.
      * Built on first use, on the main thread, after [onCreate]. */

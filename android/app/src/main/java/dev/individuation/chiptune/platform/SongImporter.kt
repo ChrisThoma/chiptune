@@ -10,7 +10,10 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /** Reads a picked, opened or shared song file, applying the name rule and the size cap. */
 object SongImporter {
@@ -58,16 +61,29 @@ object SongImporter {
     }
 }
 
-/** A song URI that arrived (VIEW/SEND) and waits for the Studio, as iOS's `pendingImport`. */
-class IncomingImports {
-    private val mutablePending = MutableStateFlow<Uri?>(null)
-    val pending: StateFlow<Uri?> = mutablePending.asStateFlow()
+/** Song URIs that arrived (VIEW/SEND) and wait for the Studio, as iOS's `pendingImport`.
+ * Every activity's root watches this app-wide queue, and during a relaunch two
+ * activities are alive at once, so a file is imported only by whoever
+ * [consume]s it first, and a second file arriving early waits its turn. */
+class IncomingImports<T : Any> {
+    private val queue = MutableStateFlow<List<T>>(emptyList())
 
-    fun offer(uri: Uri) {
-        mutablePending.value = uri
+    /** The file to import next, if any. */
+    val pending: Flow<T?> = queue.map { it.firstOrNull() }.distinctUntilChanged()
+
+    /** The file to import next, if any, right now. */
+    fun peek(): T? = queue.value.firstOrNull()
+
+    fun offer(uri: T) {
+        queue.update { it + uri }
     }
 
-    fun consume(uri: Uri) {
-        mutablePending.compareAndSet(uri, null)
+    /** True for exactly one caller per offered file: that caller imports it. */
+    fun consume(uri: T): Boolean {
+        while (true) {
+            val current = queue.value
+            if (current.firstOrNull() != uri) return false
+            if (queue.compareAndSet(current, current.drop(1))) return true
+        }
     }
 }

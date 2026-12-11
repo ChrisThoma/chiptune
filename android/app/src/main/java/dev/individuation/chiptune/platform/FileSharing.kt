@@ -12,6 +12,12 @@ object IncomingSongIntent {
     const val ACTION_VIEW = "android.intent.action.VIEW"
     const val ACTION_SEND = "android.intent.action.SEND"
 
+    /** An activity takes its intent as a new delivery only on a first start:
+     * not when recreated, and not when relaunched from Recents (both still
+     * hold the intent that already imported). */
+    fun isFreshDelivery(savedState: Boolean, launchedFromHistory: Boolean): Boolean =
+        !savedState && !launchedFromHistory
+
     enum class Reason { WRONG_ACTION, NO_URI, WRONG_TYPE }
 
     sealed interface Result {
