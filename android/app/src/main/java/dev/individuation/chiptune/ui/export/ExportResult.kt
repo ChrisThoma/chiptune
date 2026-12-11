@@ -83,6 +83,10 @@ private class PendingShare {
  */
 @Composable
 fun ExportResultDialog(editor: Editor, file: File, title: String, onDismiss: () -> Unit) {
+    // Backing out of the picker or chooser returns here, so the file can still be saved or shared.
+    val backTo: (Boolean) -> Unit = { handedOff ->
+        if (ExportFlow.afterHandOff(handedOff).reopenResult) editor.presentation.open(Presented.ExportResult(file, title))
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChipColors.panelHigh,
@@ -91,11 +95,11 @@ fun ExportResultDialog(editor: Editor, file: File, title: String, onDismiss: () 
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = {
                     onDismiss()
-                    editor.effects.saveToDevice(file, file.name, EditorEffects.mimeTypeFor(file), title)
+                    editor.effects.saveToDevice(file, file.name, EditorEffects.mimeTypeFor(file), title, backTo)
                 }) { Text("Save to device", color = ChipColors.text) }
                 TextButton(onClick = {
                     onDismiss()
-                    editor.effects.shareFile(file, EditorEffects.mimeTypeFor(file))
+                    editor.effects.shareFile(file, EditorEffects.mimeTypeFor(file), backTo)
                 }) { Text("Share\u2026", color = ChipColors.accentGreen) }
             }
         },

@@ -58,9 +58,10 @@ interface EditorEffects {
     /** "Save to device" on a finished export. A video on Android 10 or
      * later goes straight into the Gallery ([ExportSaveRoute]); anything else
      * is a `CreateDocument` of [mimeType] named [suggestedName], then [file]
-     * is copied into it. [songTitle] is the song's own title, which a
+     * is copied into it. [onFinished] runs with false when the picker was
+     * backed out of, true otherwise. [songTitle] is the song's own title, which a
      * failure alert names; the file name is a sanitised form of it. */
-    fun saveToDevice(file: File, suggestedName: String, mimeType: String, songTitle: String)
+    fun saveToDevice(file: File, suggestedName: String, mimeType: String, songTitle: String, onFinished: (Boolean) -> Unit = {})
 
     /** The review prompt, on every third new song: Play's in-app review flow,
      * which decides itself whether anything shows. */
@@ -183,24 +184,35 @@ class AndroidEditorEffects(private val context: Context) : EditorEffects {
         onFinished(false)
     }
 
-    override fun saveToDevice(file: File, suggestedName: String, mimeType: String, songTitle: String) {
+    override fun saveToDevice(file: File, suggestedName: String, mimeType: String, songTitle: String, onFinished: (Boolean) -> Unit) {
         val format = ExportOptions.Format.fromExtension(file.extension)
         if (ExportSaveRoute.route(format, Build.VERSION.SDK_INT) == ExportSaveRoute.Route.GALLERY &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         ) {
             save(file, songTitle, ExportSaveRoute.SAVED_TO_GALLERY) { GallerySaver.saveVideo(context, file, mimeType) }
+            onFinished(true)
             return
         }
         launch(ActivityResultContracts.CreateDocument(mimeType), suggestedName) { uri ->
             if (uri != null) copyInto(file, songTitle, uri)
+            onFinished(uri != null)
         }
     }
 
     private fun copyInto(file: File, songTitle: String, uri: Uri) {
         val resolver = context.contentResolver
         save(file, songTitle, "Saved") {
-            val out = resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no stream")
-            out.use { o -> file.inputStream().use { it.copyTo(o) } }
+            try {
+                val out = resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no stream")
+                out.use { o -> file.inputStream().use { it.copyTo(o) } }
+            } catch (e: Exception) {
+                // The picker already made the document; don't leave it empty or half written.
+                try {
+                    android.provider.DocumentsContract.deleteDocument(resolver, uri)
+                } catch (_: Exception) {
+                }
+                throw e
+            }
         }
     }
 

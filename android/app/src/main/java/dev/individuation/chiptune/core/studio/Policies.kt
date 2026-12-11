@@ -166,6 +166,8 @@ object ExportFlow {
         /** The export is over, so its options go back to the defaults and
          * the next opening starts at WAV, 1x, Seamless loop. */
         val endsFlow: Boolean = false,
+        /** The result dialog comes back: its picker or chooser was backed out of. */
+        val reopenResult: Boolean = false,
     )
 
     fun afterRender(file: File?, exportPresented: Boolean): Step {
@@ -194,6 +196,12 @@ object ExportFlow {
      * it. iOS brings the panel back after a canceled share; nothing does
      * here, so there is no later step to keep the options for. */
     fun afterResultClosed(): Step = Step(endsFlow = true)
+
+    /** What follows Save to device or Share... once the picker or chooser
+     * is done. A completed hand-off leaves the dialog closed; backing out
+     * of it returns to the dialog, so the finished file can still be saved
+     * or shared without exporting again. */
+    fun afterHandOff(handedOff: Boolean): Step = Step(reopenResult = !handedOff)
 
     /** A panel dismissed mid-render cancels the render. A panel that leaves
      * the composition while Export is still the surface up was only rebuilt

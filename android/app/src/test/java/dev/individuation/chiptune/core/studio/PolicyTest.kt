@@ -215,6 +215,16 @@ class PolicyTest {
         assertFalse(ExportFlow.afterResultClosed().shareNow)
     }
 
+    @Test
+    fun backingOutOfTheSavePickerOrShareChooserReturnsToTheResultDialog() {
+        assertTrue(ExportFlow.afterHandOff(handedOff = false).reopenResult)
+    }
+
+    @Test
+    fun aCompletedSaveOrShareLeavesTheResultDialogClosed() {
+        assertFalse(ExportFlow.afterHandOff(handedOff = true).reopenResult)
+    }
+
     @Test fun panelDisappearingMidRenderAsksForACancel() {
         assertTrue(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = false))
         assertFalse(ExportFlow.afterPanelDisappeared(isExporting = false, stillPresented = false))
