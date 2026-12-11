@@ -95,6 +95,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="show differences, change nothing")
     ap.add_argument("--no-images", action="store_true")
+    ap.add_argument("--no-listing", action="store_true",
+                    help="leave the store listing and images alone (upload a bundle before its release goes live)")
     ap.add_argument("--bundle", help="path to a signed .aab to upload")
     ap.add_argument("--track", default="internal")
     args = ap.parse_args()
@@ -111,7 +113,7 @@ def main():
         if not args.check:
             p.call("PUT", f"{e}/details", want)
 
-    for lang in sorted(os.listdir(META)):
+    for lang in ([] if args.no_listing else sorted(os.listdir(META))):
         d = os.path.join(META, lang)
         if not os.path.isdir(d):
             continue
@@ -155,10 +157,13 @@ def main():
                 b = p.call("POST", f"{UPLOAD}/edits/{edit}/bundles?uploadType=media",
                            data=fh.read(), ctype="application/octet-stream")
             code = b["versionCode"]
-            notes = os.path.join(META, "en-US", "changelogs", f"{code}.txt")
             release = {"versionCodes": [str(code)], "status": "draft"}
-            if os.path.exists(notes):
-                release["releaseNotes"] = [{"language": "en-US", "text": read(notes)}]
+            # Every language that has notes for this code, not only en-US.
+            notes = [{"language": lang, "text": read(os.path.join(META, lang, "changelogs", f"{code}.txt"))}
+                     for lang in sorted(os.listdir(META))
+                     if os.path.exists(os.path.join(META, lang, "changelogs", f"{code}.txt"))]
+            if notes:
+                release["releaseNotes"] = notes
             p.call("PUT", f"{e}/tracks/{args.track}", {"track": args.track, "releases": [release]})
             changed.append(f"uploaded versionCode {code} as a draft release on {args.track}")
 
