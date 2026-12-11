@@ -345,7 +345,8 @@ fun PatternRenameSheet(editor: Editor, index: Int, onDismiss: () -> Unit) {
     val studio = editor.studio
     val ui = editor.ui
     val names by remember { derivedStateOf { ui.value.song.patterns.map { it.name } } }
-    var text by remember { mutableStateOf(PatternRenameForm.capped(names.getOrNull(index) ?: "")) }
+    val presentation = editor.presentation
+    val text = presentation.draft ?: PatternRenameForm.capped(names.getOrNull(index) ?: "")
     val focus = remember { FocusRequester() }
     val canRename = PatternRenameForm.canRename(text, names, index.takeIf { it in names.indices })
     fun commit() {
@@ -366,7 +367,7 @@ fun PatternRenameSheet(editor: Editor, index: Int, onDismiss: () -> Unit) {
             ) {
                 BasicTextField(
                     value = text,
-                    onValueChange = { text = PatternRenameForm.capped(it) },
+                    onValueChange = { presentation.draft = PatternRenameForm.capped(it) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = ChipColors.text),
                     cursorBrush = SolidColor(ChipColors.text),

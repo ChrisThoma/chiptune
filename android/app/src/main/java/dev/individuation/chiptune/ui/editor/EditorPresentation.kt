@@ -8,6 +8,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.individuation.chiptune.core.studio.EditorPresentation
@@ -117,8 +119,40 @@ class EditorPresentationState internal constructor(
     private val studio: Studio,
     private val ui: State<StudioState>,
 ) {
-    var current: Presented by mutableStateOf(Presented.None)
-        private set
+    private var shown: Presented by mutableStateOf(Presented.None)
+
+    /** The surface up now. Changing it drops the typed text of the last one. */
+    var current: Presented
+        get() = shown
+        private set(value) {
+            if (value != shown) {
+                draft = null
+                renamingSong = null
+            }
+            shown = value
+        }
+
+    /** Text typed into the open rename or tempo field, kept here (not in the
+     * field) so a rebuilt sheet or a restart gets it back; null until typed. */
+    var draft: String? by mutableStateOf(null)
+
+    /** The song the Songs sheet's rename dialog is open for. */
+    var renamingSong: java.util.UUID? by mutableStateOf(null)
+
+    /** The primitives kept across process death (see [PresentationSnapshot]). */
+    internal fun snapshot(): List<String> = PresentationSnapshot.save(
+        shown, draft, renamingSong,
+        ui.value.song.patterns.map { it.id }, ui.value.song.tracks.map { it.id },
+    )
+
+    internal fun restoreFrom(saved: List<String>) {
+        val r = PresentationSnapshot.restore(
+            saved, ui.value.song.patterns.map { it.id }, ui.value.song.tracks.map { it.id },
+        )
+        current = r.current
+        draft = r.draft
+        renamingSong = r.renamingSong
+    }
 
     /** Where the regular-width popovers hang from (Phase 6). */
     val anchors = PopoverAnchors()
@@ -187,7 +221,18 @@ class EditorPresentationState internal constructor(
  * mirrored into `Studio.setPresented` for the song-bound ones. */
 @Composable
 fun rememberEditorPresentation(studio: Studio, ui: State<StudioState>): EditorPresentationState {
-    val state = remember(studio) { EditorPresentationState(studio, ui) }
+    // Which surface is up, its target and typed text survive the process being
+    // killed in the background; a render, its result and delete confirmations do not.
+    // The key is named: the editor sits under a Crossfade that keys its content
+    // by the Studio object, so the position-derived key differs in each process.
+    val state = rememberSaveable(
+        studio,
+        key = "editorPresentation",
+        saver = Saver<EditorPresentationState, List<String>>(
+            save = { it.snapshot() },
+            restore = { saved -> EditorPresentationState(studio, ui).also { it.restoreFrom(saved) } },
+        ),
+    ) { EditorPresentationState(studio, ui) }
     LaunchedEffect(state) {
         var previous = ui.value.song.id
         snapshotFlow { ui.value.song.id }.distinctUntilChanged().drop(1).collect { id ->

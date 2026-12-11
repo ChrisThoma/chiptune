@@ -186,7 +186,9 @@ private fun TempoStepper(editor: Editor, height: Dp, stretched: Boolean) {
 @Composable
 fun TempoDialog(editor: Editor, onDismiss: () -> Unit) {
     val start = editor.studio.song.tempo.toInt().toString()
-    var text by remember { mutableStateOf(TextFieldValue(start, TextRange(0, start.length))) }
+    val presentation = editor.presentation
+    val typed = presentation.draft ?: start
+    var text by remember { mutableStateOf(TextFieldValue(typed, TextRange(0, typed.length))) }
     val focus = remember { FocusRequester() }
     fun set() {
         TempoInput.parse(text.text)?.let { editor.studio.setTempo(it) }
@@ -202,7 +204,7 @@ fun TempoDialog(editor: Editor, onDismiss: () -> Unit) {
                 Text("40 to 300 BPM", color = ChipColors.text)
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    onValueChange = { text = it; presentation.draft = it.text },
                     singleLine = true,
                     placeholder = { Text("BPM") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),

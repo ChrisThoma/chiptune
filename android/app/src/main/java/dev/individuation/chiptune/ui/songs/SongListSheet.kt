@@ -129,7 +129,9 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
     val ui = editor.ui
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<Song?>(null) }
-    var renaming by remember { mutableStateOf<Song?>(null) }
+    val presentation = editor.presentation
+    var loaded by remember { mutableStateOf(false) }
+    val renaming = songs.firstOrNull { it.id == presentation.renamingSong }
     val claimed = remember { Claimed() }
     val swipe = remember { SwipeRevealGroup() }
     val currentID by remember { derivedStateOf { ui.value.song.id } }
@@ -139,6 +141,7 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
 
     fun reload() {
         songs = studio.loadLibrary()
+        loaded = true
         // A notice still waiting for the editor moves onto this sheet.
         studio.unreadableSongsNotice?.let {
             studio.unreadableSongsNotice = null
@@ -146,10 +149,18 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { reload() }
+    // The song a restored rename was for is gone: close it without acting.
+    LaunchedEffect(loaded, songs, presentation.renamingSong) {
+        if (loaded && presentation.renamingSong != null && songs.none { it.id == presentation.renamingSong }) {
+            presentation.renamingSong = null
+            presentation.draft = null
+        }
+    }
     LaunchedEffect(importError) { if (importError != null) claimed.claimImport(studio) }
 
     fun rename(song: Song) {
-        renaming = song
+        presentation.draft = null
+        presentation.renamingSong = song.id
     }
     fun duplicate(song: Song) {
         studio.duplicate(song)
@@ -221,15 +232,18 @@ fun SongListPanel(editor: Editor, onDismiss: () -> Unit) {
     renaming?.let { song ->
         RenameSongDialog(
             song = song,
+            text = presentation.draft ?: song.name,
+            onTextChange = { presentation.draft = it },
             canRename = { SongListCopy.canRename(it, songs, song.id) },
             renameMessage = { SongListCopy.renameMessage(it, songs, song.id) },
             onRename = { name ->
                 studio.rename(song, name)
                 claimed.claimSave(studio)
-                renaming = null
+                presentation.renamingSong = null
+                presentation.draft = null
                 reload()
             },
-            onDismiss = { renaming = null },
+            onDismiss = { presentation.renamingSong = null; presentation.draft = null },
         )
     }
     claimed.save?.let { ErrorDialog("Save failed", it) { claimed.save = null } }
@@ -352,12 +366,13 @@ private fun SongRow(
 @Composable
 private fun RenameSongDialog(
     song: Song,
+    text: String,
+    onTextChange: (String) -> Unit,
     canRename: (String) -> Boolean,
     renameMessage: (String) -> String?,
     onRename: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by remember(song.id) { mutableStateOf(song.name) }
     val focus = remember { FocusRequester() }
     val enabled = canRename(text)
     val message = renameMessage(text)
@@ -372,7 +387,7 @@ private fun RenameSongDialog(
                         value = text,
                         // Past the cap the keystroke or the rest of a paste is
                         // refused, so it never shows (as iOS's rename field does).
-                        onValueChange = { text = NameCap.edit(text, it, Song.MAX_NAME_LENGTH) },
+                        onValueChange = { onTextChange(NameCap.edit(text, it, Song.MAX_NAME_LENGTH)) },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = ChipColors.text),
                         cursorBrush = SolidColor(ChipColors.text),
