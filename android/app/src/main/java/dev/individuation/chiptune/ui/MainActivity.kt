@@ -3,6 +3,7 @@ package dev.individuation.chiptune.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.view.KeyEvent
@@ -52,9 +53,7 @@ class MainActivity : ComponentActivity(), HardwareKeyHost {
         // lock at 600 dp and wider anyway). Before super, so the first frame
         // is already upright. A recreated activity (a foldable opening)
         // checks again.
-        if (resources.configuration.smallestScreenWidthDp < SizeClass.REGULAR_MIN_WIDTH_DP) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        applyOrientationPolicy()
         // Dark window, so light icons: SystemBarStyle.dark keeps them light.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -79,6 +78,26 @@ class MainActivity : ComponentActivity(), HardwareKeyHost {
                 AppRoot(model, screenshot)
             }
         }
+    }
+
+    /** The manifest lists the configuration changes this activity handles in
+     * place (font scale, density, dark mode, window size), so open dialogs,
+     * sheets and a running render survive them; Compose re-reads the new
+     * configuration itself. A foldable opening changes the screen class, so
+     * the phone lock is checked again here. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyOrientationPolicy()
+    }
+
+    @SuppressLint("SourceLockedOrientationActivity")
+    private fun applyOrientationPolicy() {
+        requestedOrientation =
+            if (resources.configuration.smallestScreenWidthDp < SizeClass.REGULAR_MIN_WIDTH_DP) {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
     }
 
     override fun onNewIntent(intent: Intent) {
