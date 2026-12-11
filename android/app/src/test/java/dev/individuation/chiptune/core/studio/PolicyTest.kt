@@ -216,8 +216,15 @@ class PolicyTest {
     }
 
     @Test fun panelDisappearingMidRenderAsksForACancel() {
-        assertTrue(ExportFlow.afterPanelDisappeared(isExporting = true))
-        assertFalse(ExportFlow.afterPanelDisappeared(isExporting = false))
+        assertTrue(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = false))
+        assertFalse(ExportFlow.afterPanelDisappeared(isExporting = false, stillPresented = false))
+    }
+
+    @Test
+    fun aPanelRebuiltInPlaceKeepsTheRender() {
+        // A font size or density change rebuilds the sheet's window while the
+        // Export surface is still up; that is not a dismissal.
+        assertFalse(ExportFlow.afterPanelDisappeared(isExporting = true, stillPresented = true))
     }
 
     /** The same song in the same format writes the same path, and the

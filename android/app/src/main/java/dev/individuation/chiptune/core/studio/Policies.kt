@@ -195,8 +195,12 @@ object ExportFlow {
      * here, so there is no later step to keep the options for. */
     fun afterResultClosed(): Step = Step(endsFlow = true)
 
-    /** A panel dismissed mid-render cancels the render. */
-    fun afterPanelDisappeared(isExporting: Boolean): Boolean = isExporting
+    /** A panel dismissed mid-render cancels the render. A panel that leaves
+     * the composition while Export is still the surface up was only rebuilt
+     * (a font size or density change makes the sheet build a new window), so
+     * the render goes on. */
+    fun afterPanelDisappeared(isExporting: Boolean, stillPresented: Boolean): Boolean =
+        isExporting && !stillPresented
 }
 
 /** Which render progress reports are worth a new [StudioState]. A video

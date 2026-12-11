@@ -55,6 +55,7 @@ import dev.individuation.chiptune.core.studio.ExportFlow
 import dev.individuation.chiptune.ui.editor.BarPill
 import dev.individuation.chiptune.ui.editor.ChipSheet
 import dev.individuation.chiptune.ui.editor.Editor
+import dev.individuation.chiptune.ui.editor.Presented
 import dev.individuation.chiptune.ui.editor.ErrorDialog
 import dev.individuation.chiptune.ui.editor.FormButtonRow
 import dev.individuation.chiptune.ui.editor.FormColors
@@ -142,7 +143,8 @@ fun ExportPanel(editor: Editor, onDismiss: () -> Unit) {
     }
     DisposableEffect(Unit) {
         onDispose {
-            if (ExportFlow.afterPanelDisappeared(studio.isExporting)) studio.cancelExport()
+            val stillPresented = editor.presentation.current == Presented.Export
+            if (ExportFlow.afterPanelDisappeared(studio.isExporting, stillPresented)) studio.cancelExport()
         }
     }
 
