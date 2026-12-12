@@ -104,7 +104,12 @@ final class ExportActionRowTests: XCTestCase {
 /// Duo's inner display left it half off the bottom; a sheet keeps it inline.
 final class ExportActionPlacementTests: XCTestCase {
     func testAPopoverPinsTheButton() {
+        #if os(macOS)
+        // The Mac's grouped form draws its own rows, so it never pins.
+        XCTAssertFalse(ExportActionPlacement.pinned(popover: true))
+        #else
         XCTAssertTrue(ExportActionPlacement.pinned(popover: true))
+        #endif
     }
 
     func testASheetKeepsItInTheForm() {
