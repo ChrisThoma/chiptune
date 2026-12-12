@@ -40,6 +40,10 @@ menu explains the controls, with a (?) on the Arrangement and Sound sheets.
 Rate Chiptune, in the same menu, opens the App Store's review page on iOS and
 the Play listing on Android.
 
+Theme, also in that menu, picks one of eleven color themes for the editor.
+Video exports draw the song in the theme that was on when you started the
+export.
+
 ## Exporting
 
 Any song exports to a WAV of the entire arrangement, played 1 to 16 times over,
@@ -56,6 +60,10 @@ Every export starts at WAV, once, Seamless loop. A WAV can end two ways:
   a sampler, a DAW or a video.
 - **Ring out:** the file plays on after the last pass until the final notes
   fade, so it ends like a finished track.
+
+On iPhone, iPad and Mac, **Separate tracks** writes one WAV for each track
+instead, to mix in another app. Muted tracks get no file. On the Mac the files
+go into a folder; on iPhone and iPad they go to the share sheet.
 
 A song can also export as a video of it playing: a 1080×1920, 30 fps mp4 for
 Instagram, TikTok or YouTube, with the song's audio, which always rings out at
@@ -99,6 +107,9 @@ With a hardware keyboard attached, the grid works like a tracker:
 - The `A W S E D F T G Y H U J K` row enters notes, and `Z`/`X` change the octave.
 - Delete clears a step. `\` arms a rest, like the REST key on screen, and
   Return writes whatever the on-screen keyboard has selected.
+- Shift and the arrows select steps. `⌘X`, `⌘C` and `⌘V` cut, copy and paste
+  them, and Option with Up or Down moves the selected notes a semitone (add
+  Shift for an octave).
 
 ## Mac
 
