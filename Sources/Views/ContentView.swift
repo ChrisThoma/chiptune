@@ -436,7 +436,10 @@ struct ContentView: View {
     /// running app — so it's read once rather than per menu open.
     private let build = BuildStamp()
 
-    var body: some View {
+    /// `body` is built in three pieces, `editorRoot`, then
+    /// `editorWithPresentations`, then the alerts in `body`. As one modifier
+    /// chain, CI's pinned Xcode 16.4 type checker ran out of time on it.
+    private var editorRoot: some View {
         // The window decides the metrics, so the layout has to be read from
         // the actual size rather than the device: an iPad in a Split View
         // slice gets the phone layout, and a rotation swaps arrangements.
@@ -519,6 +522,11 @@ struct ContentView: View {
             confirmClearPattern: { confirmClearPattern() },
             canChangeSong: EditorPresentation.canChangeSong(songBoundPresented: songBoundPresented),
             canChangeSongNow: { EditorPresentation.canChangeSong(songBoundPresented: songBoundPresented) }))
+    }
+
+    /// `editorRoot` with its sheets and what opening another song closes.
+    private var editorWithPresentations: some View {
+        editorRoot
         .sheet(isPresented: $showingSongs) {
             SongListView(studio: studio)
         }
@@ -595,6 +603,10 @@ struct ContentView: View {
         .onChange(of: studio.dismissRequests) { _, _ in
             closePresentation()
         }
+    }
+
+    var body: some View {
+        editorWithPresentations
         .alert(
             pendingClearPatternIndex.map { "Clear pattern \(studio.song.patterns[safe: $0]?.name ?? "")?" } ?? "",
             isPresented: Binding(get: { pendingClearPatternIndex != nil },
