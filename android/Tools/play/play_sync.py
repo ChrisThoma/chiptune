@@ -99,6 +99,8 @@ def main():
                     help="leave the store listing and images alone (upload a bundle before its release goes live)")
     ap.add_argument("--bundle", help="path to a signed .aab to upload")
     ap.add_argument("--track", default="internal")
+    ap.add_argument("--promote", metavar="CODE",
+                    help="roll out the draft release with this versionCode on production to everyone, keeping its notes")
     args = ap.parse_args()
 
     p = Play()
@@ -166,6 +168,17 @@ def main():
                 release["releaseNotes"] = notes
             p.call("PUT", f"{e}/tracks/{args.track}", {"track": args.track, "releases": [release]})
             changed.append(f"uploaded versionCode {code} as a draft release on {args.track}")
+
+    if args.promote:
+        track = p.call("GET", f"{e}/tracks/production")
+        drafts = [r for r in track.get("releases", []) if r.get("versionCodes") == [args.promote]]
+        if not drafts:
+            raise SystemExit(f"no release with versionCode {args.promote} on production")
+        release = {k: v for k, v in drafts[0].items() if k != "userFraction"}
+        changed.append(f"production: {release.get('name')} ({args.promote}) {release['status']} -> completed")
+        if not args.check:
+            release["status"] = "completed"
+            p.call("PUT", f"{e}/tracks/production", {"track": "production", "releases": [release]})
 
     print("\n".join(changed) if changed else "nothing to change")
     if args.check:
