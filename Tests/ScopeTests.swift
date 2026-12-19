@@ -77,6 +77,17 @@ final class ScopeTests: XCTestCase {
         }
     }
 
+    /// Ten minutes of one track's part is about 106 MB, so a track the
+    /// arrangement never plays a note on doesn't get one.
+    func testOnlyTracksThatPlayANoteGetAPart() {
+        var song = Song(name: "One track")
+        song.patterns[0].rows[0][0] = 60
+        XCTAssertGreaterThan(song.tracks.count, 1)
+        XCTAssertEqual(WavExport.scopeTracks(in: song), [0])
+        song.tracks[0].muted = true
+        XCTAssertEqual(WavExport.scopeTracks(in: song), [])
+    }
+
     func testReadingPastEitherEndGivesSilence() {
         let audio = ScopeAudio(tracks: [[0.5, 0.25]])
         XCTAssertEqual(audio.samples(track: 0, from: -1, count: 4), [0, 0.5, 0.25, 0])
@@ -130,6 +141,20 @@ final class ScopeTests: XCTestCase {
         let audio = ScopeAudio(tracks: [[Float](repeating: 0, count: 5000)])
         let points = ScopeTrace.points(audio, track: 0, sample: 0, window: window, pitched: true)
         XCTAssertTrue(points.allSatisfy { $0 == 0 })
+    }
+
+    /// The search for the wave's rise runs past the frame, and used to find
+    /// the next note while this frame was still silent.
+    func testANoteIsNotDrawnBeforeTheFrameItSoundsIn() {
+        let silence = [Float](repeating: 0, count: 2205)
+        let audio = ScopeAudio(tracks: [silence + square(hz: 441)])
+        for pitched in [true, false] {
+            let before = ScopeTrace.points(audio, track: 0, sample: 0, window: window, pitched: pitched)
+            XCTAssertGreaterThan(before.count, 1)
+            XCTAssertTrue(before.allSatisfy { $0 == 0 }, "pitched \(pitched)")
+            let during = ScopeTrace.points(audio, track: 0, sample: 1470, window: window, pitched: pitched)
+            XCTAssertEqual(during.map(abs).max() ?? 0, 1, accuracy: 0.001, "pitched \(pitched)")
+        }
     }
 
     // MARK: Layout

@@ -70,6 +70,10 @@ enum ScopeTrace {
         var longest: Double
     }
 
+    /// A frame that swings less than this much of the track's loudest moment,
+    /// 60 dB down, is silent. Not zero: the filters trail off after a note.
+    private static let silence: Float = 0.001
+
     /// Heights left to right, -1...1, for the frame that starts at `sample`.
     ///
     /// The trace starts where the wave first rises through zero, so a held
@@ -87,6 +91,12 @@ enum ScopeTrace {
         // Two frames: the lowest notes take longer than one to come round.
         let search = 2 * VideoTimeline.samplesPerFrame
         let near = audio.samples(track: track, from: sample - 1, count: search + longest + 1)
+        let reach = audio.reach(track: track)
+        // Nothing sounds during this frame: flat, or the search would find
+        // the next note and draw it before it plays.
+        let frame = near[1...VideoTimeline.samplesPerFrame]
+        guard let least = frame.min(), let most = frame.max(),
+              (most - least) / 2 > reach * silence else { return [Float](repeating: 0, count: longest) }
         var rises: [Int] = []
         for i in 1...search where near[i - 1] <= 0 && near[i] > 0 { rises.append(i) }
 
@@ -96,7 +106,6 @@ enum ScopeTrace {
             let cycle = Double(gaps[gaps.count / 2])
             count = Int(min(max(cycle * window.cycles, rate * window.shortest), rate * window.longest))
         }
-        let reach = audio.reach(track: track)
         let start = rises.first ?? 1
         let shown = near[start..<(start + count)]
         guard reach > 0, let low = shown.min(), let high = shown.max() else {

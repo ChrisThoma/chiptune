@@ -435,7 +435,7 @@ enum WavExport {
         var song = request.song
         song.normalize()
         precondition(request.options.effectiveTailMode == .ringOut, "a folded head isn't in the raw files")
-        let tracks = song.tracks.indices.prefix(Chip.maxTracks).filter { !MidiExport.isSilent(song.tracks[$0]) }
+        let tracks = scopeTracks(in: song)
         switch renderStreams(request, song: song, stemTracks: tracks, writesMix: true) {
         case .ended(let result): return (result, nil)
         case .done(let rendered):
@@ -451,6 +451,14 @@ enum WavExport {
                 return (.failed(error), nil)
             }
             return (result, ScopeAudio(parts: parts))
+        }
+    }
+
+    /// The tracks with a wave to draw. A muted one, or one with no note in
+    /// the arrangement, has a flat line without a file of zeros behind it.
+    static func scopeTracks(in song: Song) -> [Int] {
+        song.tracks.indices.prefix(Chip.maxTracks).filter {
+            !MidiExport.isSilent(song.tracks[$0]) && MidiExport.reaches($0, of: song, chain: song.chain)
         }
     }
 

@@ -33,7 +33,7 @@ class ScopeAudio(
     private val sounding: List<Boolean>,
 ) : Closeable {
 
-    constructor(song: Song) : this(song.tracks.map { !MidiExport.isSilent(it) })
+    constructor(song: Song) : this(sounding(song))
 
     private class Part(val channel: FileChannel) {
         var count = 0
@@ -124,6 +124,15 @@ class ScopeAudio(
         for (part in parts) runCatching { part?.channel?.close() }
         parts = sounding.map { null }
     }
+
+    companion object {
+        /** Whether each track has a wave to draw. A muted one, or one with no
+         * note in the arrangement, has a flat line without a file of zeros
+         * behind it. */
+        fun sounding(song: Song): List<Boolean> = song.tracks.indices.map {
+            !MidiExport.isSilent(song.tracks[it]) && MidiExport.reaches(it, song, song.chain)
+        }
+    }
 }
 
 /** What one oscilloscope draws on one frame. Port of Swift's `ScopeTrace`. */
@@ -132,6 +141,10 @@ object ScopeTrace {
      * between two lengths in seconds so a high note isn't a solid block and a
      * low one isn't a single edge. */
     data class Window(val cycles: Double, val shortest: Double, val longest: Double)
+
+    /** A frame that swings less than this much of the track's loudest moment,
+     * 60 dB down, is silent. Not zero: the filters trail off after a note. */
+    private const val SILENCE = 0.001f
 
     /** Heights left to right, -1..1, for the frame that starts at [sample].
      *
@@ -149,6 +162,16 @@ object ScopeTrace {
         // Two frames: the lowest notes take longer than one to come round.
         val search = 2 * VideoTimeline.SAMPLES_PER_FRAME
         val near = audio.samples(track, sample - 1, search + longest + 1)
+        val reach = audio.reach(track)
+        // Nothing sounds during this frame: flat, or the search would find
+        // the next note and draw it before it plays.
+        var least = near[1]
+        var most = least
+        for (i in 1..VideoTimeline.SAMPLES_PER_FRAME) {
+            least = min(least, near[i])
+            most = max(most, near[i])
+        }
+        if ((most - least) / 2 <= reach * SILENCE) return FloatArray(longest)
         val rises = (1..search).filter { near[it - 1] <= 0 && near[it] > 0 }
 
         var count = longest
@@ -157,7 +180,6 @@ object ScopeTrace {
             val cycle = gaps[gaps.size / 2].toDouble()
             count = min(max(cycle * window.cycles, rate * window.shortest), rate * window.longest).toInt()
         }
-        val reach = audio.reach(track)
         val points = FloatArray(count)
         if (reach <= 0 || count == 0) return points
         val start = rises.firstOrNull() ?: 1

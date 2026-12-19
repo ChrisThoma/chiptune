@@ -98,6 +98,16 @@ class ScopeTest {
         }
     }
 
+    /** Ten minutes of one track's part is about 106 MB, so a track the
+     * arrangement never plays a note on doesn't get one. */
+    @Test fun onlyTracksThatPlayANoteGetAPart() {
+        val song = TestSongs.empty(tempo = 240.0).setNote(0, 0, 60)
+        assertTrue(song.tracks.size > 1)
+        assertEquals(song.tracks.indices.map { it == 0 }, ScopeAudio.sounding(song))
+        val muted = song.copy(tracks = song.tracks.map { it.copy(muted = true) })
+        assertTrue(ScopeAudio.sounding(muted).none { it })
+    }
+
     /** The parts are unlinked as they are opened, so nothing is left to clean
      * up however the export ends. */
     @Test fun thePartsLeaveNoFiles() {
@@ -188,6 +198,19 @@ class ScopeTest {
 
     @Test fun aSilentTrackIsAFlatLine() {
         audio(FloatArray(5000)).use { audio -> assertTrue(points(audio, 0).all { it == 0f }) }
+    }
+
+    /** The search for the wave's rise runs past the frame, and used to find
+     * the next note while this frame was still silent. */
+    @Test fun aNoteIsNotDrawnBeforeTheFrameItSoundsIn() {
+        audio(FloatArray(2205) + square(441.0)).use { audio ->
+            for (pitched in listOf(true, false)) {
+                val before = points(audio, 0, pitched)
+                assertTrue(before.size > 1)
+                assertTrue("pitched $pitched", before.all { it == 0f })
+                assertEquals("pitched $pitched", 1f, points(audio, 1470, pitched).maxOf { abs(it) }, 0.001f)
+            }
+        }
     }
 
     // MARK: Layout
