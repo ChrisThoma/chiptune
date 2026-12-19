@@ -26,15 +26,17 @@ final class VideoFrameParityTests: XCTestCase {
         return song
     }
 
-    private func frame(style: ExportOptions.VideoStyle) throws -> CGImage {
+    private func frame(style: ExportOptions.VideoStyle, scopes: Bool) throws -> CGImage {
         let song = song()
         var options = ExportOptions()
         options.format = .video
         options.videoStyle = style
+        options.showsScopes = scopes
         let timeline = VideoTimeline(song: song, options: options)
         // The goldens are Classic; the test host shares the app's defaults,
         // so a theme picked on this simulator must not leak in.
-        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: .classic)
+        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: .classic,
+                                          scopes: scopes ? try scopeAudio(song, options) : nil)
         let width = Int(VideoLayout.size.width), height = Int(VideoLayout.size.height)
         // Made as VideoExport makes each frame: sRGB BGRA, flipped so y runs down.
         let context = try XCTUnwrap(CGContext(
@@ -47,6 +49,12 @@ final class VideoFrameParityTests: XCTestCase {
         // note-off among them), notes lit, the progress bar part filled.
         renderer.draw(frame: timeline.totalFrames / 3, in: context)
         return try XCTUnwrap(context.makeImage())
+    }
+
+    private func scopeAudio(_ song: Song, _ options: ExportOptions) throws -> ScopeAudio {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("parity-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try XCTUnwrap(WavExport.renderWithScopes(ExportRequest(song: song, options: options), to: url).1)
     }
 
     // MARK: Fixtures
@@ -123,9 +131,9 @@ final class VideoFrameParityTests: XCTestCase {
         return Difference(max: maxDiff, mean: Double(sum) / Double(a.count), farShare: Double(far) / Double(a.count / 4))
     }
 
-    private func assertMatchesFixture(style: ExportOptions.VideoStyle, name: String,
+    private func assertMatchesFixture(style: ExportOptions.VideoStyle, scopes: Bool = false, name: String,
                                       file: StaticString = #filePath, line: UInt = #line) throws {
-        let drawn = try frame(style: style)
+        let drawn = try frame(style: style, scopes: scopes)
         if shouldRegenerate(name) {
             try writePNG(drawn, to: FixtureFiles.repoDirectory.appendingPathComponent(name))
             print("VideoFrameParityTests: regenerated \(name)")
@@ -153,5 +161,17 @@ final class VideoFrameParityTests: XCTestCase {
 
     func testACartridgeFrameMatchesTheFixture() throws {
         try assertMatchesFixture(style: .cover, name: "video-frame-cartridge.png")
+    }
+
+    func testAGridFrameWithScopesMatchesTheFixture() throws {
+        try assertMatchesFixture(style: .grid, scopes: true, name: "video-frame-grid-scopes.png")
+    }
+
+    func testACartridgeFrameWithScopesMatchesTheFixture() throws {
+        try assertMatchesFixture(style: .cover, scopes: true, name: "video-frame-cartridge-scopes.png")
+    }
+
+    func testAScopesFrameMatchesTheFixture() throws {
+        try assertMatchesFixture(style: .scopes, scopes: true, name: "video-frame-scopes.png")
     }
 }

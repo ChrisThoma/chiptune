@@ -43,7 +43,7 @@ final class VideoExportOptionsTests: XCTestCase {
     }
 
     func testEachStyleHasALabel() {
-        XCTAssertEqual(ExportOptions.VideoStyle.allCases, [.grid, .cover])
+        XCTAssertEqual(ExportOptions.VideoStyle.allCases, [.grid, .cover, .scopes])
         XCTAssertEqual(ExportOptions.VideoStyle.grid.label, "Grid")
         XCTAssertEqual(ExportOptions.VideoStyle.cover.label, "Cartridge")
     }

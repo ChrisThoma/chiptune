@@ -57,7 +57,7 @@ struct ExportOptions: Equatable, Sendable {
         }
     }
 
-    /// How a video draws the song. Both are 1080×1920 with the same audio;
+    /// How a video draws the song. All are 1080×1920 with the same audio;
     /// only the picture differs.
     enum VideoStyle: Equatable, Sendable, CaseIterable {
         /// The pattern grid scrolling past a fixed playing row, as in the app.
@@ -65,11 +65,14 @@ struct ExportOptions: Equatable, Sendable {
         /// A game cartridge whose label carries the title and a bar per
         /// track that pulses on each note. Shown as "Cartridge".
         case cover
+        /// An oscilloscope per track, stacked, and nothing else.
+        case scopes
 
         var label: String {
             switch self {
             case .grid: return "Grid"
             case .cover: return "Cartridge"
+            case .scopes: return "Scopes"
             }
         }
     }
@@ -81,6 +84,9 @@ struct ExportOptions: Equatable, Sendable {
     /// Only read by a video export; kept while another format is picked so
     /// switching back finds the style the user left.
     var videoStyle: VideoStyle = .grid
+    /// Oscilloscopes added to a Grid or Cartridge video. Kept, like
+    /// `videoStyle`, while something that doesn't read it is picked.
+    var showsScopes = false
     /// A WAV per track in a folder, rather than the one mixed file. Kept
     /// while another format is picked, like `videoStyle`, but only a WAV
     /// reads it (`writesStems`).
@@ -90,6 +96,10 @@ struct ExportOptions: Equatable, Sendable {
     /// and a MIDI file already keeps each track as its own part, so the
     /// switch only splits a WAV.
     var writesStems: Bool { format == .wav && separateChannels }
+
+    /// Whether this export's picture has oscilloscopes in it, and so needs
+    /// each track's audio as well as the mix.
+    var drawsScopes: Bool { format == .video && (videoStyle == .scopes || showsScopes) }
 
     /// The ending the render actually uses. A video always rings out: a
     /// seamless loop folds the last notes over the first, which is right on
@@ -406,12 +416,46 @@ enum WavExport {
     static func render(_ request: ExportRequest, to destination: URL? = nil) -> ExportResult {
         var song = request.song
         song.normalize()
-        let rendered: Rendered
         switch renderStreams(request, song: song, stemTracks: nil) {
         case .ended(let result): return result
-        case .done(let done): rendered = done
+        case .done(let rendered):
+            defer { rendered.removeScratch() }
+            return writeMix(rendered, request: request, song: song, to: destination)
         }
-        defer { rendered.removeScratch() }
+    }
+
+    /// `render(_:to:)` for a video with oscilloscopes: the same file, and
+    /// each sounding track's part of it from the same pass. The parts are
+    /// nil when the render didn't succeed.
+    ///
+    /// Their raw files are deleted before this returns. The mapping keeps
+    /// their contents readable until the `ScopeAudio` goes, so a render that
+    /// is canceled or killed later has nothing to clean up.
+    static func renderWithScopes(_ request: ExportRequest, to destination: URL) -> (ExportResult, ScopeAudio?) {
+        var song = request.song
+        song.normalize()
+        precondition(request.options.effectiveTailMode == .ringOut, "a folded head isn't in the raw files")
+        let tracks = song.tracks.indices.prefix(Chip.maxTracks).filter { !MidiExport.isSilent(song.tracks[$0]) }
+        switch renderStreams(request, song: song, stemTracks: tracks, writesMix: true) {
+        case .ended(let result): return (result, nil)
+        case .done(let rendered):
+            defer { rendered.removeScratch() }
+            let result = writeMix(rendered, request: request, song: song, to: destination)
+            guard case .success = result else { return (result, nil) }
+            var parts = [Data?](repeating: nil, count: song.tracks.count)
+            do {
+                for (track, stem) in zip(tracks, rendered.stems) {
+                    parts[track] = try Data(contentsOf: stem.rawURL, options: .alwaysMapped)
+                }
+            } catch {
+                return (.failed(error), nil)
+            }
+            return (result, ScopeAudio(parts: parts))
+        }
+    }
+
+    private static func writeMix(_ rendered: Rendered, request: ExportRequest, song: Song,
+                                 to destination: URL?) -> ExportResult {
         let mix = rendered.mix
         let result = writeWav(head: mix.head,
                               bodyURL: mix.rawURL,
@@ -515,9 +559,10 @@ enum WavExport {
 
     /// The render both exports share: the mix, and with `stemTracks` the
     /// parts of those tracks too. A stem render keeps only the mix's peak
-    /// and fold, which set the stems' level, and writes no raw file for it.
+    /// and fold, which set the stems' level, and writes no raw file for it
+    /// unless `writesMix`.
     private static func renderStreams(_ request: ExportRequest, song: Song,
-                                      stemTracks: [Int]?) -> RenderOutcome {
+                                      stemTracks: [Int]?, writesMix: Bool = false) -> RenderOutcome {
         let options = request.options.clamped
         let folding = options.effectiveTailMode == .seamlessLoop
 
@@ -574,7 +619,7 @@ enum WavExport {
         var stems: [Stream] = []
         do {
             try resetScratch()
-            mix = try makeStream(writing: stemTracks == nil)
+            mix = try makeStream(writing: stemTracks == nil || writesMix)
             for _ in stemTracks ?? [] { stems.append(try makeStream(writing: true)) }
         } catch {
             for stream in stems { try? stream.raw?.close() }

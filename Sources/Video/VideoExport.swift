@@ -83,10 +83,17 @@ enum VideoExport {
         audioRequest.song = song
         audioRequest.options = options
         audioRequest.progress = { request.progress($0 * audioShare) }
-        let audio = WavExport.render(audioRequest, to: soundtrack)
+        var scopes: ScopeAudio?
+        let audio: ExportResult
+        if options.drawsScopes {
+            (audio, scopes) = WavExport.renderWithScopes(audioRequest, to: soundtrack)
+        } else {
+            audio = WavExport.render(audioRequest, to: soundtrack)
+        }
         guard case .success = audio else { return audio }
 
-        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: request.theme)
+        let renderer = VideoFrameRenderer(song: song, options: options, timeline: timeline, theme: request.theme,
+                                          scopes: scopes)
         let draw = hooks.draw ?? { renderer.draw(frame: $0, in: $1) }
         let encoded = await encode(timeline: timeline, draw: draw, soundtrack: soundtrack,
                                    to: partial, request: request)

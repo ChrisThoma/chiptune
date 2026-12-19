@@ -15,8 +15,10 @@ import AppKit
 /// as its note starts. The row on the playhead is at full colour; rows away
 /// from it dim into the background, so the eye stays on the beat. Cover (shown as "Cartridge"): a grey game cartridge whose
 /// label carries the title, tempo and length, a bar per track that flashes
-/// on each note (`ChannelPulse`), and a progress bar.
-/// Both carry the "Made with Chiptune" tag.
+/// on each note (`ChannelPulse`), and a progress bar. Scopes: an oscilloscope
+/// per track (`ScopeTrace`), which the other two can also carry: the Grid
+/// above its columns, the Cartridge in place of its bars.
+/// All carry the "Made with Chiptune" tag.
 final class VideoFrameRenderer {
     private let song: Song
     private let style: ExportOptions.VideoStyle
@@ -24,6 +26,9 @@ final class VideoFrameRenderer {
     private let layout: VideoLayout
     private let pulse: ChannelPulse
     private let cachesBackdrop: Bool
+    private let drawsScopes: Bool
+    /// Each track's audio. Without it every scope is a flat line.
+    private let scopes: ScopeAudio?
     /// The editor theme's colours, taken when the export starts.
     private let palette: Palette
     /// The Cartridge's still parts, drawn on the first frame. See
@@ -36,7 +41,7 @@ final class VideoFrameRenderer {
     /// `cachesBackdrop` false draws every part of every frame, the picture a
     /// test compares the cached frames against. The app never passes it.
     init(song: Song, options: ExportOptions, timeline: VideoTimeline, theme: EditorTheme = .current,
-         cachesBackdrop: Bool = true) {
+         scopes: ScopeAudio? = nil, cachesBackdrop: Bool = true) {
         var song = song
         song.normalize()
         self.song = song
@@ -44,7 +49,9 @@ final class VideoFrameRenderer {
         self.timeline = timeline
         self.cachesBackdrop = cachesBackdrop
         palette = Palette(theme)
-        layout = VideoLayout(trackCount: song.tracks.count)
+        drawsScopes = options.drawsScopes
+        self.scopes = scopes
+        layout = VideoLayout(trackCount: song.tracks.count, showsScopes: options.drawsScopes)
         pulse = ChannelPulse(song: song, timeline: timeline)
     }
 
@@ -60,6 +67,9 @@ final class VideoFrameRenderer {
         case .cover:
             drawCoverBackdrop(in: context)
             drawCover(frame: frame, in: context)
+        case .scopes:
+            drawBackground(in: context)
+            drawLanes(frame: frame, in: context)
         }
         drawTag()
     }
@@ -81,6 +91,12 @@ final class VideoFrameRenderer {
 
         drawGridHeader(pattern: playing, step: grid.playing.step)
         drawColumnHeaders()
+        if drawsScopes {
+            for track in song.tracks.indices {
+                drawScope(track: track, frame: frame, in: layout.gridScopeRect(track: track),
+                          window: .init(cycles: 3, shortest: 0.004, longest: 0.012), lineWidth: 4, context: context)
+            }
+        }
 
         context.saveGState()
         context.clip(to: layout.gridRect)
@@ -182,6 +198,62 @@ final class VideoFrameRenderer {
                 Self.text(label, size: size, weight: .semibold, color: drawn, in: rect, alignment: .center)
             }
         }
+    }
+
+    // MARK: Oscilloscopes
+
+    /// The Scopes style: the Grid's header over a lane per track, with a
+    /// hairline between lanes.
+    private func drawLanes(frame: Int, in context: CGContext) {
+        guard let playing = GridFrame(layout: layout, timeline: timeline, frame: frame)?.playing,
+              let pattern = song.patterns[safe: playing.pattern] else { return }
+        drawGridHeader(pattern: pattern, step: playing.step)
+        context.setFillColor(palette.panelHigh.cg)
+        for track in song.tracks.indices {
+            let lane = layout.laneRect(track: track)
+            if track == 0 { context.fill(CGRect(x: lane.minX, y: lane.minY - 1, width: lane.width, height: 2)) }
+            context.fill(CGRect(x: lane.minX, y: lane.maxY - 1, width: lane.width, height: 2))
+        }
+        for track in song.tracks.indices {
+            drawLane(track: track, frame: frame, in: layout.laneRect(track: track), fontSize: layout.laneFontSize,
+                     window: .init(cycles: 8, shortest: 0.008, longest: 0.030), lineWidth: 5, context: context)
+        }
+    }
+
+    private func drawLane(track index: Int, frame: Int, in lane: CGRect, fontSize: CGFloat,
+                          window: ScopeTrace.Window, lineWidth: CGFloat, context: CGContext) {
+        let parts = VideoLayout.laneParts(lane, fontSize: fontSize)
+        Self.text(song.label(for: index), size: fontSize, weight: .bold, color: scopeColor(index), in: parts.name)
+        drawScope(track: index, frame: frame, in: parts.scope, window: window, lineWidth: lineWidth, context: context)
+    }
+
+    /// The track's own colour, or dim for one the soundtrack doesn't play,
+    /// as its name is.
+    private func scopeColor(_ index: Int) -> RGBA {
+        let track = song.tracks[index]
+        return Self.dimsName(of: track, in: style) ? palette.dim : palette.channel(track.kind)
+    }
+
+    /// One track's wave across `rect`, centred on its middle.
+    private func drawScope(track: Int, frame: Int, in rect: CGRect, window: ScopeTrace.Window,
+                           lineWidth: CGFloat, context: CGContext) {
+        let points = scopes.map {
+            ScopeTrace.points($0, track: track, sample: timeline.sample(frame: frame), window: window,
+                              pitched: song.tracks[track].kind != .noise)
+        } ?? [0, 0]
+        guard points.count > 1 else { return }
+        let reach = (rect.height - lineWidth) / 2
+        let step = rect.width / CGFloat(points.count - 1)
+        context.saveGState()
+        context.setStrokeColor(scopeColor(track).cg)
+        context.setLineWidth(lineWidth)
+        context.setLineJoin(.round)
+        context.setLineCap(.butt)
+        context.addLines(between: points.enumerated().map { index, height in
+            CGPoint(x: rect.minX + CGFloat(index) * step, y: rect.midY - CGFloat(height) * reach)
+        })
+        context.strokePath()
+        context.restoreGState()
     }
 
     // MARK: Cartridge (the Cover style)
@@ -355,8 +427,14 @@ final class VideoFrameRenderer {
     /// The parts of a Cartridge frame that move, over its backdrop.
     private func drawCover(frame: Int, in context: CGContext) {
         let length = VideoClock.total(timeline.seconds)
-        let levels = pulse.levels(frame: frame)
+        let levels = drawsScopes ? [] : pulse.levels(frame: frame)
         for index in song.tracks.indices {
+            if drawsScopes {
+                drawLane(track: index, frame: frame, in: layout.coverLaneRect(track: index),
+                         fontSize: layout.coverLaneFontSize,
+                         window: .init(cycles: 6, shortest: 0.006, longest: 0.024), lineWidth: 3.5, context: context)
+                continue
+            }
             let track = song.tracks[index]
             let segments = layout.coverBarSegments(track: index)
             let lit = ChannelPulse.litSegments(level: levels[safe: index] ?? 0, of: segments.count)
@@ -403,7 +481,7 @@ final class VideoFrameRenderer {
 
     /// Whether a track's name is drawn dim, as one the soundtrack doesn't
     /// play: muted, or at a volume the MIDI export calls silent. The same
-    /// rule in both styles, and the one that keeps a Cartridge bar dark.
+    /// rule in every style, and the one that keeps a Cartridge bar dark.
     static func dimsName(of track: Track, in style: ExportOptions.VideoStyle) -> Bool {
         MidiExport.isSilent(track)
     }

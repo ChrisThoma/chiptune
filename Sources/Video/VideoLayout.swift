@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Where everything goes in a 1080×1920 video frame, for both styles. Pure
+/// Where everything goes in a 1080×1920 video frame, for every style. Pure
 /// geometry, in pixels with the origin at the top left, so it can be tested
 /// without drawing and the Android drawer can follow the same numbers.
 ///
@@ -38,8 +38,11 @@ struct VideoLayout {
     static var contentBottom: CGFloat { tagRect.minY - 24 }
 
     let trackCount: Int
+    /// Whether the Grid makes room for a row of oscilloscopes.
+    let showsScopes: Bool
 
-    init(trackCount: Int) {
+    init(trackCount: Int, showsScopes: Bool = false) {
+        self.showsScopes = showsScopes
         self.trackCount = min(max(trackCount, 1), Chip.maxTracks)
     }
 
@@ -80,7 +83,7 @@ struct VideoLayout {
 
     /// Where rows are drawn; they are clipped to it as they scroll.
     var gridRect: CGRect {
-        let top = columnHeaderY + columnHeaderHeight / 2 + 12
+        let top = columnHeaderY + columnHeaderHeight / 2 + 12 + (showsScopes ? gridScopeHeight + 8 : 0)
         return CGRect(x: Self.safeRect.minX, y: top,
                       width: Self.safeRect.width, height: Self.contentBottom - top)
     }
@@ -162,6 +165,49 @@ struct VideoLayout {
     /// The last step holds, since nothing follows it.
     static func scrollPosition(elapsed: Double, lastStep: Int) -> Double {
         min(max(elapsed, 0), Double(lastStep))
+    }
+
+    // MARK: Oscilloscopes
+
+    let gridScopeHeight: CGFloat = 150
+
+    /// A track's scope in the Grid style: a little inside its column, between
+    /// its name and the rows.
+    func gridScopeRect(track: Int) -> CGRect {
+        let cell = cellRect(track: track, centerY: 0)
+        return CGRect(x: cell.minX + 5, y: columnHeaderY + columnHeaderHeight / 2 + 4,
+                      width: cell.width - 10, height: gridScopeHeight)
+    }
+
+    /// `area` cut into a lane per track, top to bottom. With few tracks the
+    /// lanes stop at `tallest` and sit in the middle.
+    private func lane(_ track: Int, in area: CGRect, tallest: CGFloat) -> CGRect {
+        let height = min(tallest, (area.height / CGFloat(trackCount)).rounded(.down))
+        let top = (area.midY - height * CGFloat(trackCount) / 2).rounded()
+        return CGRect(x: area.minX, y: top + CGFloat(track) * height, width: area.width, height: height)
+    }
+
+    /// A track's whole lane in the Scopes style.
+    func laneRect(track: Int) -> CGRect {
+        let top = headerRect.maxY + 30
+        return lane(track, in: CGRect(x: Self.safeRect.minX, y: top, width: Self.safeRect.width,
+                                      height: Self.contentBottom - top), tallest: 300)
+    }
+    let laneFontSize: CGFloat = 28
+
+    /// A track's whole lane on the Cartridge's label, where the bars and
+    /// their names go without scopes.
+    func coverLaneRect(track: Int) -> CGRect {
+        lane(track, in: CGRect(x: coverTitleRect.minX, y: coverBarsTop - 24, width: coverTitleRect.width,
+                               height: coverProgressRect.minY - 24 - (coverBarsTop - 24)), tallest: 130)
+    }
+    let coverLaneFontSize: CGFloat = 24
+
+    /// A lane's name on the left, wide enough for "PU1 A", and its scope
+    /// in the rest.
+    static func laneParts(_ lane: CGRect, fontSize: CGFloat) -> (name: CGRect, scope: CGRect) {
+        let (name, rest) = lane.divided(atDistance: (fontSize * 4).rounded(), from: .minXEdge)
+        return (name, rest.insetBy(dx: 0, dy: lane.height * 0.1))
     }
 
     // MARK: Cartridge (the Cover style)

@@ -94,14 +94,24 @@ enum ExportFormatFooter {
     }
 }
 
-/// What sits under the Grid/Cartridge picker, so the two names say what
+/// What sits under the Grid/Cartridge/Scopes picker, so the names say what
 /// each video looks like before one is rendered.
 enum ExportStyleFooter {
-    static func text(for style: ExportOptions.VideoStyle) -> String {
+    static func text(for style: ExportOptions.VideoStyle, scopes: Bool = false) -> String {
         switch style {
+        case .scopes: return "A moving line for each track that draws the shape of its sound."
+        case .cover where scopes:
+            return "A game cartridge with the song's title and a moving line for each track that draws the shape of its sound."
         case .grid: return "The pattern grid scrolls along as the song plays, the way it looks in the editor."
         case .cover: return "A game cartridge with the song's title and a bar for each track that jumps with its notes."
         }
+    }
+
+    /// Under the Oscilloscopes switch, a word most people won't know.
+    static func scopesSwitch(for style: ExportOptions.VideoStyle) -> String {
+        style == .cover
+            ? "Swaps the bars for moving lines that draw the shape of each track's sound."
+            : "Adds a moving line above each track that draws the shape of its sound."
     }
 }
 
@@ -128,7 +138,8 @@ enum ExportPopoverSize {
         switch format {
         // The Separate tracks switch and its footer add about 90pt.
         case .wav: return (min: 420, ideal: 650)
-        case .video: return (min: 480, ideal: 620)
+        // The Oscilloscopes switch and its footer add about 90pt.
+        case .video: return (min: 480, ideal: 710)
         case .midi: return (min: 300, ideal: 340)
         }
     }
@@ -260,6 +271,11 @@ enum ExportControls {
 
     /// Only a video has a picture to style.
     static func showsStyle(_ format: ExportOptions.Format) -> Bool { format == .video }
+
+    /// Grid and Cartridge can have oscilloscopes added; Scopes is nothing else.
+    static func showsScopesSwitch(_ options: ExportOptions) -> Bool {
+        showsStyle(options.format) && options.videoStyle != .scopes
+    }
 
     /// Only a WAV splits into a file per track (`ExportOptions.writesStems`).
     static func showsSeparateChannels(_ format: ExportOptions.Format) -> Bool { format == .wav }
@@ -490,6 +506,17 @@ struct ExportSheet: View {
         }
     }
 
+    private var scopesSection: some View {
+        Section {
+            Toggle("Oscilloscopes", isOn: $studio.exportOptions.showsScopes)
+                .tint(Theme.accentGreen)
+                .disabled(settingsLocked)
+                .opacity(settingsLocked ? 0.4 : 1)
+        } footer: {
+            Text(ExportStyleFooter.scopesSwitch(for: studio.exportOptions.videoStyle))
+        }
+    }
+
     private var styleSection: some View {
         Section {
             stylePicker
@@ -507,7 +534,7 @@ struct ExportSheet: View {
                     .accessibilityHidden(true)
             }
         } footer: {
-            Text(ExportStyleFooter.text(for: studio.exportOptions.videoStyle))
+            Text(ExportStyleFooter.text(for: studio.exportOptions.videoStyle, scopes: studio.exportOptions.showsScopes))
         }
     }
 
@@ -692,6 +719,7 @@ struct ExportSheet: View {
                     if ExportControls.showsEnding(format) { endingSection }
                     if ExportControls.showsSeparateChannels(format) { separateChannelsSection }
                     if ExportControls.showsStyle(format) { styleSection }
+                    if ExportControls.showsScopesSwitch(studio.exportOptions) { scopesSection }
 
                     if !pinsAction {
                         Section {
