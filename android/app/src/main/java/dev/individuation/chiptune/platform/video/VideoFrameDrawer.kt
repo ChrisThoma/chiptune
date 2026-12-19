@@ -18,6 +18,7 @@ import androidx.core.graphics.withClip
 import dev.individuation.chiptune.R
 import dev.individuation.chiptune.core.audio.ExportOptions
 import dev.individuation.chiptune.core.audio.WavExport
+import dev.individuation.chiptune.core.model.ChannelKind
 import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.EffectMark
 import dev.individuation.chiptune.core.model.GridCellText
@@ -28,6 +29,8 @@ import dev.individuation.chiptune.core.model.StepLabel
 import dev.individuation.chiptune.core.video.ChannelPulse
 import dev.individuation.chiptune.core.video.FrameRect
 import dev.individuation.chiptune.core.video.GridFrame
+import dev.individuation.chiptune.core.video.ScopeAudio
+import dev.individuation.chiptune.core.video.ScopeTrace
 import dev.individuation.chiptune.core.video.VideoClock
 import dev.individuation.chiptune.core.video.VideoLayout
 import dev.individuation.chiptune.core.video.VideoPalette
@@ -47,7 +50,10 @@ import kotlin.math.abs
  * full colour; rows away from it dim into the background, so the eye stays
  * on the beat. Cover (shown as "Cartridge"): a grey game
  * cartridge whose label carries the title, tempo and length, a bar per track
- * that flashes on each note ([ChannelPulse]), and a progress bar. Both carry the "Made with Chiptune" tag.
+ * that flashes on each note ([ChannelPulse]), and a progress bar. Scopes:
+ * an oscilloscope per track ([ScopeTrace]), which the other two can also
+ * carry: the Grid above its columns, the Cartridge in place of its bars. All
+ * carry the "Made with Chiptune" tag.
  *
  * Not unit-tested: it needs android.graphics, which the JVM suite stubs out.
  * Its geometry and timing come from the tested core types.
@@ -60,6 +66,8 @@ class VideoFrameDrawer(
     /** The export's theme colours (the job's theme, taken when the export
      * started), so the whole video is in the theme that was current then. */
     private val palette: VideoPalette,
+    /** Each track's audio. Without it every scope is a flat line. */
+    private val scopes: ScopeAudio? = null,
 ) {
     private val backgroundColor = Rgba(Color(palette.background))
     private val panelColor = Rgba(Color(palette.panel))
@@ -68,7 +76,8 @@ class VideoFrameDrawer(
 
     private val song: Song = song.normalized()
     private val style = options.videoStyle
-    private val layout = VideoLayout(this.song.tracks.size)
+    private val drawsScopes = options.drawsScopes
+    private val layout = VideoLayout(this.song.tracks.size, drawsScopes)
     private val pulse = ChannelPulse(this.song, timeline)
     private val dimmed = this.song.tracks.map { ChannelPulse.dimsName(it, style) }
 
@@ -89,6 +98,12 @@ class VideoFrameDrawer(
         strokeJoin = Paint.Join.ROUND
     }
     private val markPath = Path()
+    private val scopePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.BUTT
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val scopePath = Path()
     private val rect = RectF()
 
     /** Everything in a Cartridge frame that never changes (the background,
@@ -119,6 +134,11 @@ class VideoFrameDrawer(
                 canvas.drawBitmap(checkNotNull(coverBackdrop), 0f, 0f, null)
                 drawCoverMoving(frame)
             }
+            ExportOptions.VideoStyle.SCOPES -> {
+                canvas.drawColor(backgroundColor.argb)
+                drawLanes(frame)
+                drawTag()
+            }
         }
         return bitmap
     }
@@ -137,6 +157,9 @@ class VideoFrameDrawer(
 
         drawGridHeader(playing, grid.playing.step)
         drawColumnHeaders()
+        if (drawsScopes) {
+            for (track in song.tracks.indices) drawScope(track, frame, layout.gridScopeRect(track), GRID_WINDOW, lineWidth = 4f)
+        }
 
         canvas.withClip(layout.gridRect.toRectF()) {
             fill.color = TEXT.withAlpha(0.10 * grid.bandLight).flattened(backgroundColor).argb
@@ -264,6 +287,54 @@ class VideoFrameDrawer(
         }
     }
 
+    // MARK: Oscilloscopes
+
+    /** The Scopes style: the Grid's header over a lane per track, with a
+     * hairline between lanes. */
+    private fun drawLanes(frame: Int) {
+        val playing = GridFrame.of(layout, timeline, frame)?.playing ?: return
+        val pattern = song.patterns.getOrNull(playing.pattern) ?: return
+        drawGridHeader(pattern, playing.step)
+        fill.color = panelHighColor.argb
+        for (track in song.tracks.indices) {
+            val lane = layout.laneRect(track)
+            if (track == 0) canvas.drawRect(FrameRect(lane.minX, lane.minY - 1, lane.width, 2.0).toRectF(), fill)
+            canvas.drawRect(FrameRect(lane.minX, lane.maxY - 1, lane.width, 2.0).toRectF(), fill)
+        }
+        for (track in song.tracks.indices) {
+            drawLane(track, frame, layout.laneRect(track), layout.laneFontSize, LANE_WINDOW, lineWidth = 5f)
+        }
+    }
+
+    private fun drawLane(track: Int, frame: Int, lane: FrameRect, fontSize: Double, window: ScopeTrace.Window, lineWidth: Float) {
+        val parts = VideoLayout.laneParts(lane, fontSize)
+        text(song.label(track), fontSize, bold, scopeColor(track), parts.name)
+        drawScope(track, frame, parts.scope, window, lineWidth)
+    }
+
+    /** The track's own colour, or dim for one the soundtrack doesn't play,
+     * as its name is. */
+    private fun scopeColor(track: Int): Rgba = if (dimmed[track]) DIM else channel(track)
+
+    /** One track's wave across [r], centred on its middle. */
+    private fun drawScope(track: Int, frame: Int, r: FrameRect, window: ScopeTrace.Window, lineWidth: Float) {
+        val points = scopes?.let {
+            ScopeTrace.points(it, track, timeline.sample(frame), window, pitched = song.tracks[track].kind != ChannelKind.NOISE)
+        } ?: FloatArray(2)
+        if (points.size < 2) return
+        val reach = (r.height - lineWidth) / 2
+        val step = r.width / (points.size - 1)
+        scopePath.rewind()
+        for (i in points.indices) {
+            val x = (r.minX + i * step).toFloat()
+            val y = (r.midY - points[i] * reach).toFloat()
+            if (i == 0) scopePath.moveTo(x, y) else scopePath.lineTo(x, y)
+        }
+        scopePaint.color = scopeColor(track).argb
+        scopePaint.strokeWidth = lineWidth
+        canvas.drawPath(scopePath, scopePaint)
+    }
+
     // MARK: Cartridge (the Cover style)
 
     /** The body with its notch, the grip ridges, the sunken label and the
@@ -366,7 +437,7 @@ class VideoFrameDrawer(
         val length = VideoClock.total(timeline.seconds)
         text("${song.tempo.toInt()} BPM  ·  $length", layout.coverMetaFontSize, semibold, DIM, meta)
 
-        for (index in song.tracks.indices) {
+        for (index in if (drawsScopes) IntRange.EMPTY else song.tracks.indices) {
             fill.color = panelHighColor.argb
             for (segment in layout.coverBarSegments(index)) {
                 canvas.drawRoundRect(segment.toRectF(), SEGMENT_RADIUS, SEGMENT_RADIUS, fill)
@@ -387,8 +458,12 @@ class VideoFrameDrawer(
     /** The bars' levels, the progress and the running clock, over
      * [coverBackdrop]. */
     private fun drawCoverMoving(frame: Int) {
-        val levels = pulse.levels(frame)
+        val levels = if (drawsScopes) emptyList() else pulse.levels(frame)
         for (index in song.tracks.indices) {
+            if (drawsScopes) {
+                drawLane(index, frame, layout.coverLaneRect(index), layout.coverLaneFontSize, COVER_WINDOW, lineWidth = 3.5f)
+                continue
+            }
             val segments = layout.coverBarSegments(index)
             val lit = ChannelPulse.litSegments(levels.getOrNull(index) ?: 0.0, segments.size)
             for (row in 0 until lit) {
@@ -491,6 +566,10 @@ class VideoFrameDrawer(
 
     private companion object {
         const val SEGMENT_RADIUS = 6f
+        /** How much of the sound each style's scopes show, as on iOS. */
+        val GRID_WINDOW = ScopeTrace.Window(cycles = 3.0, shortest = 0.004, longest = 0.012)
+        val COVER_WINDOW = ScopeTrace.Window(cycles = 6.0, shortest = 0.006, longest = 0.024)
+        val LANE_WINDOW = ScopeTrace.Window(cycles = 8.0, shortest = 0.008, longest = 0.030)
         val TEXT = Rgba(ChipColors.text)
         val DIM = Rgba(ChipColors.dim)
         val ON_LIGHT = Rgba(ChipColors.onLight)

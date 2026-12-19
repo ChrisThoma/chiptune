@@ -6,6 +6,7 @@ import dev.individuation.chiptune.core.model.SongDocument
 import dev.individuation.chiptune.core.model.swiftClamp
 import dev.individuation.chiptune.core.theme.EditorTheme
 import dev.individuation.chiptune.core.theme.EditorThemes
+import dev.individuation.chiptune.core.video.ScopeAudio
 import dev.individuation.chiptune.core.video.VideoExport
 import dev.individuation.chiptune.core.video.VideoWriter
 import java.io.File
@@ -41,6 +42,10 @@ data class ExportOptions(
      * passes. Stepping the count clears it, since the count is then the
      * user's. Swift's `loopCountRaised`. Last, for the positional reason. */
     val loopCountRaised: Boolean = false,
+    /** Oscilloscopes added to a Grid or Cartridge video. Kept, like
+     * [videoStyle], while something that doesn't read it is picked. Last, for
+     * the positional reason. */
+    val showsScopes: Boolean = false,
 ) {
     /** The Repeats stepper's way in: the count, marked as chosen. */
     fun withLoopCount(count: Int): ExportOptions = copy(loopCount = count, loopCountChosen = true, loopCountRaised = false)
@@ -62,7 +67,7 @@ data class ExportOptions(
         }
     }
 
-    /** How a video draws the song. Both are 1080x1920 with the same audio;
+    /** How a video draws the song. All are 1080x1920 with the same audio;
      * only the picture differs. Swift's `ExportOptions.VideoStyle`. */
     enum class VideoStyle(val label: String) {
         /** The pattern grid scrolling past a fixed playing row, as in the app. */
@@ -70,6 +75,8 @@ data class ExportOptions(
         /** A game cartridge whose label carries the title and a bar per track
          * that pulses on each note. Shown as "Cartridge". */
         COVER("Cartridge"),
+        /** An oscilloscope per track, stacked, and nothing else. */
+        SCOPES("Scopes"),
     }
 
     enum class TailMode {
@@ -86,6 +93,10 @@ data class ExportOptions(
      * opening. Everything that sizes or renders the audio reads this rather
      * than [tailMode], so the readout and the file agree. */
     val effectiveTailMode: TailMode get() = if (format == Format.VIDEO) TailMode.RING_OUT else tailMode
+
+    /** Whether this export's picture has oscilloscopes in it, and so needs
+     * each track's audio as well as the mix. */
+    val drawsScopes: Boolean get() = format == Format.VIDEO && (videoStyle == VideoStyle.SCOPES || showsScopes)
 
     val clamped: ExportOptions get() = copy(loopCount = minOf(maxOf(loopCount, 1), MAX_LOOP_COUNT))
 
@@ -264,11 +275,22 @@ object WavExport {
      *
      * [destination] defaults to the song's WAV export. The video export
      * passes a scratch file instead, so rendering its soundtrack never
-     * replaces the WAV the user last exported. */
-    fun render(request: ExportRequest, directory: File, destination: File? = null): ExportResult {
+     * replaces the WAV the user last exported.
+     *
+     * [scopes] is filled with each sounding track's part of the same file,
+     * from the same pass, for a video with oscilloscopes. The caller closes
+     * it however the render ends. Only for a render that rings out: a folded
+     * head isn't in the parts. */
+    fun render(
+        request: ExportRequest,
+        directory: File,
+        destination: File? = null,
+        scopes: ScopeAudio? = null,
+    ): ExportResult {
         val song = request.song.normalized()
         val options = request.options.clamped
         val folding = options.effectiveTailMode == ExportOptions.TailMode.SEAMLESS_LOOP
+        require(scopes == null || !folding) { "a folded head isn't in the tracks' parts" }
 
         val samplesPerStep = Chip.samplesPerStep(song.tempo, SAMPLE_RATE).toLong()
         val onePass = samplesPerStep * maxOf(song.arrangementSteps, 1)
@@ -322,6 +344,7 @@ object WavExport {
             val head = FloatArray(headLen)
             var bodyPeak = 0f
             val scratch = FloatArray(CHUNK)
+            val stems = scopes?.let { FloatArray(CHUNK * Chip.MAX_TRACKS) }
             val bytes = ByteBuffer.allocate(CHUNK * 4).order(ByteOrder.LITTLE_ENDIAN)
 
             fun writeRaw(from: Int, until: Int) {
@@ -332,12 +355,15 @@ object WavExport {
             }
 
             try {
+                scopes?.open(scratchDir)
+
                 // Body.
                 var written = 0L
                 while (written < bodySamples) {
                     if (request.isCanceled()) throw CanceledSignal()
                     val n = minOf(CHUNK.toLong(), bodySamples - written).toInt()
-                    core.render(n, scratch, 0)
+                    core.render(n, scratch, 0, stems)
+                    if (scopes != null && stems != null) scopes.append(stems, n)
                     val inHead = maxOf(0L, minOf(n.toLong(), headLen - written)).toInt()
                     for (i in 0 until inHead) head[(written + i).toInt()] = scratch[i]
                     if (n > inHead) {
@@ -359,7 +385,8 @@ object WavExport {
                 while (done < tail) {
                     if (request.isCanceled()) throw CanceledSignal()
                     val n = minOf(CHUNK, tail - done)
-                    core.render(n, scratch, 0)
+                    core.render(n, scratch, 0, stems)
+                    if (scopes != null && stems != null) scopes.append(stems, n)
                     if (folding) {
                         // Fold over the start, in Float: played on repeat, the
                         // last notes ring on into the beginning exactly as they

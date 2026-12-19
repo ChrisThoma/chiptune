@@ -185,6 +185,15 @@ class ChipCore(val sampleRate: Double = 44100.0) {
     private var dcX = 0.0
     private var dcY = 0.0
 
+    /** One track's share of the master filters, for a render with `stems`:
+     * the same lowpass and DC blocker run on each track's part alone, laid
+     * out as lowpass, DC x, DC y per track. Both filters are linear and start
+     * from zero with the master's, so the parts' outputs add up to the
+     * master's input to the clipper. The live write loop never touches them. */
+    private val busState = DoubleArray(Chip.MAX_TRACKS * 3)
+    /** Each track's sample this frame, before the filters. */
+    private val busInput = DoubleArray(Chip.MAX_TRACKS)
+
     /** Per-sample multiplier that takes a released voice to silence in ~15 ms. */
     private val releaseCoeff: Double = StrictMath.pow(0.001, 1.0 / (0.015 * sampleRate))
     /** ~2.5 ms of fade before a retrigger, then ~1.2 ms ramping the new note
@@ -751,8 +760,19 @@ class ChipCore(val sampleRate: Double = 44100.0) {
     private fun currentStepSamples(): Double = maxOf(Chip.samplesPerStep(tempo, sampleRate), 1).toDouble()
 
     /** Renders [frames] mono samples into [out] starting at [offset]. Used by
-     * both the live write loop and the offline WAV exporter. Allocates nothing. */
-    fun render(frames: Int, out: FloatArray, offset: Int = 0) {
+     * both the live write loop and the offline WAV exporter. Allocates nothing.
+     *
+     * With [stems], also writes each track's part of the same samples: track
+     * `c`'s frame `i` at `stems[c * frames + i]`, for every track up to
+     * `trackCount`. Rendered in this one pass rather than a pass per track
+     * with the others muted, because the soft clip at the end is not linear:
+     * a track clipped on its own is louder than it is in the mix, and the
+     * parts would not add back up to it. Each part goes through its own copy
+     * of the linear filters and then takes the clipper's gain for that sample
+     * (`tanh(1.2 y) / y` of the whole mix), so the parts sum to [out] to
+     * floating-point rounding. A muted track's part is silence, as it is in
+     * the mix. [out] is the same with or without [stems]. */
+    fun render(frames: Int, out: FloatArray, offset: Int = 0, stems: FloatArray? = null) {
         val sps = Chip.samplesPerStep(tempo, sampleRate)
         val patterns = minOf(maxOf(patternCount, 1), Chip.MAX_PATTERNS)
         val links = minOf(maxOf(chainCount, 1), Chip.MAX_CHAIN)
@@ -786,6 +806,7 @@ class ChipCore(val sampleRate: Double = 44100.0) {
             lpState = 0.0
             dcX = 0.0
             dcY = 0.0
+            busState.fill(0.0)
         }
 
         for (i in 0 until frames) {
@@ -828,7 +849,15 @@ class ChipCore(val sampleRate: Double = 44100.0) {
             }
 
             var mix = 0.0
-            for (c in 0 until tracks) mix += voiceSample(c)
+            if (stems != null) {
+                for (c in 0 until tracks) {
+                    val sample = voiceSample(c)
+                    busInput[c] = sample
+                    mix += sample
+                }
+            } else {
+                for (c in 0 until tracks) mix += voiceSample(c)
+            }
             mix *= gain * masterVolume
 
             // The DC blocker feeds back into itself, so a single non-finite
@@ -838,6 +867,10 @@ class ChipCore(val sampleRate: Double = 44100.0) {
                 lpState = 0.0
                 dcX = 0.0
                 dcY = 0.0
+                if (stems != null) {
+                    busState.fill(0.0)
+                    busInput.fill(0.0)
+                }
             }
 
             // Gentle lowpass, DC blocker, then a soft clip so stacked channels
@@ -845,7 +878,21 @@ class ChipCore(val sampleRate: Double = 44100.0) {
             lpState += (mix - lpState) * 0.55
             dcY = lpState - dcX + 0.9985 * dcY
             dcX = lpState
-            out[offset + i] = StrictMath.tanh(dcY * 1.2).toFloat()
+            val clipped = StrictMath.tanh(dcY * 1.2)
+            out[offset + i] = clipped.toFloat()
+
+            if (stems != null) {
+                // The clipper's gain at this sample; its limit at silence.
+                val clipGain = if (Math.abs(dcY) > 1e-12) clipped / dcY else 1.2
+                val scale = gain * masterVolume
+                for (c in 0 until tracks) {
+                    val bus = c * 3
+                    busState[bus] += (busInput[c] * scale - busState[bus]) * 0.55
+                    busState[bus + 2] = busState[bus] - busState[bus + 1] + 0.9985 * busState[bus + 2]
+                    busState[bus + 1] = busState[bus]
+                    stems[c * frames + i] = (busState[bus + 2] * clipGain).toFloat()
+                }
+            }
         }
     }
 

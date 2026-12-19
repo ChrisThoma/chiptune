@@ -414,25 +414,27 @@ fun FormSlider(
     }
 }
 
-/** A labelled switch row; the whole row toggles (iOS's Hold needed the same). */
+/** A labelled switch row; the whole row toggles (iOS's Hold needed the same).
+ * Dimmed and frozen when not [enabled]. */
 @Composable
-fun FormSwitch(title: String, checked: Boolean, accent: Color, onChange: (Boolean) -> Unit) {
+fun FormSwitch(title: String, checked: Boolean, accent: Color, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     FormRow(
         Modifier
-            .plainClickable(role = Role.Switch, pressedAlpha = 1f) { onChange(!checked) }
+            .plainClickable(enabled = enabled, role = Role.Switch, pressedAlpha = 1f) { onChange(!checked) }
+            .alpha(if (enabled) 1f else 0.4f)
             .clearAndSetSemantics {
                 contentDescription = title
                 stateDescription = if (checked) "On" else "Off"
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
-                onClick { onChange(!checked); true }
+                if (enabled) onClick { onChange(!checked); true } else disabled()
             },
         verticalPadding = 4,
     ) {
         Text(title, color = ChipColors.text, fontSize = 17.sp, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = if (enabled) onChange else null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = accent,

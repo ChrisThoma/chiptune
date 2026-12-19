@@ -34,6 +34,9 @@ class VideoJob(
     /** The theme the frames are drawn in: the request's, from when the
      * export started. */
     val theme: EditorTheme = EditorThemes.default,
+    /** Each track's audio, when [ExportOptions.drawsScopes]. Closed by the
+     * caller once the write ends. */
+    val scopes: ScopeAudio? = null,
 )
 
 /** Draws and encodes a [VideoJob]'s frames with its soundtrack into its
@@ -93,11 +96,13 @@ object VideoExport {
         val stem = UUID.randomUUID().toString().uppercase()
         val soundtrack = File(scratch, "$stem.wav")
         val partial = File(scratch, "$stem.mp4")
+        val scopes = if (options.drawsScopes) ScopeAudio(song) else null
         try {
             val audio = WavExport.render(
                 ExportRequest(song, options, { request.progress(it * AUDIO_SHARE) }, request.isCanceled),
                 directory,
                 soundtrack,
+                scopes,
             )
             if (audio !is ExportResult.Success) return audio
 
@@ -119,6 +124,7 @@ object VideoExport {
                 },
                 isCanceled = request.isCanceled,
                 theme = request.theme,
+                scopes = scopes,
             )
             val encoded = try {
                 writer.write(job)
@@ -148,6 +154,7 @@ object VideoExport {
             request.progress(1.0)
             return ExportResult.Success(destination)
         } finally {
+            scopes?.close()
             soundtrack.delete()
             partial.delete()
         }

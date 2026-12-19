@@ -51,7 +51,7 @@ class Mp4Writer(private val resources: Resources) : VideoWriter {
      * recycles the drawer's bitmaps. */
     override fun write(job: VideoJob): ExportResult = ResourceStack().use { stack ->
         try {
-            val drawer = stack.open({ VideoFrameDrawer(resources, job.song, job.options, job.timeline, VideoPalette.of(job.theme)) }) { it.recycle() }
+            val drawer = stack.open({ VideoFrameDrawer(resources, job.song, job.options, job.timeline, VideoPalette.of(job.theme), job.scopes) }) { it.recycle() }
             Session(job, drawer, stack).run()
         } catch (e: Exception) {
             ExportResult.Failed(e)

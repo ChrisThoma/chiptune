@@ -64,6 +64,7 @@ import dev.individuation.chiptune.ui.editor.FormColors
 import dev.individuation.chiptune.ui.editor.FormRow
 import dev.individuation.chiptune.ui.editor.FormSection
 import dev.individuation.chiptune.ui.editor.FormSeparator
+import dev.individuation.chiptune.ui.editor.FormSwitch
 import dev.individuation.chiptune.ui.editor.PlainStepper
 import dev.individuation.chiptune.ui.editor.SheetBar
 import dev.individuation.chiptune.ui.editor.adjustable
@@ -228,7 +229,7 @@ fun ExportPanel(editor: Editor, onDismiss: () -> Unit) {
 
             if (ExportCopy.hasStyle(options.format)) {
                 // Frozen and dimmed during a render, like Repeats.
-                FormSection(header = ExportControls.styleHeader(menus), footer = ExportCopy.styleFooter(options.videoStyle)) {
+                FormSection(header = ExportControls.styleHeader(menus), footer = ExportCopy.styleFooter(options.videoStyle, options.showsScopes)) {
                     val pick = { style: ExportOptions.VideoStyle -> studio.exportOptions = options.copy(videoStyle = style) }
                     if (menus) {
                         MenuChoice("Style", ExportOptions.VideoStyle.entries, options.videoStyle, enabled = !locked, label = { it.label }, onSelect = pick)
@@ -237,6 +238,14 @@ fun ExportPanel(editor: Editor, onDismiss: () -> Unit) {
                             ExportOptions.VideoStyle.entries, options.videoStyle, enabled = !locked,
                             label = { it.label }, description = ExportCopy::styleSegment, onSelect = pick,
                         )
+                    }
+                }
+            }
+
+            if (ExportCopy.hasScopesSwitch(options)) {
+                FormSection(footer = ExportCopy.scopesFooter(options.videoStyle)) {
+                    FormSwitch(ExportCopy.SCOPES_SWITCH, options.showsScopes, ChipColors.accentGreen, enabled = !locked) {
+                        studio.exportOptions = options.copy(showsScopes = it)
                     }
                 }
             }

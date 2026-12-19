@@ -185,6 +185,10 @@ object ExportCopy {
     /** Only a video has a picture to style. */
     fun hasStyle(format: ExportOptions.Format): Boolean = format == ExportOptions.Format.VIDEO
 
+    /** Grid and Cartridge can have oscilloscopes added; Scopes is nothing else. */
+    fun hasScopesSwitch(options: ExportOptions): Boolean =
+        hasStyle(options.format) && options.videoStyle != ExportOptions.VideoStyle.SCOPES
+
     /** Whether the Export button is off because the file couldn't be made: a
      * video past [VideoExport.MAX_SECONDS] is refused before it renders. */
     fun blocksExport(format: ExportOptions.Format, seconds: Double): Boolean =
@@ -201,11 +205,22 @@ object ExportCopy {
      * each segment too had TalkBack say "Style" twice (iOS a743b71). */
     fun styleSegment(style: ExportOptions.VideoStyle): String = style.label
 
-    /** What the chosen video style looks like, under the Grid/Cartridge picker. */
-    fun styleFooter(style: ExportOptions.VideoStyle): String = when (style) {
+    /** What the chosen video style looks like, under the Grid/Cartridge/Scopes
+     * picker. */
+    fun styleFooter(style: ExportOptions.VideoStyle, scopes: Boolean = false): String = when (style) {
         ExportOptions.VideoStyle.GRID -> "The pattern grid scrolls along as the song plays, the way it looks in the editor."
-        ExportOptions.VideoStyle.COVER -> "A game cartridge with the song's title and a bar for each track that jumps with its notes."
+        ExportOptions.VideoStyle.COVER ->
+            if (scopes) "A game cartridge with the song's title and a moving line for each track that draws the shape of its sound."
+            else "A game cartridge with the song's title and a bar for each track that jumps with its notes."
+        ExportOptions.VideoStyle.SCOPES -> "A moving line for each track that draws the shape of its sound."
     }
+
+    const val SCOPES_SWITCH = "Oscilloscopes"
+
+    /** Under the Oscilloscopes switch, a word most people won't know. */
+    fun scopesFooter(style: ExportOptions.VideoStyle): String =
+        if (style == ExportOptions.VideoStyle.COVER) "Swaps the bars for moving lines that draw the shape of each track's sound."
+        else "Adds a moving line above each track that draws the shape of its sound."
 
     fun loopCount(n: Int): String = "$n\u00d7"
 

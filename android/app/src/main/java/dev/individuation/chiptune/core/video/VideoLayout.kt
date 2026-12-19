@@ -32,7 +32,7 @@ data class FrameRect(val x: Double, val y: Double, val width: Double, val height
 data class FramePoint(val x: Double, val y: Double)
 
 /**
- * Where everything goes in a 1080x1920 video frame, for both styles. Port of
+ * Where everything goes in a 1080x1920 video frame, for every style. Port of
  * `Sources/Video/VideoLayout.swift`: pure geometry, in pixels with the
  * origin at the top left, the same numbers the iOS renderer draws with.
  *
@@ -42,7 +42,11 @@ data class FramePoint(val x: Double, val y: Double)
  * Anything that carries meaning stays inside [safeRect]; only the background
  * runs to the edges.
  */
-class VideoLayout(trackCount: Int) {
+class VideoLayout(
+    trackCount: Int,
+    /** Whether the Grid makes room for a row of oscilloscopes. */
+    val showsScopes: Boolean = false,
+) {
     val trackCount: Int = minOf(maxOf(trackCount, 1), Chip.MAX_TRACKS)
 
     // MARK: Grid
@@ -69,7 +73,7 @@ class VideoLayout(trackCount: Int) {
     /** Where rows are drawn; they are clipped to it as they scroll. */
     val gridRect: FrameRect
         get() {
-            val top = columnHeaderY + columnHeaderHeight / 2 + 12
+            val top = columnHeaderY + columnHeaderHeight / 2 + 12 + (if (showsScopes) gridScopeHeight + 8 else 0.0)
             return FrameRect(safeRect.minX, top, safeRect.width, contentBottom - top)
         }
 
@@ -134,6 +138,43 @@ class VideoLayout(trackCount: Int) {
         val lo = minOf(maxOf(lower, 0), last)
         return lo..maxOf(minOf(upper, last), lo)
     }
+
+    // MARK: Oscilloscopes
+
+    val gridScopeHeight = 150.0
+
+    /** A track's scope in the Grid style: a little inside its column, between
+     * its name and the rows. */
+    fun gridScopeRect(track: Int): FrameRect {
+        val cell = cellRect(track, 0.0)
+        return FrameRect(cell.minX + 5, columnHeaderY + columnHeaderHeight / 2 + 4, cell.width - 10, gridScopeHeight)
+    }
+
+    /** [area] cut into a lane per track, top to bottom. With few tracks the
+     * lanes stop at [tallest] and sit in the middle. */
+    private fun lane(track: Int, area: FrameRect, tallest: Double): FrameRect {
+        val height = minOf(tallest, floor(area.height / this.trackCount))
+        // Swift's `rounded()`: halves go up here, since the top is positive.
+        val top = floor(area.midY - height * this.trackCount / 2 + 0.5)
+        return FrameRect(area.minX, top + track * height, area.width, height)
+    }
+
+    /** A track's whole lane in the Scopes style. */
+    fun laneRect(track: Int): FrameRect {
+        val top = headerRect.maxY + 30
+        return lane(track, FrameRect(safeRect.minX, top, safeRect.width, contentBottom - top), tallest = 300.0)
+    }
+    val laneFontSize = 28.0
+
+    /** A track's whole lane on the Cartridge's label, where the bars and
+     * their names go without scopes. */
+    fun coverLaneRect(track: Int): FrameRect {
+        val top = coverBarsTop - 24
+        return lane(
+            track, FrameRect(coverTitleRect.minX, top, coverTitleRect.width, coverProgressRect.minY - 24 - top), tallest = 130.0,
+        )
+    }
+    val coverLaneFontSize = 24.0
 
     // MARK: Cartridge (the Cover style)
 
@@ -257,7 +298,20 @@ class VideoLayout(trackCount: Int) {
         return FrameRect(bar.midX - width / 2, coverBarLabelY - 20, width, 40.0)
     }
 
+    /** A lane's two parts: see [laneParts]. */
+    data class LaneParts(val name: FrameRect, val scope: FrameRect)
+
     companion object {
+        /** A lane's name on the left, wide enough for "PU1 A", and its scope
+         * in the rest. */
+        fun laneParts(lane: FrameRect, fontSize: Double): LaneParts {
+            val name = floor(fontSize * 4 + 0.5)
+            return LaneParts(
+                lane.copy(width = name),
+                lane.copy(x = lane.x + name, width = lane.width - name).insetBy(0.0, lane.height * 0.1),
+            )
+        }
+
         const val COVER_SEGMENT_COUNT = 6
         const val COVER_SEGMENT_GAP = 8.0
         const val WIDTH = 1080
