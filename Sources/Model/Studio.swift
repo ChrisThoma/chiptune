@@ -58,6 +58,10 @@ final class Studio {
     /// Track reorder mode. Held here, not in the grid's own `@State`, so a pose
     /// change on a folding display that rebuilds the grid does not end it.
     private(set) var reorderingTracks = false
+    /// The cells can't be seen well enough to edit: dimmed in track reorder
+    /// mode, or covered by full-screen oscilloscopes. No key may select or
+    /// change them.
+    var cellsLocked: Bool { reorderingTracks || scopes.fillsScreen }
     /// Arrangement's Edit mode. Held here, not in ArrangementView's own
     /// `@State`, so the sheet/popover swap of a Duo pose change, which rebuilds
     /// the view, does not end it. Closing Arrangement and switching songs do.
@@ -186,6 +190,8 @@ final class Studio {
     /// Readable by tests so they can assert the DSP core mirrors the model —
     /// the class of bug where an edit lands in `song` but never reaches audio.
     @ObservationIgnored private(set) var engine = AudioEngine()
+    /// The oscilloscopes over the grid.
+    @ObservationIgnored let scopes: LiveScopes
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var autosaveTimer: Timer?
     @ObservationIgnored private var sessionObserver: AudioSessionObserver?
@@ -202,8 +208,10 @@ final class Studio {
          // implicit conversion is a warning.
          renderer: @escaping @Sendable (ExportRequest) async -> ExportResult = { await Export.render($0) },
          keepAlive: ExportKeepAlive = SystemExportKeepAlive(),
-         samples: SampleSongs = .bundled) {
+         samples: SampleSongs = .bundled,
+         defaults: UserDefaults = .standard) {
         self.store = store
+        scopes = LiveScopes(ring: engine.scopes, defaults: defaults)
         self.keepAlive = keepAlive
         self.autosaveEnabled = autosaveEnabled
         self.renderer = renderer
@@ -520,6 +528,7 @@ final class Studio {
         pushAll()
         engine.core.setSongMode(songMode)
         armSongFollow()
+        scopes.wake()
         engine.core.start()
         isPlaying = true
         // Each new play-through follows the arrangement again until the user
@@ -915,6 +924,7 @@ final class Studio {
             return
         }
         audioError = nil
+        scopes.wake()
         engine.core.audition(track: track ?? selectedTrack, note: note, effect: effect)
     }
 

@@ -245,7 +245,12 @@ extension Studio {
             showCursor()
             shiftOctave(delta)
         case .dismiss: requestDismiss()
-        case .clearSelection: clearSelection()
+        case .clearSelection:
+            if scopes.fillsScreen {
+                scopes.setFillsScreen(false)
+            } else {
+                clearSelection()
+            }
         }
     }
 
@@ -256,7 +261,16 @@ extension Studio {
     /// hidden, so nothing that writes, clears, transposes or reselects cells
     /// is claimed: the person can't see what it would change. Moving the
     /// cursor, the octave, Space and closing a sheet still work.
+    ///
+    /// Full-screen oscilloscopes cover the cells, the cursor and the piano,
+    /// so there only Space is left, and Escape, which closes them.
     func claims(_ action: KeyAction) -> Bool {
+        if scopes.fillsScreen {
+            switch action {
+            case .togglePlay, .clearSelection, .dismiss: return true
+            default: return false
+            }
+        }
         if reorderingTracks {
             switch action {
             case .transpose, .type, .typeSelected, .toggleNoteOff, .clear,

@@ -53,7 +53,7 @@ extension Studio {
     /// has shown it (`cursorShown`). Without either, a touch-only iPad, or
     /// a pattern just switched to, would edit a cell nobody can see.
     var hasVisibleTarget: Bool {
-        guard !song.tracks.isEmpty, !reorderingTracks else { return false }
+        guard !song.tracks.isEmpty, !cellsLocked else { return false }
         return selection != nil || cursorShown
     }
 
@@ -77,7 +77,7 @@ extension Studio {
     /// starts at the cursor when nothing is selected yet. Stops at the edges,
     /// like the plain arrows.
     func extendSelection(track trackDelta: Int, step stepDelta: Int) {
-        guard !reorderingTracks else { return }
+        guard !cellsLocked else { return }
         showCursor()
         clampCursor()
         let state = currentSelectionState()
@@ -98,7 +98,7 @@ extension Studio {
     /// ⌘A: every track and step of the pattern on screen. The cursor stays
     /// where it is, as a text editor's caret does.
     func selectAll() {
-        guard !reorderingTracks else { return }
+        guard !cellsLocked else { return }
         guard let id = selectedPatternIDForSelection,
               let all = CellRange.whole(trackCount: song.tracks.count, length: patternLength) else { return }
         pinToSelectedPattern()
@@ -187,7 +187,7 @@ extension Studio {
     /// (a spreadsheet's rule), to the pasteboard. Not an edit: the song and
     /// the undo history are untouched.
     func copySelection() {
-        guard !reorderingTracks else { return }
+        guard !cellsLocked else { return }
         guard let range = editRange() else { return }
         pasteboard.write(CellBlock(pattern: pattern, range: range))
     }
@@ -196,7 +196,7 @@ extension Studio {
     /// happens even when every cell is already empty, since a block of rests
     /// is still what was asked for; the edit then records nothing.
     func cutSelection() {
-        guard !reorderingTracks else { return }
+        guard !cellsLocked else { return }
         copySelection()
         deleteSelection()
     }
@@ -204,7 +204,7 @@ extension Studio {
     /// Empties the selection (notes, note-offs and effects), or the cell
     /// under the cursor when there is none.
     func deleteSelection() {
-        guard !reorderingTracks else { return }
+        guard !cellsLocked else { return }
         guard let range = editRange() else { return }
         rewrite(range) { _, _, _, _ in (Chip.emptyNote, .none) }
     }
@@ -246,7 +246,7 @@ extension Studio {
     /// nothing moves and no undo step is recorded. Clipping each note on its
     /// own changed the gaps between them, so Up then Down didn't come back.
     func transposeSelection(by semitones: Int) {
-        guard semitones != 0, !reorderingTracks, let range = editRange(),
+        guard semitones != 0, !cellsLocked, let range = editRange(),
               canTranspose(range, by: semitones) else { return }
         rewrite(range) { _, _, note, effect in
             guard note >= 0 else { return (note, effect) }
@@ -342,7 +342,7 @@ enum CellEditCommand: CaseIterable {
     func isAvailable(in studio: Studio) -> Bool {
         guard !studio.song.tracks.isEmpty else { return false }
         switch self {
-        case .selectAll: return !studio.reorderingTracks
+        case .selectAll: return !studio.cellsLocked
         case .cut, .copy: return studio.hasVisibleTarget
         case .paste: return studio.canPaste
         }

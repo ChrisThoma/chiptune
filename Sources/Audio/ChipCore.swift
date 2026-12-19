@@ -209,7 +209,7 @@ final class ChipCore {
     /// Both filters are linear and start from zero with the master's, so
     /// the parts' outputs add up to the master's input to the clipper.
     /// Allocated once here, never on the audio thread; the live callback
-    /// never touches them.
+    /// only touches them while the editor's oscilloscopes are shown.
     private let busState: UnsafeMutablePointer<Double>
     /// Each track's sample this frame, before the filters.
     private let busInput: UnsafeMutablePointer<Double>

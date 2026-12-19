@@ -431,6 +431,9 @@ struct ContentView: View {
     /// pinned keys. Nil until it's been measured, which happens on the first
     /// layout pass, so the grid's height falls back to the window's until then.
     @State private var scrollingViewportHeight: CGFloat?
+    /// The title, transport and pattern rows, which full-screen oscilloscopes
+    /// start below.
+    @State private var chromeHeight: CGFloat = 0
 
     /// Fixed for the life of the process — the bundle can't change under a
     /// running app — so it's read once rather than per menu open.
@@ -925,6 +928,7 @@ struct ContentView: View {
                 .simultaneousGesture(TapGesture().onEnded { endRenaming() })
         }
         .dynamicTypeSize(...ChromeTypeCap.limit)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
     }
 
     /// The display's fold, as `ChipLayout.resolve` takes it: the first
@@ -991,10 +995,13 @@ struct ContentView: View {
                 .padding(.top, side ? 12 : 10)
                 .padding(.bottom, side ? 12 : 0)
                 .padding(.horizontal, side ? 0 : 14)
+                .coveredByScopes(studio)
 
             keyPanel(layout)
                 .frame(width: side ? layout.sideColumnWidth : nil)
+                .coveredByScopes(studio)
         }
+        .scopeLanes(studio: studio, chromeHeight: chromeHeight)
         // Nothing sits under the grid in the side arrangement, so without
         // this the last step row runs beneath the home indicator.
         .padding(.bottom, side ? 8 : 0)
@@ -1039,12 +1046,17 @@ struct ContentView: View {
                                  keyboardInset: 0)
                     .padding(.top, 4)
                     .frame(width: layout.sideColumnWidth)
+                    .coveredByScopes(studio)
             }
             columnHairline
+                .coveredByScopes(studio)
             editorKeyboard
                 .padding(.top, 10)
                 .padding(.bottom, 4)
+                .coveredByScopes(studio)
         }
+        .scopeLanes(studio: studio, chromeHeight: chromeHeight,
+                    leading: songsSidebarVisible ? MacWindow.songsSidebarWidth + 1 : 0)
     }
     #endif
 
@@ -1151,6 +1163,7 @@ struct ContentView: View {
     /// the cell or key is there to receive.
     private var editorGrid: some View {
         GridView(studio: studio)
+            .coveredByScopes(studio)
             .simultaneousGesture(TapGesture().onEnded { endRenaming() })
     }
 
@@ -1206,6 +1219,9 @@ struct ContentView: View {
                 .padding(.top, 10)
                 .modifier(EditorColumn(layout: stackedLayout))
         }
+        // The chrome scrolls here and can be most of the window, so the
+        // scopes take all of it.
+        .scopeLanes(studio: studio, chromeHeight: 0)
         .environment(\.chipLayout, stackedLayout)
     }
 
@@ -1435,6 +1451,10 @@ struct ContentView: View {
                     .pickerStyle(.inline)
                 } label: {
                     Label("Theme", systemImage: "paintpalette")
+                }
+                Toggle(isOn: Binding(get: { studio.scopes.shown },
+                                     set: { studio.scopes.setShown($0) })) {
+                    Label("Oscilloscopes", systemImage: "waveform.path")
                 }
                 Button {
                     showingGuide = true

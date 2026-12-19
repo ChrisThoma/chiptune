@@ -86,17 +86,46 @@ enum ScopeTrace {
     /// tenth within five frames, and drawn to scale was a flat line for most
     /// of its step.
     static func points(_ audio: ScopeAudio, track: Int, sample: Int, window: Window, pitched: Bool) -> [Float] {
-        let rate = WavExport.sampleRate
-        let longest = Int(rate * window.longest)
-        // Two frames: the lowest notes take longer than one to come round.
-        let search = 2 * VideoTimeline.samplesPerFrame
-        let near = audio.samples(track: track, from: sample - 1, count: search + longest + 1)
-        let reach = audio.reach(track: track)
+        let near = audio.samples(track: track, from: sample - 1, count: length(for: window))
+        let loudest = audio.reach(track: track)
         // Nothing sounds during this frame: flat, or the search would find
         // the next note and draw it before it plays.
-        let frame = near[1...VideoTimeline.samplesPerFrame]
-        guard let least = frame.min(), let most = frame.max(),
-              (most - least) / 2 > reach * silence else { return [Float](repeating: 0, count: longest) }
+        guard reach(of: near[1...reachLength]) > loudest * silence else {
+            return [Float](repeating: 0, count: Int(WavExport.sampleRate * window.longest))
+        }
+        return points(near, reach: loudest, window: window, pitched: pitched)
+    }
+
+    /// How far in to look for the wave's rise. Two frames: the lowest notes
+    /// take longer than one to come round.
+    private static let search = 2 * VideoTimeline.samplesPerFrame
+
+    /// How many samples a trace is picked from: the search, the longest
+    /// window, and one before to see the first rise.
+    static func length(for window: Window) -> Int {
+        search + Int(WavExport.sampleRate * window.longest) + 1
+    }
+
+    /// How much sound a track's loudness is measured over.
+    static let reachLength = VideoTimeline.samplesPerFrame
+
+    /// Half the swing from the lowest sample to the highest.
+    static func reach(of samples: ArraySlice<Float>) -> Float {
+        guard let low = samples.min(), let high = samples.max() else { return 0 }
+        return (high - low) / 2
+    }
+
+    /// The trace within `near`, which is `length(for:)` samples long.
+    ///
+    /// `newest` takes the last rise with a whole window after it rather than
+    /// the first. The editor's scopes read sound that has already been
+    /// rendered, and starting from the far end would run them a tenth of a
+    /// second behind it.
+    static func points(_ near: [Float], reach: Float, window: Window, pitched: Bool,
+                       newest: Bool = false) -> [Float] {
+        let rate = WavExport.sampleRate
+        let longest = Int(rate * window.longest)
+        let search = newest ? near.count - 1 : Self.search
         var rises: [Int] = []
         for i in 1...search where near[i - 1] <= 0 && near[i] > 0 { rises.append(i) }
 
@@ -106,7 +135,8 @@ enum ScopeTrace {
             let cycle = Double(gaps[gaps.count / 2])
             count = Int(min(max(cycle * window.cycles, rate * window.shortest), rate * window.longest))
         }
-        let start = rises.first ?? 1
+        let latest = near.count - count
+        let start = newest ? (rises.last { $0 <= latest } ?? latest) : (rises.first ?? 1)
         let shown = near[start..<(start + count)]
         guard reach > 0, let low = shown.min(), let high = shown.max() else {
             return [Float](repeating: 0, count: count)

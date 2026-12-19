@@ -233,6 +233,7 @@ struct GridView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(spacing: 0) {
                         header(columnWidth: columnWidth)
+                        if studio.scopes.shown { scopeStrip(columnWidth: columnWidth) }
                         steps(columnWidth: columnWidth)
                     }
                 }
@@ -400,6 +401,36 @@ struct GridView: View {
         .id(GridView.trailingEdgeID)
         .padding(.horizontal, GridPinning.rowInset)
         .padding(.bottom, 4)
+    }
+
+    /// An oscilloscope over each column. Tapping any of them fills the screen.
+    private func scopeStrip(columnWidth: CGFloat) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.2)) { studio.scopes.setFillsScreen(true) }
+        } label: {
+            LiveTraces(studio: studio, paused: studio.scopes.fillsScreen) { redraw in
+                HStack(spacing: GridPinning.columnGap) {
+                    Color.clear.frame(width: gutterWidth, height: 1)
+                    ForEach(Array(studio.song.tracks.enumerated()), id: \.element.id) { index, track in
+                        redraw.trace(track, at: index, window: ScopeWindow.strip, lineWidth: 1.5)
+                            .padding(.horizontal, 3)
+                            .frame(width: columnWidth)
+                            .offset(x: columnOffset(index: index, id: track.id, columnWidth: columnWidth))
+                    }
+                    if studio.song.canAddTrack {
+                        Color.clear.frame(width: addColumnWidth, height: 1)
+                    }
+                }
+            }
+            .frame(height: layout.scopeStripHeight)
+            .padding(.horizontal, GridPinning.rowInset)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(reordering)
+        .accessibilityLabel("Oscilloscopes")
+        .accessibilityHint("Fills the screen with them")
     }
 
     private var addTrackButton: some View {

@@ -51,6 +51,7 @@ enum HelpGuide {
             Entry(term: "SONG", text: "Loops your entire arrangement."),
             Entry(term: "ARR", text: "Opens the arrangement, where you set the order your patterns play in."),
             Entry(term: "BPM", text: "Sets the speed. Tap the number to type one from 40 to 300."),
+            Entry(term: "Oscilloscopes", text: "Turn on Oscilloscopes in the menu to add a moving line above each track that draws the shape of its sound. Tap the lines to fill the screen with them, and tap again to go back."),
         ]),
         Section(id: .patterns, title: "Patterns", entries: [
             Entry(term: "A B C", text: "Each letter is a pattern, a short loop of steps. Tap one to edit it. Hold one to rename, duplicate, clear or delete it."),

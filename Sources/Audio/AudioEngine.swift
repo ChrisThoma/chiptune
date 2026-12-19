@@ -23,6 +23,10 @@ final class AudioEngine {
     /// allocate, so it can't be created per-callback either.
     private let scratch: UnsafeMutablePointer<Float>
 
+    /// Each track's latest sound, for the editor's oscilloscopes. Outlives a
+    /// rebuilt graph for the same reason as `scratch`.
+    let scopes = ScopeRing(sliceLength: AudioEngine.scratchLength)
+
     init() {
         core = ChipCore(sampleRate: AudioEngine.sampleRate)
         scratch = .allocate(capacity: AudioEngine.scratchLength)
@@ -68,10 +72,11 @@ final class AudioEngine {
         let core = self.core
         let scratch = self.scratch
         let scratchLength = AudioEngine.scratchLength
+        let scopes = self.scopes
 
         let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
             AudioEngine.fill(audioBufferList, frames: Int(frameCount),
-                             from: core, scratch: scratch, scratchLen: scratchLength)
+                             from: core, scratch: scratch, scratchLen: scratchLength, scopes: scopes)
             return noErr
         }
 
@@ -92,12 +97,17 @@ final class AudioEngine {
                      frames total: Int,
                      from core: ChipCore,
                      scratch: UnsafeMutablePointer<Float>,
-                     scratchLen: Int) {
+                     scratchLen: Int,
+                     scopes: ScopeRing? = nil) {
         let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
         var done = 0
         while done < total {
             let n = min(total - done, scratchLen)
-            core.render(frames: n, into: scratch)
+            if let scopes {
+                scopes.render(core, frames: n, into: scratch)
+            } else {
+                core.render(frames: n, into: scratch)
+            }
             for buffer in abl {
                 guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
                 for i in 0..<n { data[done + i] = scratch[i] }
@@ -141,6 +151,8 @@ final class AudioEngine {
         guard running else { return }
         engine.stop()
         running = false
+        // Nothing will sound to push the last wave out, so it would stay up.
+        scopes.clear()
     }
 
     var isRunning: Bool { running }

@@ -91,6 +91,8 @@ struct ChipLayout: Equatable {
     /// buttons and `studio.octave` still name the *lowest* one shown, and the
     /// hardware letter row still plays that one.
     var keyboardOctaves: Int
+    /// The oscilloscopes over the grid, when they're shown.
+    var scopeStripHeight: CGFloat { isRegularWidth ? 64 : 50 }
     /// Grid and keyboard sit side by side rather than stacked. True only when
     /// the window is regular-width, wider than it is tall, and wide enough to
     /// give both halves a usable share.
