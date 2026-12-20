@@ -112,6 +112,9 @@ object KeyRouting {
     /**
      * [repeat] is an auto-repeat of a held key; [textFocused] is any text
      * field holding focus; [presented] is a sheet, dialog or popover up.
+     * [scopesFill] is the oscilloscopes over the whole editor: they cover the
+     * cells, the cursor and the piano, so of the plain keys only Space is left,
+     * and Escape, which closes them.
      */
     fun route(
         key: Key,
@@ -121,6 +124,7 @@ object KeyRouting {
         textFocused: Boolean,
         presented: Boolean,
         octave: Int,
+        scopesFill: Boolean = false,
     ): Outcome {
         if (textFocused) {
             // The chords are app-wide, as iOS's commands are: one pressed
@@ -143,8 +147,9 @@ object KeyRouting {
             return Outcome.Pass
         }
         EditorShortcut.match(key, characters, modifiers)?.let { return if (repeat) Outcome.Swallow else Outcome.Shortcut(it) }
-        if (key == Key.ESCAPE) return Outcome.Swallow
+        if (key == Key.ESCAPE) return if (scopesFill && !repeat) Outcome.Act(KeyAction.CloseScopes) else Outcome.Swallow
         val action = KeyAction.forKey(key, characters, modifiers, octave) ?: return Outcome.Pass
+        if (scopesFill && action != KeyAction.TogglePlay) return Outcome.Swallow
         if (repeat && !KeyRepeat.repeats(action)) return Outcome.Swallow
         return Outcome.Act(action)
     }

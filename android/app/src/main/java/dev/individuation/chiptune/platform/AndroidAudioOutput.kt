@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import dev.individuation.chiptune.core.audio.ChipCore
 import dev.individuation.chiptune.core.audio.PcmSink
 import dev.individuation.chiptune.core.audio.PcmWriteLoop
+import dev.individuation.chiptune.core.audio.ScopeRing
 import dev.individuation.chiptune.core.studio.AudioFocusDeniedException
 import dev.individuation.chiptune.core.studio.AudioOutput
 
@@ -68,6 +69,8 @@ interface AudioOutputEvents {
 class AndroidAudioOutput(
     context: Context,
     private val core: ChipCore,
+    /** Each track's latest sound, for the editor's oscilloscopes. */
+    private val scopes: ScopeRing,
 ) : AudioOutput {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
@@ -161,7 +164,7 @@ class AndroidAudioOutput(
         val chunk = chunkFrames(newTrack)
         val sink = UnderrunAdaptingSink(newTrack)
         lateinit var newLoop: PcmWriteLoop
-        newLoop = PcmWriteLoop(core, sink, chunk) {
+        newLoop = PcmWriteLoop(core, sink, chunk, scopes) {
             // Render thread; the loop guarantees one call per death. Ignore
             // a death report from a loop that has since been replaced.
             mainHandler.post { if (loop === newLoop) events?.onAudioOutputDead() }
@@ -208,6 +211,8 @@ class AndroidAudioOutput(
             "stopped: underruns=${runCatching { oldTrack.underrunCount }.getOrDefault(-1)} " +
                 "buffer=${runCatching { oldTrack.bufferSizeInFrames }.getOrDefault(-1)}",
         )
+        // Nothing will sound to push the last wave out, so it would stay up.
+        scopes.clear()
         runCatching { oldTrack.stop() }
         oldTrack.release()
     }

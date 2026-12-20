@@ -99,6 +99,12 @@ data class ChipLayout(
     /** Anchored to the track header rather than a sheet over the editor. */
     val presentsInstrumentAsPopover: Boolean get() = isRegularWidth && !usesSideKeyboard
 
+    /** The oscilloscopes over the grid, when they're shown. */
+    val scopeStripHeight: Double get() = if (isRegularWidth) 64.0 else 50.0
+
+    /** The strip and the gap under it. */
+    val scopeStripSpace: Double get() = scopeStripHeight + SCOPE_STRIP_GAP
+
     /** The scrolling (large text) editor always stacks, so nothing may think
      * the instrument editor is docked. */
     val withoutDockedInstrumentEditor: ChipLayout get() = copy(usesSideKeyboard = false)
@@ -195,6 +201,7 @@ data class ChipLayout(
         const val PLAY_BUTTON_WIDTH = 56.0
         const val STEPPER_READOUT_MIN_WIDTH = 38.0
         const val TRANSPORT_TRAY_GAP = 0.0
+        const val SCOPE_STRIP_GAP = 4.0
         /** The gap between the transport's rows once it wraps. */
         const val TRANSPORT_ROW_GAP = 8.0
         /** `TrayDivider.width`. */
@@ -352,9 +359,13 @@ class KeyboardGeometry(insetWidth: Double, whiteKeys: Int) {
 /** Picks the metrics for a window. The size class decides which numbers, the
  * proportions decide the arrangement. */
 object LayoutResolver {
-    fun resolve(size: WindowSize, sizeClass: SizeClass?): ChipLayout {
+    /** [showsScopes] counts the oscilloscopes' strip against the rows, but not
+     * beside the keys: scrolling instead would put the keys under the grid,
+     * which leaves the rows less than the strip takes. */
+    fun resolve(size: WindowSize, sizeClass: SizeClass?, showsScopes: Boolean = false): ChipLayout {
         var layout = if (sizeClass == SizeClass.REGULAR) arrangedPad(size) else ChipLayout.PHONE
-        if (size.height - layout.editorFixedHeight < ChipLayout.MINIMUM_GRID_ROWS * (layout.gridRowHeight + 2)) {
+        val strip = if (showsScopes && !layout.usesSideKeyboard) layout.scopeStripSpace else 0.0
+        if (size.height - layout.editorFixedHeight - strip < ChipLayout.MINIMUM_GRID_ROWS * (layout.gridRowHeight + 2)) {
             // Too short for the fixed editor in either arrangement: back to
             // stacked metrics, scrolled.
             layout = (if (sizeClass == SizeClass.REGULAR) ChipLayout.PAD else ChipLayout.PHONE).copy(scrollsEditor = true)
@@ -455,7 +466,9 @@ object EditorChrome {
     /** The scrolling editor's grid: 55% of the window, never under 360, and
      * never taller than [viewportHeight], the scroll area above the pinned
      * keys. A grid taller than that would scroll inside the outer scroll,
-     * and the two fight over every drag. */
-    fun scrollingGridHeight(availableHeight: Double, viewportHeight: Double): Double =
-        minOf(viewportHeight, maxOf(360.0, availableHeight * 0.55))
+     * and the two fight over every drag. The oscilloscopes' [scopeStrip] comes
+     * on top, so showing them never takes the rows' room: in a split-screen
+     * window that was all of it. */
+    fun scrollingGridHeight(availableHeight: Double, viewportHeight: Double, scopeStrip: Double = 0.0): Double =
+        minOf(viewportHeight, maxOf(360.0, availableHeight * 0.55)) + scopeStrip
 }

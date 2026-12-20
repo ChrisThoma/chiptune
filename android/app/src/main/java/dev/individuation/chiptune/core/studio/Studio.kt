@@ -78,6 +78,8 @@ class Studio(
     /** The example songs a launch adds to the library once each. Null adds none. */
     private val samples: SampleSongs? = null,
     private val reviewPrompt: ReviewPromptTracker? = null,
+    /** The oscilloscopes over the grid. */
+    val scopes: LiveScopes = LiveScopes(),
 ) {
     /** A point the editor can be put back to. The selection travels with the
      * song: `pushAll` clamps both indices into the current song, so they can't
@@ -474,6 +476,7 @@ class Studio(
         pushAll()
         core.setSongMode(songMode)
         armSongFollow()
+        scopes.wake()
         core.start()
         isPlaying = true
         followsArrangement = true
@@ -730,6 +733,7 @@ class Studio(
             return
         }
         audioError = null
+        scopes.wake()
         core.audition(track ?: selectedTrack, note, effect)
     }
 

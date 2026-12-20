@@ -326,6 +326,28 @@ class TextScaleTest {
         }
     }
 
+    /** The rows keep the room they had when the oscilloscopes come on. */
+    @Test fun theScopeStripTakesNothingFromTheScrollingRows() {
+        for (viewport in listOf(162.0, 300.0, 600.0)) {
+            val without = EditorChrome.scrollingGridHeight(500.0, viewport)
+            val with = EditorChrome.scrollingGridHeight(500.0, viewport, ChipLayout.PAD.scopeStripSpace)
+            assertEquals(without, with - 68.0, 0.0)
+        }
+    }
+
+    /** The strip must not eat the fixed editor's four rows: a window without
+     * room for both scrolls. Beside the keys it stays, since the scrolling
+     * editor would put them under the grid and leave less. */
+    @Test fun aWindowTooShortForTheScopeStripScrolls() {
+        fun resolve(w: Double, h: Double, scopes: Boolean) =
+            LayoutResolver.resolve(WindowSize(w, h), SizeClass.forWindowWidth(w), showsScopes = scopes)
+        assertFalse(resolve(360.0, 620.0, false).scrollsEditor)
+        assertTrue(resolve(360.0, 620.0, true).scrollsEditor)
+        assertFalse(resolve(360.0, 653.0, true).scrollsEditor)
+        assertEquals(resolve(1280.0, 520.0, false), resolve(1280.0, 520.0, true))
+        assertTrue(resolve(1280.0, 520.0, true).usesSideKeyboard)
+    }
+
     @Test fun regularStartsAtSixHundredDp() {
         assertEquals(SizeClass.COMPACT, SizeClass.forWindowWidth(599.0))
         assertEquals(SizeClass.REGULAR, SizeClass.forWindowWidth(600.0))

@@ -7,8 +7,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.individuation.chiptune.core.audio.ChipCore
 import dev.individuation.chiptune.core.audio.ExportRenderer
+import dev.individuation.chiptune.core.audio.ScopeRing
 import dev.individuation.chiptune.core.store.FileSongStore
 import dev.individuation.chiptune.core.studio.AppPhase
+import dev.individuation.chiptune.core.studio.LiveScopes
 import dev.individuation.chiptune.core.studio.ReviewPromptTracker
 import dev.individuation.chiptune.core.studio.SampleSongs
 import dev.individuation.chiptune.core.studio.ScenePhasePolicy
@@ -79,7 +81,8 @@ class ChiptuneApp : Application() {
         check(Looper.myLooper() == Looper.getMainLooper()) { "buildStudio off the main thread" }
         studio?.let { return it }
         val core = ChipCore(AudioRate.native(this))
-        val output = AndroidAudioOutput(this, core)
+        val scopeRing = ScopeRing(core.sampleRate)
+        val output = AndroidAudioOutput(this, core, scopeRing)
         val prefs = SharedPrefsKeyValueStore(this)
         val exportDir = File(cacheDir, ShareRoots.EXPORT)
         val videoWriter = Mp4Writer(resources)
@@ -95,6 +98,7 @@ class ChiptuneApp : Application() {
             exportDirectory = exportDir,
             samples = SampleSongs(prefs) { BundledSamples.read(assets) },
             reviewPrompt = reviewPrompt,
+            scopes = LiveScopes(scopeRing, prefs),
         )
         output.events = object : AudioOutputEvents {
             override fun onAudioFocusLost() = built.onAudioFocusLost()

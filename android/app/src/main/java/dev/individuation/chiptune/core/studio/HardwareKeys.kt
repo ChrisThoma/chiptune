@@ -63,6 +63,9 @@ sealed interface KeyAction {
     /** Escape, or Ctrl+., while a sheet or popover is up. */
     data object Dismiss : KeyAction
 
+    /** Escape while the oscilloscopes fill the screen. */
+    data object CloseScopes : KeyAction
+
     companion object {
         /** Null for anything the editor doesn't claim. Ctrl, Meta and Alt
          * belong to the system and to shortcuts; Shift is let through, since
@@ -125,5 +128,6 @@ fun Studio.apply(action: KeyAction) {
             shiftOctave(action.delta)
         }
         KeyAction.Dismiss -> requestDismiss()
+        KeyAction.CloseScopes -> scopes.setFillsScreen(false)
     }
 }

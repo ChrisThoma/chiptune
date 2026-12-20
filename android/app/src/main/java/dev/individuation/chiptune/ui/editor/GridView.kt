@@ -142,7 +142,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.individuation.chiptune.core.studio.ControlLabel
+import dev.individuation.chiptune.core.studio.ScopeWindow
 import dev.individuation.chiptune.core.model.ChannelKind
 import dev.individuation.chiptune.core.model.Chip
 import dev.individuation.chiptune.core.model.GridCellText
@@ -222,6 +224,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
     val playheadRow = remember { derivedStateOf { val s = ui.value; if (s.isPlaying && s.playingPattern == s.selectedPattern) s.playhead else -1 } }
     val reorder = remember { ReorderState() }
     val liftedId by remember { derivedStateOf { reorder.drag?.id } }
+    val scopes by studio.scopes.state.collectAsStateWithLifecycle()
     val hScroll = rememberScrollState()
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -308,6 +311,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
                         onDrop = ::drop,
                         onMove = ::move,
                     )
+                    if (scopes.shown) ScopeStrip(editor, tracks, canAddTrack, columnWidth.dpValue(), reorder)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         StepRows(
                             editor = editor,
@@ -414,13 +418,26 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
     // An arrow key walking the cursor off the visible rows brings the grid,
     // unless the playhead is driving.
     val selectedStep by remember { derivedStateOf { if (ui.value.cursorShown) ui.value.selectedStep else -1 } }
-    LaunchedEffect(selectedStep) {
-        if (selectedStep < 0 || playheadRow.value >= 0) return@LaunchedEffect
+    fun cursorInView(): Boolean {
         val info = listState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedStep }
-        if (item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset) return@LaunchedEffect
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedStep } ?: return false
+        return item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset
+    }
+    suspend fun revealCursor() {
+        if (selectedStep < 0 || playheadRow.value >= 0 || cursorInView()) return
         val rowPx = with(density) { rowHeight.toFloat().dp.toPx() }
-        listState.animateScrollToItem(selectedStep, -((info.viewportSize.height - rowPx) / 2).toInt())
+        listState.animateScrollToItem(selectedStep, -((listState.layoutInfo.viewportSize.height - rowPx) / 2).toInt())
+    }
+    LaunchedEffect(selectedStep) { revealCursor() }
+    // So does a shorter grid that cuts off a cursor you could see, as when the
+    // oscilloscopes come on: the next note would land out of sight.
+    LaunchedEffect(listState) {
+        var before = 0 to false
+        snapshotFlow { listState.layoutInfo.viewportSize.height to cursorInView() }.collect { now ->
+            val cutOff = now.first < before.first && before.second && !now.second
+            before = now
+            if (cutOff) revealCursor()
+        }
     }
 }
 
@@ -474,6 +491,40 @@ private fun HeaderRow(
             }
         }
         if (song.canAddTrack) AddTrackButton(editor, enabled = !reorder.reordering)
+    }
+}
+
+/** An oscilloscope over each column. Tapping any of them fills the screen. */
+@Composable
+private fun ScopeStrip(editor: Editor, tracks: List<Track>, canAddTrack: Boolean, columnWidth: Dp, reorder: ReorderState) {
+    val layout = LocalChipLayout.current
+    val scopes = editor.studio.scopes
+    val state by scopes.state.collectAsStateWithLifecycle()
+    val redraw = rememberScopeRedraw(editor.studio, paused = state.fillsScreen)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .plainClickable(enabled = !reorder.reordering, onClickLabel = "Fill the screen with them") { scopes.setFillsScreen(true) }
+            .semantics { contentDescription = "Oscilloscopes" }
+            .padding(horizontal = GridPinning.ROW_INSET.dpValue())
+            .padding(bottom = ChipLayout.SCOPE_STRIP_GAP.dpValue())
+            .height(layout.scopeStripHeight.dpValue()),
+        horizontalArrangement = Arrangement.spacedBy(GridPinning.COLUMN_GAP.dpValue()),
+    ) {
+        Spacer(Modifier.width(layout.gridGutterWidth.dpValue()))
+        tracks.forEachIndexed { index, track ->
+            key(track.id) {
+                ScopeTraceLine(
+                    scopes, redraw, index, track, ScopeWindow.STRIP, 1.5.dp,
+                    Modifier
+                        .width(columnWidth)
+                        .fillMaxHeight()
+                        .graphicsLayer { translationX = reorder.offsetPx(track.id) }
+                        .padding(horizontal = 3.dp),
+                )
+            }
+        }
+        if (canAddTrack) Spacer(Modifier.width(ChipLayout.ADD_COLUMN_WIDTH.dpValue()))
     }
 }
 

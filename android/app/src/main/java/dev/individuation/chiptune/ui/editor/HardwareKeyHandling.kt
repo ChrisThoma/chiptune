@@ -102,6 +102,7 @@ class EditorKeyHandler(private val editor: Editor) {
             textFocused = TextEntryFocus.active,
             presented = presented || editor.presentation.anyPresented,
             octave = studio.octave,
+            scopesFill = studio.scopes.fillsScreen,
         )
         val handled = when (outcome) {
             KeyRouting.Outcome.Pass -> false

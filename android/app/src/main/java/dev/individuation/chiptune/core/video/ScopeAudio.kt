@@ -157,32 +157,77 @@ object ScopeTrace {
      * square root of its level: a plucked note is down to a tenth within five
      * frames, and drawn to scale was a flat line for most of its step. */
     fun points(audio: ScopeAudio, track: Int, sample: Int, window: Window, pitched: Boolean): FloatArray {
-        val rate = WavExport.SAMPLE_RATE
-        val longest = (rate * window.longest).toInt()
-        // Two frames: the lowest notes take longer than one to come round.
-        val search = 2 * VideoTimeline.SAMPLES_PER_FRAME
-        val near = audio.samples(track, sample - 1, search + longest + 1)
-        val reach = audio.reach(track)
+        val near = audio.samples(track, sample - 1, length(window))
+        val loudest = audio.reach(track)
         // Nothing sounds during this frame: flat, or the search would find
         // the next note and draw it before it plays.
-        var least = near[1]
-        var most = least
-        for (i in 1..VideoTimeline.SAMPLES_PER_FRAME) {
-            least = min(least, near[i])
-            most = max(most, near[i])
+        if (reach(near, 1, 1 + VideoTimeline.SAMPLES_PER_FRAME) <= loudest * SILENCE) {
+            return FloatArray((WavExport.SAMPLE_RATE * window.longest).toInt())
         }
-        if ((most - least) / 2 <= reach * SILENCE) return FloatArray(longest)
-        val rises = (1..search).filter { near[it - 1] <= 0 && near[it] > 0 }
+        return points(near, loudest, window, pitched)
+    }
 
-        var count = longest
-        if (pitched && rises.size > 1) {
-            val gaps = rises.zipWithNext { a, b -> b - a }.sorted()
+    /** How much sound a track's loudness is measured over: one video frame. */
+    fun reachLength(rate: Double = WavExport.SAMPLE_RATE): Int = rate.toInt() / VideoTimeline.FPS
+
+    /** How far in to look for the wave's rise. Two frames: the lowest notes
+     * take longer than one to come round. */
+    private fun search(rate: Double): Int = 2 * reachLength(rate)
+
+    /** How many samples a trace is picked from: the search, the longest
+     * window, and one before to see the first rise. */
+    fun length(window: Window, rate: Double = WavExport.SAMPLE_RATE): Int =
+        search(rate) + (rate * window.longest).toInt() + 1
+
+    /** Half the swing from the lowest sample to the highest, from [start] up to [end]. */
+    fun reach(samples: FloatArray, start: Int, end: Int): Float {
+        if (start >= end) return 0f
+        var low = samples[start]
+        var high = low
+        for (i in start until end) {
+            low = min(low, samples[i])
+            high = max(high, samples[i])
+        }
+        return (high - low) / 2
+    }
+
+    /** The trace within [near], which is [length] samples long.
+     *
+     * [newest] takes the last rise with a whole window after it rather than
+     * the first. The editor's scopes read sound that has already been
+     * rendered, and starting from the far end would run them a tenth of a
+     * second behind it. [scratch], at least as long as [near], saves a live
+     * trace allocating its own on every redraw. */
+    fun points(
+        near: FloatArray,
+        reach: Float,
+        window: Window,
+        pitched: Boolean,
+        rate: Double = WavExport.SAMPLE_RATE,
+        newest: Boolean = false,
+        scratch: IntArray? = null,
+    ): FloatArray {
+        if (reach <= 0) return FloatArray((rate * window.longest).toInt())
+        val search = if (newest) near.size - 1 else search(rate)
+        val rises = scratch ?: IntArray(search)
+        var found = 0
+        for (i in 1..search) if (near[i - 1] <= 0 && near[i] > 0) rises[found++] = i
+
+        var count = (rate * window.longest).toInt()
+        if (pitched && found > 1) {
+            val gaps = IntArray(found - 1) { rises[it + 1] - rises[it] }
+            gaps.sort()
             val cycle = gaps[gaps.size / 2].toDouble()
             count = min(max(cycle * window.cycles, rate * window.shortest), rate * window.longest).toInt()
         }
         val points = FloatArray(count)
-        if (reach <= 0 || count == 0) return points
-        val start = rises.firstOrNull() ?: 1
+        if (count == 0) return points
+        var start = if (found > 0) rises[0] else 1
+        if (newest) {
+            val latest = near.size - count
+            while (found > 0 && rises[found - 1] > latest) found -= 1
+            start = if (found > 0) rises[found - 1] else latest
+        }
         var low = near[start]
         var high = low
         for (i in start until start + count) {

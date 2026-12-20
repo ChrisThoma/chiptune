@@ -71,6 +71,21 @@ class PcmWriteLoopTest {
         }
     }
 
+    /** A device may ask for more at once than the scopes take in one go. */
+    @Test fun scopesHearChunksOfAnySize() {
+        val chunk = RenderSlicer.SCRATCH_LENGTH * 2 + 100
+        val ring = ScopeRing(48000.0).also { it.isOn = true }
+        val sink = RecordingSink(chunk * 4)
+        val loop = PcmWriteLoop(startedCore(), sink, chunk, ring) { fail("no death expected") }
+        repeat(4) { assertTrue(loop.step()) }
+        val reference = straightRender(chunk * 4)
+        for (i in reference.indices) {
+            assertEquals("frame $i", reference[i].toRawBits(), sink.recorded[i].toRawBits())
+        }
+        val heard = FloatArray(4096)
+        assertTrue((0 until 4).any { track -> ring.latest(track, heard); heard.any { it != 0f } })
+    }
+
     private fun assertDeathReportedOnce(code: Int) {
         var calls = 0
         val sink = PcmSink { _, _, frames -> if (++calls == 3) code else frames }

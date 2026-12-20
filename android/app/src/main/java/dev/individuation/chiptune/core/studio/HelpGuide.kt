@@ -52,6 +52,7 @@ object HelpGuide {
                 Entry("SONG", "Loops your entire arrangement."),
                 Entry("ARR", "Opens the arrangement, where you set the order your patterns play in."),
                 Entry("BPM", "Sets the speed. Tap the number to type one from 40 to 300."),
+                Entry("Oscilloscopes", "Turn on Oscilloscopes in the menu to add a moving line above each track that draws the shape of its sound. Tap the lines to fill the screen with them, and tap again to go back."),
             ),
         ),
         Section(

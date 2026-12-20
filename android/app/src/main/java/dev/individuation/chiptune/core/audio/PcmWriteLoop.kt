@@ -38,9 +38,11 @@ class PcmWriteLoop(
     core: ChipCore,
     private val sink: PcmSink,
     chunkFrames: Int,
+    scopes: ScopeRing? = null,
     private val onDead: () -> Unit,
 ) {
-    private val slicer = RenderSlicer(core, scratchLength = chunkFrames)
+    // The scopes take no more than SCRATCH_LENGTH at once; a longer chunk is sliced.
+    private val slicer = RenderSlicer(core, scratchLength = minOf(chunkFrames, RenderSlicer.SCRATCH_LENGTH), scopes = scopes)
     private val buffer = FloatArray(chunkFrames)
 
     @Volatile private var stopRequested = false

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -62,11 +63,14 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.individuation.chiptune.BuildConfig
 import dev.individuation.chiptune.core.studio.KeyboardShortcutsMenuVisibility
 import dev.individuation.chiptune.core.theme.EditorTheme
@@ -203,6 +207,7 @@ private fun SongMenu(editor: Editor) {
     val isExporting by remember { derivedStateOf { ui.value.isExporting } }
     val patternName by remember { derivedStateOf { ui.value.pattern.name } }
     val hardwareKeyboardInUse by remember { derivedStateOf { ui.value.hardwareKeyboardInUse } }
+    val scopes by studio.scopes.state.collectAsStateWithLifecycle()
     val configuration = LocalConfiguration.current
     val keyboardConnected = KeyboardConnection.isConnected(configuration.keyboard, configuration.hardKeyboardHidden)
 
@@ -254,6 +259,9 @@ private fun SongMenu(editor: Editor) {
             MenuRow("Theme", Icons.Filled.Palette, trailing = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
                 open = false
                 choosingTheme = true
+            }
+            MenuRow("Oscilloscopes", Icons.AutoMirrored.Filled.ShowChart, checked = scopes.shown) {
+                pick { studio.scopes.setShown(!scopes.shown) }
             }
             MenuRow("How it works", Icons.AutoMirrored.Outlined.HelpOutline) { pick { editor.presentation.openGuide(null) } }
             MenuRow("Rate Chiptune", Icons.Filled.Star) { pick { editor.effects.openUrl(EditorEffects.RATE_URL) } }
@@ -355,6 +363,8 @@ private fun MenuRow(
     trailing: ImageVector? = null,
     /** What TalkBack says instead of [title], when the two differ. */
     spokenAs: String? = null,
+    /** Ticked at the trailing edge while on. Null for a row that isn't a switch. */
+    checked: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val color: Color = when {
@@ -372,16 +382,20 @@ private fun MenuRow(
             )
         },
         leadingIcon = { Icon(icon, contentDescription = null) },
-        trailingIcon = trailing?.let { { Icon(it, contentDescription = null) } },
+        trailingIcon = (trailing ?: Icons.Filled.Check.takeIf { checked == true })?.let { { Icon(it, contentDescription = null) } },
         onClick = onClick,
         enabled = enabled,
         colors = androidx.compose.material3.MenuDefaults.itemColors(
             textColor = color,
             leadingIconColor = color,
+            trailingIconColor = color,
             disabledTextColor = ChipColors.dim,
             disabledLeadingIconColor = ChipColors.dim,
         ),
-        modifier = Modifier.alpha(1f).semantics { if (!enabled) disabled() },
+        modifier = Modifier.alpha(1f).semantics {
+            if (!enabled) disabled()
+            if (checked != null) toggleableState = ToggleableState(checked)
+        },
     )
 }
 

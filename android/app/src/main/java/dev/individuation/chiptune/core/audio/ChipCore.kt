@@ -189,7 +189,8 @@ class ChipCore(val sampleRate: Double = 44100.0) {
      * the same lowpass and DC blocker run on each track's part alone, laid
      * out as lowpass, DC x, DC y per track. Both filters are linear and start
      * from zero with the master's, so the parts' outputs add up to the
-     * master's input to the clipper. The live write loop never touches them. */
+     * master's input to the clipper. The live write loop only touches
+     * them while the editor's oscilloscopes are shown. */
     private val busState = DoubleArray(Chip.MAX_TRACKS * 3)
     /** Each track's sample this frame, before the filters. */
     private val busInput = DoubleArray(Chip.MAX_TRACKS)
@@ -961,14 +962,19 @@ class ChipCore(val sampleRate: Double = 44100.0) {
  * drift). Allocates nothing after construction; Phase 4's AudioTrack write
  * loop drives it.
  */
-class RenderSlicer(private val core: ChipCore, scratchLength: Int = SCRATCH_LENGTH) {
+class RenderSlicer(
+    private val core: ChipCore,
+    scratchLength: Int = SCRATCH_LENGTH,
+    /** Keeps each track's part for the editor's oscilloscopes. */
+    private val scopes: ScopeRing? = null,
+) {
     private val scratch = FloatArray(scratchLength)
 
     fun fill(out: FloatArray, frames: Int, offset: Int = 0) {
         var done = 0
         while (done < frames) {
             val n = minOf(frames - done, scratch.size)
-            core.render(n, scratch, 0)
+            if (scopes != null) scopes.render(core, n, scratch) else core.render(n, scratch, 0)
             System.arraycopy(scratch, 0, out, offset + done, n)
             done += n
         }

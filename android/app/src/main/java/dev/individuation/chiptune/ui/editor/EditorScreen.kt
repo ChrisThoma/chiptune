@@ -28,6 +28,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -103,7 +106,8 @@ fun EditorScreen(
             ) {
                 val size = WindowSize(maxWidth.value.toDouble(), maxHeight.value.toDouble())
                 val fontScale = LocalDensity.current.fontScale
-                val resolved = LayoutResolver.resolve(size, SizeClass.forWindowWidth(size.width))
+                val scopes by studio.scopes.state.collectAsStateWithLifecycle()
+                val resolved = LayoutResolver.resolve(size, SizeClass.forWindowWidth(size.width), scopes.shown)
                 val scrolls = EditorChrome.scrollsEditor(resolved, fontScale)
                 // The scrolling editor always stacks, so nothing under it may
                 // believe the instrument editor is docked (iOS does the same).
@@ -185,9 +189,13 @@ private fun KeysDivider() {
 private fun FixedEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
     Column(Modifier.fillMaxSize()) {
         Chrome(editor, layout, size.width)
-        GridView(editor, Modifier.weight(1f).fillMaxWidth().endsRenameOnTouch(editor.rename))
-        KeysDivider()
-        KeyboardView(editor, Modifier.padding(top = 10.dp).endsRenameOnTouch(editor.rename))
+        ScopesOver(editor, Modifier.weight(1f).fillMaxWidth()) { covered ->
+            Column(Modifier.fillMaxSize().then(covered)) {
+                GridView(editor, Modifier.weight(1f).fillMaxWidth().endsRenameOnTouch(editor.rename))
+                KeysDivider()
+                KeyboardView(editor, Modifier.padding(top = 10.dp).endsRenameOnTouch(editor.rename))
+            }
+        }
     }
 }
 
@@ -198,16 +206,29 @@ private fun FixedEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
  */
 @Composable
 private fun SideEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
-    Row(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+    // The chrome is only over the grid, so the scopes start below it and run
+    // the window's whole width.
+    var chromePx by remember { mutableIntStateOf(0) }
+    val chromeHeight = with(LocalDensity.current) { chromePx.toDp() }
+    ScopesOver(editor, Modifier.fillMaxSize().padding(bottom = 8.dp), top = chromeHeight) { covered ->
+        SideColumns(editor, layout, size, covered, onChromeHeight = { chromePx = it })
+    }
+}
+
+@Composable
+private fun SideColumns(editor: Editor, layout: ChipLayout, size: WindowSize, covered: Modifier, onChromeHeight: (Int) -> Unit) {
+    Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            Chrome(editor, layout, size.width - layout.sideColumnWidth - 1)
-            GridView(editor, Modifier.weight(1f).fillMaxWidth().endsRenameOnTouch(editor.rename))
+            Box(Modifier.onSizeChanged { onChromeHeight(it.height) }) {
+                Chrome(editor, layout, size.width - layout.sideColumnWidth - 1)
+            }
+            GridView(editor, Modifier.weight(1f).fillMaxWidth().then(covered).endsRenameOnTouch(editor.rename))
         }
         Box(
-            Modifier.padding(vertical = 12.dp).width(1.dp).fillMaxHeight()
+            covered.padding(vertical = 12.dp).width(1.dp).fillMaxHeight()
                 .background(ChipColors.grid.copy(alpha = 0.5f)),
         )
-        Column(Modifier.width(layout.sideColumnWidth.dpValue()).fillMaxHeight()) {
+        Column(covered.width(layout.sideColumnWidth.dpValue()).fillMaxHeight()) {
             KeyboardView(editor, Modifier.endsRenameOnTouch(editor.rename))
             Box(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).height(1.dp)
@@ -238,9 +259,18 @@ private fun DockedInstrumentEditor(editor: Editor, modifier: Modifier) {
  * never find. */
 @Composable
 private fun ScrollingEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
-    Column(Modifier.fillMaxSize()) {
+    // The chrome scrolls here and can be most of the window, so the scopes
+    // take all of it.
+    ScopesOver(editor, Modifier.fillMaxSize()) { covered -> ScrollingColumn(editor, layout, size, covered) }
+}
+
+@Composable
+private fun ScrollingColumn(editor: Editor, layout: ChipLayout, size: WindowSize, covered: Modifier) {
+    val scopes by editor.studio.scopes.state.collectAsStateWithLifecycle()
+    val scopeStrip = if (scopes.shown) layout.scopeStripSpace else 0.0
+    Column(Modifier.fillMaxSize().then(covered)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val gridHeight = EditorChrome.scrollingGridHeight(size.height, maxHeight.value.toDouble())
+            val gridHeight = EditorChrome.scrollingGridHeight(size.height, maxHeight.value.toDouble(), scopeStrip)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Chrome(editor, layout, size.width)
                 GridView(
