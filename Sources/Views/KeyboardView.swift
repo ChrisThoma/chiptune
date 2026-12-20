@@ -143,6 +143,7 @@ struct KeyboardView: View {
                      : studio.song.fullLabel(for: studio.selectedTrack))
                     .chipFont(9)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(Theme.dim)
             }
             .accessibilityElement(children: .combine)
@@ -157,8 +158,10 @@ struct KeyboardView: View {
             Button {
                 studio.toggleNoteOff()
             } label: {
+                // Whole at any size, as KEY is: the note readout gives way.
                 Text(ControlLabel.rest).chipFont(12)
                     .lineLimit(1)
+                    .fixedSize()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .buttonStyle(PadStyle(active: armed))
@@ -166,6 +169,7 @@ struct KeyboardView: View {
             .chipHelp(armed ? .restDisarm : .restArm)
             .accessibilityAddTraits(SelectionAccessibility.traits(selected: armed))
             .accessibilityHint(armed ? "Disarms, back to the note you had" : "Writes a rest")
+            .layoutPriority(1)
         }
     }
 
