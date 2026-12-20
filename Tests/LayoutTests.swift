@@ -51,9 +51,61 @@ final class LayoutTests: XCTestCase {
         XCTAssertTrue(layout.usesSideKeyboard)
         // The column is the cap in this arrangement, so the keys fill it.
         XCTAssertEqual(layout.keyboardMaxWidth, .infinity)
-        XCTAssertGreaterThan(layout.keyboardHeight,
-                             ChipLayout.resolve(size: padPortrait,
-                                                horizontalSizeClass: .regular).keyboardHeight)
+        XCTAssertTrue(layout.controlsInSideColumn)
+        XCTAssertEqual(layout.keyboardHeight, 110, "half the 220 it had before the transport moved in")
+    }
+
+    /// The transport and patterns top the side column, so the grid beside
+    /// them gets at least 9 rows on the smallest landscape iPad and 8 on an
+    /// open Duo. They stay over the grid wherever the editor stacks.
+    func testTheGridGetsTheHeightTheControlsLeft() {
+        func rows(_ layout: ChipLayout, _ height: CGFloat) -> CGFloat {
+            (height - layout.editorFixedHeight) / (layout.gridRowHeight + 2)
+        }
+        let mini = CGSize(width: 1133, height: 700)
+        XCTAssertGreaterThanOrEqual(rows(ChipLayout.resolve(size: mini, horizontalSizeClass: .regular), 700), 9)
+        let duo = ChipLayout.resolve(size: duoInner, horizontalSizeClass: .regular, fold: duoFold)
+        XCTAssertGreaterThanOrEqual(rows(duo, duoInner.height), 8)
+        XCTAssertFalse(ChipLayout.resolve(size: padPortrait, horizontalSizeClass: .regular).controlsInSideColumn)
+        XCTAssertFalse(ChipLayout.phone.controlsInSideColumn)
+    }
+
+    /// In every side column the transport is one row with 44pt targets.
+    func testTheTransportFitsEverySideColumnOnOneRow() {
+        let layouts = [
+            ChipLayout.resolve(size: padLandscape, horizontalSizeClass: .regular),
+            ChipLayout.resolve(size: CGSize(width: 1376, height: 1032), horizontalSizeClass: .regular),
+            ChipLayout.resolve(size: duoInner, horizontalSizeClass: .regular, fold: duoFold),
+            ChipLayout.resolve(size: duoInnerFlipped, horizontalSizeClass: .regular, fold: duoFold),
+        ]
+        for layout in layouts {
+            XCTAssertTrue(layout.controlsInSideColumn)
+            XCTAssertEqual(layout.transportForm(width: layout.sideColumnWidth), .row, "\(layout.sideColumnWidth)")
+            for target in [layout.patternSegmentWidth, layout.arrButtonWidth, layout.stepperEndWidth] {
+                XCTAssertGreaterThanOrEqual(target, 44, "\(layout.sideColumnWidth)")
+            }
+        }
+    }
+
+    /// Where `EditorArrangement` puts title, controls, grid, divider and keys.
+    func testEditorArrangementFrames() {
+        let heights: [CGFloat] = [56, 120, 0, 11, 240]
+        func frames(side: Bool) -> [CGRect] {
+            EditorArrangement.frames(in: CGSize(width: 1000, height: 700), side: side,
+                                     columnWidth: 400, gapWidth: 40) { piece, _ in heights[piece] }
+        }
+        XCTAssertEqual(frames(side: true), [
+            CGRect(x: 0, y: 0, width: 560, height: 56),
+            CGRect(x: 600, y: 0, width: 400, height: 120),
+            CGRect(x: 0, y: 56, width: 560, height: 644),
+            CGRect(x: 560, y: 0, width: 40, height: 700),
+            CGRect(x: 600, y: 120, width: 400, height: 580)])
+        XCTAssertEqual(frames(side: false), [
+            CGRect(x: 0, y: 0, width: 1000, height: 56),
+            CGRect(x: 0, y: 56, width: 1000, height: 120),
+            CGRect(x: 0, y: 176, width: 1000, height: 273),
+            CGRect(x: 0, y: 449, width: 1000, height: 11),
+            CGRect(x: 0, y: 460, width: 1000, height: 240)])
     }
 
     /// A square-ish window is the boundary between the two arrangements, and
@@ -191,7 +243,7 @@ final class LayoutTests: XCTestCase {
     /// for a handful of rows, the editor scrolls instead, with the grid given
     /// a floor of its own.
     func testShortWindowsScrollTheEditorRatherThanStarveTheGrid() {
-        for size in [CGSize(width: 900, height: 600), CGSize(width: 1000, height: 500),
+        for size in [CGSize(width: 900, height: 600), CGSize(width: 1000, height: 440),
                      CGSize(width: 1200, height: 400), CGSize(width: 700, height: 520)] {
             let layout = ChipLayout.resolve(size: size, horizontalSizeClass: .regular)
             XCTAssertTrue(layout.scrollsEditor, "\(size)")
@@ -244,6 +296,9 @@ final class LayoutTests: XCTestCase {
                     let layout = ChipLayout.resolve(size: CGSize(width: width, height: height),
                                                     horizontalSizeClass: sizeClass)
                     guard !layout.scrollsEditor else { continue }
+                    if layout.controlsInSideColumn {
+                        XCTAssertTrue(ChipLayout.sideColumnFits(height: height), "\(width)×\(height)")
+                    }
                     let grid = height - layout.editorFixedHeight
                     XCTAssertGreaterThanOrEqual(
                         grid / (layout.gridRowHeight + 2), CGFloat(ChipLayout.minimumGridRows),
@@ -727,7 +782,7 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(layout.sideColumnWidth, 371.5)
         XCTAssertEqual(layout.sideGapWidth, 40)
         XCTAssertEqual(layout.keyboardOctaves, 1)
-        XCTAssertEqual(layout.keyboardHeight, 220)
+        XCTAssertEqual(layout.keyboardHeight, 110)
         XCTAssertEqual(layout.keyboardMaxWidth, .infinity)
 
         let grid = duoInner.width - layout.sideGapWidth - layout.sideColumnWidth
@@ -751,18 +806,6 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(layout.sideColumnWidth, 455.5)
         XCTAssertEqual(layout.sideGapWidth, 40)
         XCTAssertEqual(duoInnerFlipped.width - layout.sideGapWidth - layout.sideColumnWidth, 455.5)
-    }
-
-    /// A Duo held like a book is held from the bottom, so the keys go under
-    /// the docked sound controls there. An iPad's side column keeps them on
-    /// top, where the hands holding a 13-inch screen are.
-    func testOnlyTheFoldPutsTheKeysAtTheBottomOfTheColumn() {
-        XCTAssertTrue(ChipLayout.resolve(size: duoInner, horizontalSizeClass: .regular,
-                                         fold: duoFold).keysAtColumnBottom)
-        XCTAssertTrue(ChipLayout.resolve(size: duoInnerFlipped, horizontalSizeClass: .regular,
-                                         fold: duoFold).keysAtColumnBottom)
-        XCTAssertFalse(ChipLayout.resolve(size: padLandscape,
-                                          horizontalSizeClass: .regular).keysAtColumnBottom)
     }
 
     /// Why the fold matters: the same window without one is under the side

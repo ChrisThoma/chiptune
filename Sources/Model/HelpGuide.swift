@@ -63,7 +63,7 @@ enum HelpGuide {
             Entry(term: "×2", text: "How many times a section plays before moving to the next. Use − and + to change it."),
             Entry(term: "Add section", text: "Adds a pattern to the end of the play order."),
             Entry(term: "Edit", text: "Lets you drag sections into a new order or delete them."),
-            Entry(term: "SONG", text: "Close the arrangement and tap SONG above the grid. Now playback runs through the entire song. PATT keeps looping one pattern."),
+            Entry(term: "SONG", text: "Close the arrangement and tap SONG near the play button. Now playback runs through the entire song. PATT keeps looping one pattern."),
         ]),
         Section(id: .tracks, title: "Tracks", entries: [
             Entry(term: "Track", text: "Each column of the grid is a track, with its name at the top. A track plays one note at a time."),

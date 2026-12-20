@@ -433,7 +433,8 @@ struct ContentView: View {
     @State private var scrollingViewportHeight: CGFloat?
     /// The title, transport and pattern rows, which full-screen oscilloscopes
     /// start below.
-    @State private var chromeHeight: CGFloat = 0
+    @State private var titleHeight: CGFloat = 0
+    @State private var controlsHeight: CGFloat = 0
 
     /// Fixed for the life of the process — the bundle can't change under a
     /// running app — so it's read once rather than per menu open.
@@ -911,25 +912,36 @@ struct ContentView: View {
         sharedSongID = nil
     }
 
-    /// Song name, transport and patterns. As wide as the grid under them, so
+    /// Song name, transport and patterns, as wide as the grid under them, so
     /// Songs lines up with the step numbers and BPM and STEPS with the last
     /// column; any cap is the editor's as a whole (see `EditorColumn`).
     private func chrome(_ layout: ChipLayout) -> some View {
         VStack(spacing: 0) {
-            titleBar(layout)
-            // Same reason the grid and the piano close the rename out: these
-            // are buttons and steppers, so UIKit hands them no focus and the
-            // name field above keeps the keyboard — and the hardware keys with
-            // it — while the user is plainly working on something else. The
-            // gesture is attached to each bar rather than the stack, or it
-            // would fire on the tap that opens the name field.
+            titleRow(layout)
+            controlRows
+        }
+    }
+
+    private func titleRow(_ layout: ChipLayout) -> some View {
+        titleBar(layout)
+            .dynamicTypeSize(...ChromeTypeCap.limit)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+    }
+
+    /// The transport and the patterns. Same reason the grid and the piano
+    /// close the rename out: these are buttons and steppers, so UIKit hands
+    /// them no focus and the name field keeps the keyboard — and the hardware
+    /// keys with it — while the user is plainly working on something else. Not
+    /// on the title row, or it would fire on the tap that opens the name field.
+    private var controlRows: some View {
+        VStack(spacing: 0) {
             TransportBar(studio: studio, showingArrangement: $showingArrangement)
                 .simultaneousGesture(TapGesture().onEnded { endRenaming() })
             PatternBar(studio: studio)
                 .simultaneousGesture(TapGesture().onEnded { endRenaming() })
         }
         .dynamicTypeSize(...ChromeTypeCap.limit)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
     }
 
     /// The display's fold, as `ChipLayout.resolve` takes it: the first
@@ -958,37 +970,35 @@ struct ContentView: View {
     /// Phone, and any iPad window taller than it is wide: the keys sit under
     /// the grid across the full width.
     ///
-    /// iPad in landscape: stacking would leave the grid a squat band with
-    /// three or four steps visible and a keyboard stretched a meter wide, so
-    /// the keys move into a column of their own and the grid takes the height
-    /// back — which is the whole reason to run natively on the thing. The
-    /// chrome rides above the grid rather than the whole window, so the
-    /// transport and the pattern strip stay over the thing they act on
-    /// instead of spanning the keyboard column too.
+    /// iPad in landscape, or an open Duo: stacking would leave the grid a
+    /// squat band with three or four steps visible and a keyboard stretched a
+    /// meter wide, so the keys move into a column of their own. The transport
+    /// and pattern rows top that column, leaving only the title over the grid.
     ///
-    /// One tree for both, with only the container's axis switching (see
-    /// `ChipLayout.editorAxis`). Two branches gave the chrome, grid and keys
-    /// a different identity in each, so a rotation, or a Stage Manager window
-    /// crossing the split threshold, rebuilt all of it: an export rendering
-    /// behind the ••• popover was canceled, and the tempo alert, the pattern
-    /// rename and the popovers this view owns lost their state.
+    /// One tree for both (see `EditorArrangement`). Two branches gave the
+    /// chrome, grid and keys a different identity in each, so a rotation, or a
+    /// Stage Manager window crossing the split threshold, rebuilt all of it:
+    /// an export rendering behind the ••• popover was canceled, and the tempo
+    /// alert, the pattern rename and the popovers this view owns lost their
+    /// state.
     private func editor(_ layout: ChipLayout) -> some View {
-        let side = layout.editorAxis == .horizontal
-        let arrangement = side
-            ? AnyLayout(HStackLayout(spacing: 0))
-            : AnyLayout(VStackLayout(spacing: 0))
-        return arrangement {
-            VStack(spacing: 0) {
-                chrome(layout)
-                editorGrid
-            }
+        let side = layout.controlsInSideColumn
+        return EditorArrangement(side: side, columnWidth: layout.sideColumnWidth,
+                                 gapWidth: layout.sideGapWidth) {
+            titleRow(layout)
 
-            // The grid used to run straight into the keys; this is the
-            // breathing room between the two, whichever way they meet. Side
-            // by side the line sits centered in a slot `sideGapWidth` wide:
-            // just the line, or on a folding display the whole hinge, so
-            // the grid ends where the fold starts and the keys begin where
-            // it ends.
+            controlRows
+                // A Duo's inner display has no top inset, so without this Play
+                // sits against the glass.
+                .padding(.top, side ? Self.sideControlsTop : 0)
+
+            editorGrid
+
+            // The breathing room between the grid and the keys, whichever way
+            // they meet. Side by side the line sits centered in a slot
+            // `sideGapWidth` wide: just the line, or on a folding display the
+            // whole hinge, so the grid ends where the fold starts and the
+            // column begins where it ends.
             Rectangle()
                 .fill(Theme.grid.opacity(0.5))
                 .frame(width: side ? 1 : nil, height: side ? nil : 1)
@@ -999,15 +1009,19 @@ struct ContentView: View {
                 .coveredByScopes(studio)
 
             keyPanel(layout)
-                .frame(width: side ? layout.sideColumnWidth : nil)
                 .coveredByScopes(studio)
         }
-        .scopeLanes(studio: studio, chromeHeight: chromeHeight)
+        // Under whichever rows are at the top, so Play stays in reach.
+        .scopeLanes(studio: studio,
+                    chromeHeight: side ? max(titleHeight, controlsHeight + Self.sideControlsTop)
+                                       : titleHeight + controlsHeight)
         // Nothing sits under the grid in the side arrangement, so without
         // this the last step row runs beneath the home indicator.
         .padding(.bottom, side ? 8 : 0)
         .modifier(EditorColumn(layout: layout))
     }
+
+    private static let sideControlsTop: CGFloat = 8
 
     #if os(macOS)
     /// The Mac's arrangement (`MacWindow`): the grid and its chrome top
@@ -1056,13 +1070,13 @@ struct ContentView: View {
                 .padding(.bottom, 4)
                 .coveredByScopes(studio)
         }
-        .scopeLanes(studio: studio, chromeHeight: chromeHeight,
+        .scopeLanes(studio: studio, chromeHeight: titleHeight + controlsHeight,
                     leading: songsSidebarVisible ? MacWindow.songsSidebarWidth + 1 : 0)
     }
     #endif
 
-    /// The keys, and in the side column the selected track's sound under
-    /// them.
+    /// The keys, and in the side column (under the transport and patterns)
+    /// the selected track's sound with them.
     ///
     /// The keyboard alone left most of that column empty, and the one thing
     /// worth putting beside a keyboard is the voice it plays. Docking the
@@ -1070,15 +1084,12 @@ struct ContentView: View {
     /// which on an iPad covered the grid every time you nudged a decay — and
     /// nudging a decay is something you do against the part you just wrote.
     ///
-    /// On an iPad the keys sit above the controls: they're what your hands go
-    /// to, and the bottom edge of a 13-inch iPad is a long way from where the
-    /// hands holding it are. Split at a Duo's fold they sit below, where the
-    /// thumbs of a phone held open like a book already are (see
-    /// `ChipLayout.keysAtColumnBottom`).
+    /// The keys sit at the bottom of the column, under the controls, where the
+    /// thumbs of someone holding the device are.
     ///
     /// The root ignores the keyboard safe area, so while the docked Name field
     /// is typed into the column pads its own bottom up to the keyboard and,
-    /// when that leaves the editor no room under the piano, folds the piano
+    /// when that leaves the editor no room over the piano, folds the piano
     /// away until the rename ends (see `DockedKeyboardAvoidance`). The piano
     /// is collapsed rather than removed so its state survives, and the column
     /// keeps its width, so the grid beside it never moves.
@@ -1089,24 +1100,15 @@ struct ContentView: View {
                                               keyboardTop: keyboardTop,
                                               keysHeight: dockedKeysHeight)
             : .none
-        let keysBelow = layout.docksInstrumentEditor && layout.keysAtColumnBottom
+        let docked = layout.docksInstrumentEditor
         let keys = VStack(spacing: 0) {
-            if keysBelow {
+            if docked {
                 columnHairline
                     .padding(.top, 10)
             }
 
-            // Docked at the top, the octave row starts level with the title
-            // bar beside it, which pads its own top by 4. An iPad's status
-            // bar hid the difference; a Duo's inner display has no top inset,
-            // and at 0 the row sat flush against the glass.
             editorKeyboard
-                .padding(.top, layout.docksInstrumentEditor && !keysBelow ? 4 : 10)
-
-            if layout.docksInstrumentEditor && !keysBelow {
-                columnHairline
-                    .padding(.bottom, 10)
-            }
+                .padding(.top, 10)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             // Read only while no rename is under way. Folding the piano
@@ -1121,19 +1123,14 @@ struct ContentView: View {
         .accessibilityHidden(avoidance.hidesKeys)
 
         return VStack(spacing: 0) {
-            if !keysBelow { keys }
-
-            if layout.docksInstrumentEditor {
+            if docked {
                 InstrumentEditor(studio: studio, index: studio.selectedTrack, docked: true,
                                  onNameFocusChange: { dockedNameEditing = $0 },
                                  keyboardInset: avoidance.bottomInset)
-                    // At the top of the column the controls' heading would
-                    // otherwise sit against the glass; this brings it down
-                    // to the song title's line beside it.
-                    .padding(.top, keysBelow ? 16 : 0)
+                    .padding(.top, 8)
             }
 
-            if keysBelow { keys }
+            keys
         }
         .padding(.bottom, avoidance.bottomInset)
         .animation(.easeOut(duration: 0.2), value: avoidance)

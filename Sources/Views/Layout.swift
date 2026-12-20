@@ -82,11 +82,6 @@ struct ChipLayout: Equatable {
     /// and nothing anyone needs to read or tap sits in the crease. Unused
     /// when stacked.
     var sideGapWidth: CGFloat = 1
-    /// The side column puts the keys under the docked sound controls rather
-    /// than over them. Only the fold split does: a Duo held open like a book
-    /// is held from the bottom, where the thumbs already are, while a 13-inch
-    /// iPad's bottom edge is a long way from the hands holding it.
-    var keysAtColumnBottom = false
     /// Octaves of piano the keyboard draws. Whatever this is, the octave
     /// buttons and `studio.octave` still name the *lowest* one shown, and the
     /// hardware letter row still plays that one.
@@ -100,8 +95,9 @@ struct ChipLayout: Equatable {
     /// the window is regular-width, wider than it is tall, and wide enough to
     /// give both halves a usable share.
     var usesSideKeyboard: Bool
-    /// About what the title, transport and pattern rows stand together,
-    /// measured on device. An estimate rather than a layout input: the views
+    /// About what the rows over the grid stand together, measured on device:
+    /// title, transport and patterns, or the title alone in the side
+    /// arrangement, where the other two top the side column. An estimate rather than a layout input: the views
     /// size themselves, and this only decides whether a window is too short
     /// for the fixed editor (see `scrollsEditor`).
     var chromeHeight: CGFloat
@@ -132,6 +128,15 @@ struct ChipLayout: Equatable {
     /// one, so only the Mac's layout (`MacWindow.layout`) turns it on; the
     /// phone's row has no 64pt to spare at 375pt either.
     var recordButtonShown = false
+    /// The transport and pattern rows top the side column rather than the
+    /// grid, so the grid gets their height. The Mac keeps them over the grid:
+    /// its keys run along the bottom and its column is all sound controls.
+    var controlsInSideColumn: Bool {
+        #if os(macOS)
+        if keysAlongBottom { return false }
+        #endif
+        return usesSideKeyboard
+    }
     /// The selected track's sound controls live permanently in the side
     /// column instead of arriving over the grid as a sheet. Only the side
     /// arrangement has anywhere to put them.
@@ -237,6 +242,45 @@ struct ChipLayout: Equatable {
         chromeHeight: 174,
         stackedKeysHeight: 248
     )
+
+    /// The title row alone, on the pad.
+    static let sideTitleHeight: CGFloat = 56
+    /// The transport and pattern rows at the top of the side column.
+    static let sideControlsHeight: CGFloat = 110
+    /// The keys in the side column. Half the 220pt they had when the column
+    /// was theirs and the sound controls' alone; the phone's height.
+    static let sideKeysHeight: CGFloat = 110
+    /// The octave row over those keys, the rule and the gaps around them.
+    static let sideKeysChrome: CGFloat = 79
+
+    /// The side column is tall enough for the transport, the keys and a
+    /// usable piece of the sound controls.
+    static func sideColumnFits(height: CGFloat) -> Bool {
+        height >= sideControlsHeight + sideKeysHeight + sideKeysChrome
+            + DockedKeyboardAvoidance.minimumEditorHeight
+    }
+
+    /// The side arrangement's metrics, for a column `width` wide.
+    private mutating func useSideColumn(width: CGFloat, octaves: Int) {
+        usesSideKeyboard = true
+        keyboardMaxWidth = .infinity
+        keyboardHeight = ChipLayout.sideKeysHeight
+        keyboardOctaves = octaves
+        sideColumnWidth = width
+        chromeHeight = ChipLayout.sideTitleHeight
+        // Play level with the trays beside it, all at the 44pt minimum.
+        trayHeight = 44
+        // The pad's transport is 415pt wide, over a 400pt column and a Duo's
+        // 371.5pt one. These bring the row to 371 with every target still
+        // 44pt, so it stays one row, and let three patterns show unscrolled.
+        if !transportRowFits(width: width) {
+            patternSegmentWidth = 48
+            arrButtonWidth = 44
+            stepperEndWidth = 44
+            patternChipWidth = 44
+            patternAddWidth = 44
+        }
+    }
 
     /// The keyboard's own horizontal inset and the gap between white keys, shared
     /// with KeyboardView so the width arithmetic below matches what it draws.
@@ -511,13 +555,13 @@ struct ChipLayout: Equatable {
         } else {
             layout = ChipLayout.phone
         }
+        let columnTooShort = layout.usesSideKeyboard && !sideColumnFits(height: size.height)
         let rows = (size.height - layout.editorFixedHeight) / (layout.gridRowHeight + 2)
         let strip = layout.scopeStripSpace / (layout.gridRowHeight + 2)
-        if rows < CGFloat(minimumGridRows)
+        if columnTooShort || rows < CGFloat(minimumGridRows)
             || (showsScopes && !layout.usesSideKeyboard && rows - strip < CGFloat(minimumGridRowsUnderScopes)) {
             // Too short for the fixed editor in either arrangement, and the
-            // side one is no way out — it saves the keys' height but not the
-            // chrome's. Back to stacked metrics, scrolled.
+            // side one needs height for its column. Back to stacked metrics, scrolled.
             layout = horizontalSizeClass == .regular ? .pad : .phone
             layout.scrollsEditor = true
         }
@@ -592,9 +636,9 @@ struct ChipLayout: Equatable {
     /// under `minimumSideBySideWidth` one way round, so the editor stacked,
     /// ran out of height and scrolled the keyboard off the bottom; just over
     /// it the other, so the 400pt column put the hinge through the grid. The
-    /// fold is the natural seam: the grid and its chrome on the leading
-    /// half, the hinge as the gap between them, the keys and the docked
-    /// sound controls on the trailing half. A device held like a book is
+    /// fold is the natural seam: the grid and the title on the leading
+    /// half, the hinge as the gap between them, the transport, the keys and
+    /// the docked sound controls on the trailing half. A device held like a book is
     /// already showing you two pages.
     ///
     /// Only a vertical fold inside the window counts, and only when both
@@ -614,13 +658,8 @@ struct ChipLayout: Equatable {
               trailing >= minimumFoldColumnWidth else { return nil }
 
         var layout = ChipLayout.pad
-        layout.usesSideKeyboard = true
-        layout.keyboardMaxWidth = .infinity
-        layout.keyboardHeight = 220
-        layout.keyboardOctaves = 1
-        layout.sideColumnWidth = trailing
+        layout.useSideColumn(width: trailing, octaves: 1)
         layout.sideGapWidth = fold.width
-        layout.keysAtColumnBottom = true
         // The pad's 104pt floor would push four tracks into sideways scroll
         // in a 455pt half. Lower it to what four tracks actually get there,
         // floored to a whole point so rounding can't tip the row a fraction
@@ -637,19 +676,9 @@ struct ChipLayout: Equatable {
     /// proportions pick.
     private static func arrangedPad(size: CGSize) -> ChipLayout {
         var layout = ChipLayout.pad
-        layout.usesSideKeyboard = size.width > size.height
-            && size.width >= minimumSideBySideWidth
-        if layout.usesSideKeyboard {
-            // The column is already narrow, so the keys take all of it. They
-            // grow a little taller than the stacked keyboard's, but not to
-            // fill the column: the selected track's sound controls dock under
-            // them, and that's what the rest of the height is for.
-            layout.keyboardMaxWidth = .infinity
-            layout.keyboardHeight = 220
-
+        if size.width > size.height && size.width >= minimumSideBySideWidth {
             let column = sideColumn(forWindowWidth: size.width)
-            layout.sideColumnWidth = column.width
-            layout.keyboardOctaves = column.octaves
+            layout.useSideColumn(width: column.width, octaves: column.octaves)
         }
         return layout
     }
@@ -663,6 +692,67 @@ extension EnvironmentValues {
     var chipLayout: ChipLayout {
         get { self[ChipLayoutKey.self] }
         set { self[ChipLayoutKey.self] = newValue }
+    }
+}
+
+/// Places the editor's five pieces, in order: the title, the transport and
+/// pattern rows, the grid, the divider and the key panel.
+///
+/// Stacked, they run down the window and the grid takes what the rest leave.
+/// Side by side, the title and grid are the leading column and the controls
+/// top the key panel's column, with the divider in the gap between.
+///
+/// One layout for both so every piece keeps its identity across a rotation:
+/// the controls change columns without being rebuilt, and with them an open
+/// tempo alert or Arrangement popover.
+struct EditorArrangement: Layout {
+    var side: Bool
+    var columnWidth: CGFloat
+    var gapWidth: CGFloat
+
+    static func frames(in size: CGSize, side: Bool, columnWidth: CGFloat, gapWidth: CGFloat,
+                       height: (_ piece: Int, _ width: CGFloat) -> CGFloat) -> [CGRect] {
+        func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+            CGRect(x: x, y: y, width: max(0, w), height: max(0, h))
+        }
+        if side {
+            let leading = max(0, size.width - gapWidth - columnWidth)
+            let trailing = leading + gapWidth
+            let title = height(0, leading)
+            let controls = height(1, columnWidth)
+            return [rect(0, 0, leading, title),
+                    rect(trailing, 0, columnWidth, controls),
+                    rect(0, title, leading, size.height - title),
+                    rect(leading, 0, gapWidth, size.height),
+                    rect(trailing, controls, columnWidth, size.height - controls)]
+        }
+        let title = height(0, size.width)
+        let controls = height(1, size.width)
+        let divider = height(3, size.width)
+        let keys = height(4, size.width)
+        let top = title + controls
+        let grid = max(0, size.height - top - divider - keys)
+        return [rect(0, 0, size.width, title),
+                rect(0, title, size.width, controls),
+                rect(0, top, size.width, grid),
+                rect(0, top + grid, size.width, divider),
+                rect(0, top + grid + divider, size.width, keys)]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 400, height: 800))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let frames = Self.frames(in: bounds.size, side: side, columnWidth: columnWidth,
+                                 gapWidth: gapWidth) { piece, width in
+            guard subviews.indices.contains(piece) else { return 0 }
+            return subviews[piece].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }
+        for (subview, frame) in zip(subviews, frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
     }
 }
 

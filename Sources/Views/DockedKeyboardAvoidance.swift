@@ -5,8 +5,8 @@ import CoreGraphics
 ///
 /// The editor root ignores the keyboard safe area on purpose (see
 /// `ChipLayout.measurementIgnoresSafeArea`), so nothing under it is lifted by
-/// UIKit. In the side column that left the docked editor, which sits under
-/// the piano, entirely behind the keyboard: the user typed blind. This says
+/// UIKit. In the side column that could leave the docked editor behind the
+/// keyboard: the user typed blind. This says
 /// how far the column's bottom has to come up, and whether the piano has to
 /// step aside so the editor's Form has room to show the field at all.
 struct DockedKeyboardAvoidance: Equatable {
@@ -27,7 +27,7 @@ struct DockedKeyboardAvoidance: Equatable {
     ///   - column: the side column's frame, in the same space as `keyboardTop`.
     ///   - keyboardTop: the top of the keyboard, or the bottom of the safe
     ///     area when there is none.
-    ///   - keysHeight: the piano block above the editor.
+    ///   - keysHeight: the piano block under the editor.
     static func resolve(nameEditing: Bool, column: CGRect,
                         keyboardTop: CGFloat, keysHeight: CGFloat) -> DockedKeyboardAvoidance {
         guard nameEditing else { return .none }
