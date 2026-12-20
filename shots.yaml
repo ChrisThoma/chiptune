@@ -93,6 +93,31 @@ slides:
       th: สร้างจากรูปคลื่นแบบเดียวกับที่ NES ใช้
       uk: З тих самих форм хвилі, які використовувала NES
     accent: "#FFA040"
+  - id: 3-scopes
+    headline:
+      en-US: Watch each track draw its sound
+      de-DE: Sieh, wie jede Spur ihren Klang zeichnet
+      ja: 各トラックの|音の波形が見える
+      ru: Каждая дорожка рисует свой звук
+      th: ดูแต่ละแทร็ก|วาดคลื่นเสียงของตัวเอง
+      uk: Кожна доріжка малює свій звук
+    subline:
+      en-US: Tap the oscilloscopes to fill the screen
+      de-DE: Tippe auf die Oszilloskope für die volle Größe
+      ja: オシロスコープをタップすると画面いっぱいに
+      ru: Нажмите на осциллографы, чтобы развернуть их
+      th: แตะออสซิลโลสโคปเพื่อแสดงเต็มหน้าจอ
+      uk: Торкніться осцилографів, щоб розгорнути їх
+    accent: "#FF9B9A"
+    device:
+      iphone69:
+        headline:
+          en-US: Watch each track draw its sound
+          de-DE: Sieh, wie jede Spur ihren Klang zeichnet
+          ja: 各トラックの|音の波形が見える
+          ru: Каждая дорожка рисует свой звук
+          th: "ดูแต่ละแทร็ก\nวาดคลื่นเสียงของตัวเอง"
+          uk: Кожна доріжка малює свій звук
   - id: 3-effects
     headline:
       en-US: Bend, slide and wobble notes

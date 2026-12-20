@@ -42,11 +42,13 @@ RAW=$REPO/android/screenshots
 a() { "$ADB" -s "$SERIAL" "$@"; }
 
 case $KIND in
-  phone)  SIZE=${3:-1080x2160} OUT=$RAW/phone DENSITY=370 TOP=110 BOTTOM=140 HOLD="192 1210" ;;
-  tablet) SIZE=${3:-2560x1440} OUT=$RAW/tablet DENSITY=240 TOP=125 BOTTOM=130 HOLD="236 975" ;;
+  phone)  SIZE=${3:-1080x2160} OUT=$RAW/phone DENSITY=370 TOP=110 BOTTOM=140 HOLD="192 1210" STRIP="440 790" ;;
+  tablet) SIZE=${3:-2560x1440} OUT=$RAW/tablet DENSITY=240 TOP=125 BOTTOM=130 HOLD="236 771" STRIP="360 420" ;;
   *) echo "kind is phone or tablet" >&2; exit 2 ;;
 esac
-rm -rf "$OUT"; mkdir -p "$OUT"
+# ONLY=effects shoots just the hold menu and keeps the rest of the set.
+[ "${ONLY:-}" = effects ] || rm -rf "$OUT"
+mkdir -p "$OUT"
 
 a install -r "$APK" >/dev/null
 a shell pm clear $PKG >/dev/null
@@ -97,16 +99,16 @@ for f in "$SEED"/*.json; do
 done
 rm -rf "$SEED"
 
-set_theme() {  # set_theme <theme id>: only that entry, the rest says which song was open
+set_theme() {  # set_theme <theme id>: only that entry and the oscilloscopes (SCOPES=1 shows them), the rest says which song was open
   local file=shared_prefs/$PREFS.xml
   a shell "run-as $PKG sh -c 'mkdir -p shared_prefs; cat $file 2>/dev/null || true'" | python3 -c '
 import re, sys
 xml = sys.stdin.read()
 if "</map>" not in xml:
     xml = "<?xml version=\x271.0\x27 encoding=\x27utf-8\x27 standalone=\x27yes\x27 ?>\n<map>\n</map>\n"
-xml = re.sub(r"\s*<string name=\"editorTheme\">[^<]*</string>", "", xml)
-print(xml.replace("</map>", "    <string name=\"editorTheme\">%s</string>\n</map>" % sys.argv[1]), end="")
-' "$1" > "$PREFS_TMP"
+xml = re.sub(r"\s*<string name=\"editorTheme\">[^<]*</string>|\s*<int name=\"showsScopes\"[^>]*/>", "", xml)
+print(xml.replace("</map>", "    <string name=\"editorTheme\">%s</string>\n    <int name=\"showsScopes\" value=\"%s\" />\n</map>" % (sys.argv[1], sys.argv[2])), end="")
+' "$1" "${SCOPES:-0}" > "$PREFS_TMP"
   a shell "run-as $PKG sh -c 'cat > $file'" < "$PREFS_TMP"
 }
 
@@ -146,7 +148,16 @@ shot() {  # shot <name> <settle-seconds> <theme id> [extra key]
   snap "$name"
 }
 
+effects() {
+  # Hold the Pulse 1 note on step 5 (HOLD, in screen pixels) for its effects menu.
+  open_app 12 cosmos
+  a shell input swipe $HOLD $HOLD 1200
+  sleep 2
+  snap 3-effects
+}
+
 echo "$KIND ($SIZE) -> $OUT"
+[ "${ONLY:-}" = effects ] && { effects; exit 0; }
 shot 1-grid 12 classic
 open_app 12 lava shotPlaying
 snap 2-playing
@@ -158,11 +169,16 @@ for t in classic daybreak candy fairy peach prism arcade lava cosmos lagoon dusk
   shot "themes/$t" 8 "$t"
 done
 python3 "$REPO/AppStore/compose/themes_grid.py" "play-$KIND" "$OUT/themes" "$OUT/3-themes.png"
-# Hold the Pulse 1 note on step 5 (HOLD, in screen pixels) for its effects menu.
-open_app 12 cosmos
-a shell input swipe $HOLD $HOLD 1200
+# Oscilloscopes on and playing, then a tap on their strip (STRIP) fills the
+# screen. Copy the best candidate, every track drawing, over 3-scopes.
+mkdir -p "$OUT/scopes"
+SCOPES=1 open_app 12 prism shotPlaying
+snap scopes/strip
+a shell input tap $STRIP
 sleep 2
-snap 3-effects
+for i in 1 2 3 4 5 6 7 8 9 10; do snap "scopes/$i"; done
+cp "$OUT/scopes/1.png" "$OUT/3-scopes.png"
+effects
 if [ "$KIND" = tablet ]; then
   shot 3-arrangement 12 arcade shotArrangement
   shot 4-pattern 12 fairy shotPatternB
