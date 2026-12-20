@@ -151,5 +151,7 @@ struct KeyCatcher: NSViewRepresentable {
 enum HardwareKeyCapture {
     @MainActor
     static func reclaim() {}
+    @MainActor
+    static func reclaimNow() {}
 }
 #endif

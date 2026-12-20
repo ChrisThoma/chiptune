@@ -418,6 +418,9 @@ struct GridView: View {
     /// An oscilloscope over each column. Tapping any of them fills the screen.
     private func scopeStrip(columnWidth: CGFloat) -> some View {
         Button {
+            // A name being typed gives up the keyboard before it's covered,
+            // or it takes it back when the scopes close.
+            HardwareKeyCapture.reclaimNow()
             withAnimation(.easeOut(duration: 0.2)) { studio.scopes.setFillsScreen(true) }
         } label: {
             LiveTraces(studio: studio, paused: studio.scopes.fillsScreen) { redraw in
