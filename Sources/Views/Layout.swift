@@ -93,6 +93,9 @@ struct ChipLayout: Equatable {
     var keyboardOctaves: Int
     /// The oscilloscopes over the grid, when they're shown.
     var scopeStripHeight: CGFloat { isRegularWidth ? 64 : 50 }
+    static let scopeStripGap: CGFloat = 4
+    /// The strip and the gap under it.
+    var scopeStripSpace: CGFloat { scopeStripHeight + Self.scopeStripGap }
     /// Grid and keyboard sit side by side rather than stacked. True only when
     /// the window is regular-width, wider than it is tall, and wide enough to
     /// give both halves a usable share.
@@ -496,16 +499,22 @@ struct ChipLayout: Equatable {
     /// rect rather than SwiftUI's `ReservedRegion` so this stays a pure
     /// function the tests can call on any OS. See `foldSplit` for when it
     /// counts.
+    ///
+    /// `showsScopes` counts the oscilloscopes' strip against the rows, but not
+    /// beside the keys: scrolling instead would put the keys under the grid,
+    /// which leaves the rows less than the strip takes.
     static func resolve(size: CGSize, horizontalSizeClass: UserInterfaceSizeClass?,
-                        fold: CGRect? = nil) -> ChipLayout {
+                        fold: CGRect? = nil, showsScopes: Bool = false) -> ChipLayout {
         var layout: ChipLayout
         if horizontalSizeClass == .regular {
             layout = fold.flatMap { foldSplit(size: size, fold: $0) } ?? arrangedPad(size: size)
         } else {
             layout = ChipLayout.phone
         }
-        if size.height - layout.editorFixedHeight
-            < CGFloat(minimumGridRows) * (layout.gridRowHeight + 2) {
+        let rows = (size.height - layout.editorFixedHeight) / (layout.gridRowHeight + 2)
+        let strip = layout.scopeStripSpace / (layout.gridRowHeight + 2)
+        if rows < CGFloat(minimumGridRows)
+            || (showsScopes && !layout.usesSideKeyboard && rows - strip < CGFloat(minimumGridRowsUnderScopes)) {
             // Too short for the fixed editor in either arrangement, and the
             // side one is no way out — it saves the keys' height but not the
             // chrome's. Back to stacked metrics, scrolled.
@@ -519,6 +528,9 @@ struct ChipLayout: Equatable {
     /// it's hard to see a part as a part, and the window's height is better
     /// spent scrolling past the chrome to a grid that has room.
     static let minimumGridRows = 4
+    /// The same with the oscilloscopes over them, which the person chose to
+    /// spend some of it on. Three keeps an iPhone SE in the fixed editor.
+    static let minimumGridRowsUnderScopes = 3
 
     /// The grid's height in the scrolling editor, where the keys are pinned
     /// under a scroll view that holds the chrome, grid and divider.
@@ -528,9 +540,10 @@ struct ChipLayout: Equatable {
     /// grid worth scrolling to. But never taller than the viewport: the grid
     /// scrolls its own steps, and a grid taller than the space it's seen
     /// through leaves rows that only the outer scroll can reach, so the two
-    /// fight over every vertical drag.
-    static func scrollingGridHeight(available: CGFloat, viewport: CGFloat) -> CGFloat {
-        min(viewport, max(360, available * 0.55))
+    /// fight over every vertical drag. The oscilloscopes' `scopeStrip` comes on
+    /// top, so showing them never takes the rows' room.
+    static func scrollingGridHeight(available: CGFloat, viewport: CGFloat, scopeStrip: CGFloat = 0) -> CGFloat {
+        min(viewport, max(360, available * 0.55)) + scopeStrip
     }
 
     /// Everything in the fixed editor that isn't grid rows: the chrome, the

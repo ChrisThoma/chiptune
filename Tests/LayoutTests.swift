@@ -219,6 +219,22 @@ final class LayoutTests: XCTestCase {
         }
     }
 
+    /// With the oscilloscopes over it a fixed grid still shows three rows, or
+    /// the editor scrolls. An iPhone SE has room; beside the keys the strip
+    /// stays, since scrolling would put them under the grid and leave less.
+    func testAWindowTooShortForTheScopeStripScrolls() {
+        func resolve(_ size: CGSize, _ sizeClass: UserInterfaceSizeClass, scopes: Bool) -> ChipLayout {
+            ChipLayout.resolve(size: size, horizontalSizeClass: sizeClass, showsScopes: scopes)
+        }
+        let short = CGSize(width: 400, height: 605)
+        XCTAssertFalse(resolve(short, .compact, scopes: false).scrollsEditor)
+        XCTAssertTrue(resolve(short, .compact, scopes: true).scrollsEditor)
+        XCTAssertFalse(resolve(CGSize(width: 375, height: 647), .compact, scopes: true).scrollsEditor)
+        let side = CGSize(width: 1133, height: 520)
+        XCTAssertTrue(resolve(side, .regular, scopes: true).usesSideKeyboard)
+        XCTAssertEqual(resolve(side, .regular, scopes: true), resolve(side, .regular, scopes: false))
+    }
+
     /// The rule itself: whatever doesn't scroll leaves the grid at least
     /// `minimumGridRows` rows once its fixed parts are paid for.
     func testEveryFixedEditorLeavesTheGridItsMinimumRows() {
@@ -821,6 +837,16 @@ final class LayoutTests: XCTestCase {
     func testScrollingGridIsNeverTallerThanTheViewport() {
         XCTAssertEqual(ChipLayout.scrollingGridHeight(available: 500, viewport: 250), 250)
         XCTAssertEqual(ChipLayout.scrollingGridHeight(available: 1400, viewport: 600), 600)
+    }
+
+    /// The rows keep the room they had when the oscilloscopes come on.
+    func testTheScopeStripTakesNothingFromTheScrollingRows() {
+        for viewport in [162.0, 250, 400, 800] {
+            let without = ChipLayout.scrollingGridHeight(available: 500, viewport: viewport)
+            XCTAssertEqual(ChipLayout.scrollingGridHeight(available: 500, viewport: viewport,
+                                                          scopeStrip: ChipLayout.pad.scopeStripSpace),
+                           without + 68)
+        }
     }
 
     /// Between the floor and the viewport it takes 0.55 of the window.

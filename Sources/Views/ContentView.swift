@@ -450,7 +450,8 @@ struct ContentView: View {
             #if os(iOS)
             let layout = ChipLayout.resolve(size: geo.size,
                                             horizontalSizeClass: horizontalSizeClass,
-                                            fold: Self.fold(in: geo))
+                                            fold: Self.fold(in: geo),
+                                            showsScopes: studio.scopes.shown)
             #else
             let layout = MacWindow.layout(for: geo.size)
             #endif
@@ -1194,7 +1195,8 @@ struct ContentView: View {
         let stackedLayout = layout.scrollingEditorLayout
         let gridHeight = ChipLayout.scrollingGridHeight(
             available: availableHeight,
-            viewport: scrollingViewportHeight ?? availableHeight)
+            viewport: scrollingViewportHeight ?? availableHeight,
+            scopeStrip: studio.scopes.shown ? layout.scopeStripSpace : 0)
         return VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
@@ -1221,6 +1223,7 @@ struct ContentView: View {
         }
         // The chrome scrolls here and can be most of the window, so the
         // scopes take all of it.
+        .coveredByScopes(studio)
         .scopeLanes(studio: studio, chromeHeight: 0)
         .environment(\.chipLayout, stackedLayout)
     }

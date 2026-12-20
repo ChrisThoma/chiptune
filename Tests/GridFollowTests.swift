@@ -102,4 +102,20 @@ final class GridFollowTests: XCTestCase {
         XCTAssertEqual(GridFollow.scrollDuration(tempo: 300), 0.025, accuracy: 0.0001)
         XCTAssertEqual(GridFollow.scrollDuration(tempo: 40), 0.15, accuracy: 0.0001)
     }
+
+    // MARK: A grid that gets shorter
+
+    /// The oscilloscopes coming on take the bottom of the grid, and a cursor
+    /// there with it. One already out of sight, or still in it, stays put.
+    func testAShorterGridBringsBackACursorItCutOff() {
+        func cutsOff(_ step: Int, from old: CGFloat, to new: CGFloat, scrollY: CGFloat? = 0) -> Bool {
+            GridFollow.cutsOff(step: step, rowHeight: 40, scrollY: scrollY, from: old, to: new)
+        }
+        XCTAssertTrue(cutsOff(6, from: 300, to: 246))
+        XCTAssertFalse(cutsOff(2, from: 300, to: 246), "still in view")
+        XCTAssertFalse(cutsOff(12, from: 300, to: 246), "was out of view already")
+        XCTAssertFalse(cutsOff(6, from: 246, to: 300), "taller cuts nothing off")
+        XCTAssertFalse(cutsOff(0, from: 0, to: 300), "the first layout")
+        XCTAssertTrue(cutsOff(2, from: 300, to: 246, scrollY: nil), "iOS 17 can't tell, so it centres")
+    }
 }

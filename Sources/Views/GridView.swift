@@ -139,11 +139,23 @@ enum GridFollow {
         guard follows(steps: steps, rowHeight: rowHeight, viewportHeight: viewportHeight)
         else { return nil }
         guard let scrollY else { return .center }
-        let top = verticalPadding + CGFloat(playhead) * (rowHeight + rowSpacing)
+        return inView(playhead, rowHeight: rowHeight, viewportHeight: viewportHeight, scrollY: scrollY) ? nil : .top
+    }
+
+    private static func inView(_ step: Int, rowHeight: CGFloat, viewportHeight: CGFloat, scrollY: CGFloat) -> Bool {
+        let top = verticalPadding + CGFloat(step) * (rowHeight + rowSpacing)
         // Half a point either way, for offsets that land a fraction off.
-        let inView = top >= scrollY - 0.5
-            && top + rowHeight <= scrollY + viewportHeight + 0.5
-        return inView ? nil : .top
+        return top >= scrollY - 0.5 && top + rowHeight <= scrollY + viewportHeight + 0.5
+    }
+
+    /// Whether a grid that went from one height to a shorter one cut off a
+    /// step that was in view, as the oscilloscopes coming on can.
+    static func cutsOff(step: Int, rowHeight: CGFloat, scrollY: CGFloat?,
+                        from old: CGFloat, to new: CGFloat) -> Bool {
+        guard new < old else { return false }
+        guard let scrollY else { return true }
+        return inView(step, rowHeight: rowHeight, viewportHeight: old, scrollY: scrollY)
+            && !inView(step, rowHeight: rowHeight, viewportHeight: new, scrollY: scrollY)
     }
 
     /// How long a follow scroll animates: half a step, up to 0.15 s. One that
@@ -424,7 +436,7 @@ struct GridView: View {
             }
             .frame(height: layout.scopeStripHeight)
             .padding(.horizontal, GridPinning.rowInset)
-            .padding(.bottom, 4)
+            .padding(.bottom, ChipLayout.scopeStripGap)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -483,7 +495,17 @@ struct GridView: View {
                 .simultaneousGesture(selectDrag(columnWidth: columnWidth))
                 #endif
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stepsViewportHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                // The next note would land out of sight.
+                if studio.cursorShown, !showsPlayhead,
+                   GridFollow.cutsOff(step: studio.selectedStep, rowHeight: rowHeight, scrollY: stepsScrollY,
+                                      from: stepsViewportHeight, to: height) {
+                    withAnimation(.easeOut(duration: 0.12)) {
+                        proxy.scrollTo(studio.selectedStep, anchor: .center)
+                    }
+                }
+                stepsViewportHeight = height
+            }
             .modifier(VerticalOffsetReader(offset: $stepsScrollY))
             .onChange(of: studio.playhead) { _, step in
                 guard showsPlayhead,
