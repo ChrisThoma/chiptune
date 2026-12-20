@@ -70,7 +70,7 @@ object HelpGuide {
                 Entry("×2", "How many times a section plays before moving to the next. Use − and + to change it."),
                 Entry("Add section", "Adds a pattern to the end of the play order."),
                 Entry("Edit", "Lets you drag sections into a new order or delete them."),
-                Entry("SONG", "Close the arrangement and tap SONG above the grid. Now playback runs through the entire song. PATT keeps looping one pattern."),
+                Entry("SONG", "Close the arrangement and tap SONG near the play button. Now playback runs through the entire song. PATT keeps looping one pattern."),
             ),
         ),
         Section(

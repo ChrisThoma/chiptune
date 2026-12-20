@@ -112,7 +112,7 @@ internal fun ScopeTraceLine(
  * An editor with the full-screen oscilloscopes over it, from [top] down.
  * What they cover takes the modifier it is handed: it stays composed, so
  * nothing in it loses its state, but fully faded out it isn't drawn or read
- * out, and takes no touches or focus: the side keyboard runs up past [top],
+ * out, and takes no touches or focus: the side grid runs up past [top],
  * where no scopes lie over it, and Tab would reach a name field to type in.
  */
 @Composable

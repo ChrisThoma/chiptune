@@ -52,7 +52,65 @@ class LayoutTest {
         val layout = resolve(padLandscape, SizeClass.REGULAR)
         assertTrue(layout.usesSideKeyboard)
         assertEquals(Double.POSITIVE_INFINITY, layout.keyboardMaxWidth, 0.0)
-        assertTrue(layout.keyboardHeight > resolve(padPortrait, SizeClass.REGULAR).keyboardHeight)
+        assertEquals("half the 220 it had before the transport moved in", 110.0, layout.keyboardHeight, 0.0)
+    }
+
+    /** The transport and patterns top the side column, so the grid beside
+     * them gets at least 9 rows on a small landscape tablet and 8 on an
+     * open foldable. They stay over the grid wherever the editor stacks. */
+    @Test fun theGridGetsTheHeightTheControlsLeft() {
+        fun rows(width: Double, height: Double): Double {
+            val layout = resolve(width, height, SizeClass.REGULAR)
+            assertTrue("$width", layout.usesSideKeyboard)
+            return (height - layout.editorFixedHeight) / (layout.gridRowHeight + 2)
+        }
+        assertTrue(rows(1133.0, 700.0) >= 9)
+        assertTrue(rows(foldLandscape.width, foldLandscape.height) >= 8)
+    }
+
+    /** In every side column the transport is one row and three patterns show
+     * unscrolled. Targets keep Android's 48 dp down to a 383 dp column; the
+     * narrowest split, at 354, gets 42. */
+    @Test fun theTransportFitsEverySideColumnOnOneRow() {
+        var width = ChipLayout.MINIMUM_NARROW_SIDE_BY_SIDE_WIDTH
+        while (width <= 1400.0) {
+            val layout = resolve(width, 700.0, SizeClass.REGULAR)
+            assertTrue("$width", layout.usesSideKeyboard)
+            val column = layout.sideColumnWidth
+            assertEquals("$column", TransportForm.ROW, layout.transportForm(column))
+            assertEquals("$column", 48.0, layout.trayHeight, 0.0)
+            val least = if (column >= 383) 48.0 else 42.0
+            for (target in listOf(layout.patternSegmentWidth, layout.arrButtonWidth, layout.stepperEndWidth,
+                layout.patternChipWidth, layout.patternAddWidth)) {
+                assertTrue("$column: $target", target >= least)
+            }
+            // Three chips with their gaps and inset, the hairline, the "+",
+            // the gap before STEPS and STEPS itself.
+            val patterns = 3 * layout.patternChipWidth + 16 + 1 + layout.patternAddWidth + 12 +
+                2 * layout.stepperEndWidth + ChipLayout.STEPPER_READOUT_MIN_WIDTH
+            assertTrue("$column: $patterns", patterns + 2 * ChipLayout.CHROME_ROW_PADDING <= column)
+            width += 1.0
+        }
+    }
+
+    /** Where [EditorArrangement] puts title, controls, grid, keys and rule. */
+    @Test fun editorArrangementFrames() {
+        val heights = listOf(56, 120, 0, 240)
+        fun frames(side: Boolean) =
+            EditorArrangement.frames(1000, 700, side, columnWidth = 400, ruleWidth = 2) { piece, _ -> heights[piece] }
+        assertEquals(listOf(
+            EditorArrangement.Frame(0, 0, 598, 56),
+            EditorArrangement.Frame(600, 0, 400, 120),
+            EditorArrangement.Frame(0, 56, 598, 644),
+            EditorArrangement.Frame(600, 120, 400, 580),
+            EditorArrangement.Frame(598, 0, 2, 700),
+        ), frames(side = true))
+        assertEquals(listOf(
+            EditorArrangement.Frame(0, 0, 1000, 56),
+            EditorArrangement.Frame(0, 56, 1000, 120),
+            EditorArrangement.Frame(0, 176, 1000, 284),
+            EditorArrangement.Frame(0, 460, 1000, 240),
+        ), frames(side = false))
     }
 
     @Test fun squareWindowStacks() {
@@ -155,7 +213,7 @@ class LayoutTest {
     @Test fun shortWindowsScrollTheEditorRatherThanStarveTheGrid() {
         // 900x600 used to be here; it now takes the narrow split, which
         // leaves its grid four rows (aFoldInnerScreenInLandscape... covers it).
-        for (size in listOf(WindowSize(1000.0, 500.0),
+        for (size in listOf(WindowSize(1000.0, 440.0),
             WindowSize(1200.0, 400.0), WindowSize(700.0, 520.0))) {
             val layout = resolve(size, SizeClass.REGULAR)
             assertTrue("$size", layout.scrollsEditor)
@@ -186,6 +244,9 @@ class LayoutTest {
                 while (height <= 1400.0) {
                     val layout = resolve(width, height, sizeClass)
                     if (!layout.scrollsEditor) {
+                        if (layout.usesSideKeyboard) {
+                            assertTrue("${width}x$height", ChipLayout.sideColumnFits(height))
+                        }
                         val grid = height - layout.editorFixedHeight
                         assertTrue("${width}x$height $sizeClass leaves the grid $grid",
                             grid / (layout.gridRowHeight + 2) >= ChipLayout.MINIMUM_GRID_ROWS)
@@ -245,7 +306,7 @@ class LayoutTest {
         assertTrue(layout.usesSideKeyboard)
         assertFalse(layout.scrollsEditor)
         assertEquals(1, layout.keyboardOctaves)
-        assertEquals(220.0, layout.keyboardHeight, 0.0)
+        assertEquals(110.0, layout.keyboardHeight, 0.0)
         assertSplitHolds(foldLandscape, layout)
     }
 
@@ -278,16 +339,13 @@ class LayoutTest {
         assertFalse(short.usesSideKeyboard)
     }
 
-    /** At its narrowest the grid column can't fit the one-row transport; the
-     * second row it wraps to counts against the grid's height. */
-    @Test fun aWrappedTransportCountsAgainstTheGrid() {
-        val layout = resolve(739.0, 700.0, SizeClass.REGULAR)
-        assertTrue("precondition", layout.usesSideKeyboard)
-        assertEquals(TransportForm.TWO_ROWS, layout.transportForm(739.0 - layout.sideColumnWidth - 1))
-        assertEquals(ChipLayout.PAD.chromeHeight + ChipLayout.PAD.trayHeight + 8, layout.chromeHeight, 0.0)
-        // 345 of fixed height leaves 4 rows at 561 but not at 560.
-        assertFalse(resolve(739.0, 560.0, SizeClass.REGULAR).usesSideKeyboard)
-        assertTrue(resolve(739.0, 561.0, SizeClass.REGULAR).usesSideKeyboard)
+    /** The side column holds the transport, the keys and 160 of the sound
+     * controls, or the editor scrolls. */
+    @Test fun aColumnTooShortForItsControlsScrolls() {
+        assertTrue(resolve(739.0, 467.0, SizeClass.REGULAR).usesSideKeyboard)
+        val short = resolve(739.0, 466.0, SizeClass.REGULAR)
+        assertFalse(short.usesSideKeyboard)
+        assertTrue(short.scrollsEditor)
     }
 
     @Test fun portraitWindowsNeverSplit() {
@@ -302,19 +360,28 @@ class LayoutTest {
         }
     }
 
-    @Test fun wideWindowsSplitExactlyAsBefore() {
+    @Test fun wideWindowsSplitWithTheSideMetrics() {
         var width = ChipLayout.MINIMUM_SIDE_BY_SIDE_WIDTH
         while (width <= 1400.0) {
             for (height in listOf(600.0, 700.0, 834.0)) {
                 if (height >= width) continue
                 val column = ChipLayout.sideColumn(width)
                 val expected = ChipLayout.PAD.copy(
+                    chromeMaxWidth = Double.POSITIVE_INFINITY,
                     usesSideKeyboard = true,
                     keyboardMaxWidth = Double.POSITIVE_INFINITY,
-                    keyboardHeight = 220.0,
+                    keyboardHeight = 110.0,
                     sideColumnWidth = column.width,
                     keyboardOctaves = column.octaves,
-                )
+                    chromeHeight = 56.0,
+                    trayHeight = 48.0,
+                ).let {
+                    // The two-octave column fits the pad's own widths.
+                    if (column.octaves == 2) it else it.copy(
+                        patternSegmentWidth = 48.0,
+                        arrButtonWidth = 48.0,
+                    )
+                }
                 assertEquals("${width}x$height", expected, resolve(width, height, SizeClass.REGULAR))
             }
             width += 10.0
@@ -409,10 +476,9 @@ class LayoutTest {
         assertTrue(phone.transportStackMinimumWidth(xxxLargeStepperEndScale) <= twoRows - 1)
     }
 
-    @Test fun chromeStopsSpreadingOnIPadAndNeverDoesOnIPhone() {
-        val pad = resolve(padLandscape, SizeClass.REGULAR)
-        assertTrue("Capped wider than the grid column is no cap at all",
-            pad.chromeMaxWidth < padLandscape.width - ChipLayout.SIDE_KEYBOARD_WIDTH)
+    @Test fun theTitleSpansTheGridBesideTheSideColumnAndChromeIsCappedWhenStacked() {
+        assertEquals(Double.POSITIVE_INFINITY, resolve(padLandscape, SizeClass.REGULAR).chromeMaxWidth, 0.0)
+        assertEquals(720.0, resolve(padPortrait, SizeClass.REGULAR).chromeMaxWidth, 0.0)
         assertEquals(Double.POSITIVE_INFINITY, ChipLayout.PHONE.chromeMaxWidth, 0.0)
     }
 
@@ -434,6 +500,10 @@ class LayoutTest {
         val stacked = landscape.withoutDockedInstrumentEditor
         assertFalse(stacked.docksInstrumentEditor)
         assertTrue(stacked.presentsInstrumentAsPopover)
+        // The side column's small keys and trays stay in the side column.
+        assertEquals(220.0, stacked.keyboardHeight, 0.0)
+        assertEquals(ChipLayout.PAD.trayHeight, stacked.trayHeight, 0.0)
+        assertEquals(ChipLayout.PAD.patternSegmentWidth, stacked.patternSegmentWidth, 0.0)
     }
 
     // MARK: Review prompt (in LayoutTests on iOS too)

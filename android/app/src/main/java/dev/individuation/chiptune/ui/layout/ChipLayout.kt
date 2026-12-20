@@ -83,7 +83,9 @@ data class ChipLayout(
     val keyboardOctaves: Int,
     /** Grid and keyboard side by side rather than stacked. */
     val usesSideKeyboard: Boolean,
-    /** About what the title, transport and pattern rows stand together. */
+    /** About what the rows over the grid stand together: title, transport and
+     * patterns, or the title alone beside the side column, which the other
+     * two top. */
     val chromeHeight: Double,
     /** The divider, gaps, octave row and keys under the grid when stacked. */
     val stackedKeysHeight: Double,
@@ -106,8 +108,44 @@ data class ChipLayout(
     val scopeStripSpace: Double get() = scopeStripHeight + SCOPE_STRIP_GAP
 
     /** The scrolling (large text) editor always stacks, so nothing may think
-     * the instrument editor is docked. */
-    val withoutDockedInstrumentEditor: ChipLayout get() = copy(usesSideKeyboard = false)
+     * the instrument editor is docked. Its keys and trays keep their full
+     * size; only the side column shrinks them. */
+    val withoutDockedInstrumentEditor: ChipLayout
+        get() = if (!usesSideKeyboard) this else PAD.copy(
+            gridMinColumnWidth = gridMinColumnWidth,
+            keyboardMaxWidth = keyboardMaxWidth,
+            keyboardHeight = 2 * SIDE_KEYS_HEIGHT,
+            sideColumnWidth = sideColumnWidth,
+            keyboardOctaves = keyboardOctaves,
+        )
+
+    /** The side arrangement's metrics, for a column [width] wide. */
+    internal fun withSideColumn(width: Double, octaves: Int): ChipLayout {
+        val side = copy(
+            usesSideKeyboard = true,
+            keyboardMaxWidth = Double.POSITIVE_INFINITY,
+            keyboardHeight = SIDE_KEYS_HEIGHT,
+            sideColumnWidth = width,
+            keyboardOctaves = octaves,
+            chromeHeight = SIDE_TITLE_HEIGHT,
+            // The title spans the grid under it.
+            chromeMaxWidth = Double.POSITIVE_INFINITY,
+            trayHeight = SIDE_TARGET_SIZE,
+        )
+        if (side.transportRowFits(width)) return side
+        // The pad's transport is 415 dp wide, over a 400 dp column. Its five
+        // targets share what the column leaves them, up to 48 dp, so it stays
+        // one row and three patterns show unscrolled.
+        val rest = side.copy(patternSegmentWidth = 0.0, arrButtonWidth = 0.0, stepperEndWidth = 0.0)
+        val target = minOf(SIDE_TARGET_SIZE, Math.floor((width - rest.transportRowMinimumWidth()) / 5))
+        return side.copy(
+            patternSegmentWidth = target,
+            arrButtonWidth = target,
+            stepperEndWidth = target,
+            patternChipWidth = target,
+            patternAddWidth = target,
+        )
+    }
 
     /** Everything in the fixed editor that isn't grid rows. */
     val editorFixedHeight: Double
@@ -142,18 +180,6 @@ data class ChipLayout(
         transportRowFits(width, stepperEndScale) -> TransportForm.ROW
         transportTwoRowMinimumWidth(stepperEndScale) <= width -> TransportForm.TWO_ROWS
         else -> TransportForm.STACKED
-    }
-
-    /** The height the transport adds over its one-row form at a chrome
-     * [width]: a tray and the 8 dp gap in `TransportBar` per extra row.
-     * Standard text only, as [chromeHeight] is. */
-    fun transportExtraHeight(width: Double): Double {
-        val extraRows = when (transportForm(width)) {
-            TransportForm.ROW -> 0
-            TransportForm.TWO_ROWS -> 1
-            TransportForm.STACKED -> 2
-        }
-        return extraRows * (trayHeight + TRANSPORT_ROW_GAP)
     }
 
     /** PATT and SONG segments, the hairline and ARR. */
@@ -194,6 +220,27 @@ data class ChipLayout(
         /** Fifteen 44 dp keys, fourteen 2 dp gaps and 20 dp of inset. */
         const val WIDE_SIDE_KEYBOARD_WIDTH = 708.0
         const val WIDE_SIDE_COLUMN_SLACK = 140.0
+
+        /** The title row alone, on the pad. */
+        const val SIDE_TITLE_HEIGHT = 56.0
+        /** The side column's trays, at Android's least touch target. */
+        const val SIDE_TARGET_SIZE = 48.0
+        /** Over the transport in the side column: a window with no top inset
+         * would otherwise put Play against its edge. */
+        const val SIDE_CONTROLS_TOP = 8.0
+        /** The transport and pattern rows at the top of the side column. */
+        const val SIDE_CONTROLS_HEIGHT = SIDE_CONTROLS_TOP + SIDE_TARGET_SIZE + 8 + SIDE_TARGET_SIZE + 6
+        /** The keys in the side column: the phone's height. */
+        const val SIDE_KEYS_HEIGHT = 110.0
+        /** The octave row over those keys, the rule and the gaps around them. */
+        const val SIDE_KEYS_CHROME = 79.0
+        /** The least of the sound controls worth docking. */
+        const val MINIMUM_DOCKED_EDITOR_HEIGHT = 160.0
+
+        /** The side column is tall enough for the transport, the keys and a
+         * usable piece of the sound controls. */
+        fun sideColumnFits(height: Double): Boolean =
+            height >= SIDE_CONTROLS_HEIGHT + SIDE_KEYS_HEIGHT + SIDE_KEYS_CHROME + MINIMUM_DOCKED_EDITOR_HEIGHT
 
         const val ADD_COLUMN_WIDTH = 44.0
         const val CHROME_ROW_PADDING = 12.0
@@ -356,6 +403,54 @@ class KeyboardGeometry(insetWidth: Double, whiteKeys: Int) {
     }
 }
 
+/**
+ * Where the editor's pieces go, in order: the title, the transport and
+ * pattern rows, the grid, the key panel, and the rule between the columns
+ * when they're side by side.
+ *
+ * Stacked, they run down the window and the grid takes what the rest leave.
+ * Side by side, the title and grid are the leading column and the controls
+ * top the key panel's column. Pixels, so neighbours meet exactly.
+ */
+object EditorArrangement {
+    data class Frame(val x: Int, val y: Int, val width: Int, val height: Int)
+
+    /** [pieceHeight] measures a piece at a width; only the pieces that set their
+     * own height are asked. */
+    fun frames(
+        width: Int,
+        height: Int,
+        side: Boolean,
+        columnWidth: Int,
+        ruleWidth: Int,
+        pieceHeight: (piece: Int, width: Int) -> Int,
+    ): List<Frame> {
+        if (side) {
+            val leading = maxOf(0, width - ruleWidth - columnWidth)
+            val trailing = leading + ruleWidth
+            val title = pieceHeight(0, leading)
+            val controls = pieceHeight(1, columnWidth)
+            return listOf(
+                Frame(0, 0, leading, title),
+                Frame(trailing, 0, columnWidth, controls),
+                Frame(0, title, leading, maxOf(0, height - title)),
+                Frame(trailing, controls, columnWidth, maxOf(0, height - controls)),
+                Frame(leading, 0, ruleWidth, height),
+            )
+        }
+        val title = pieceHeight(0, width)
+        val top = title + pieceHeight(1, width)
+        val keys = pieceHeight(3, width)
+        val grid = maxOf(0, height - top - keys)
+        return listOf(
+            Frame(0, 0, width, title),
+            Frame(0, title, width, top - title),
+            Frame(0, top, width, grid),
+            Frame(0, top + grid, width, keys),
+        )
+    }
+}
+
 /** Picks the metrics for a window. The size class decides which numbers, the
  * proportions decide the arrangement. */
 object LayoutResolver {
@@ -365,9 +460,11 @@ object LayoutResolver {
     fun resolve(size: WindowSize, sizeClass: SizeClass?, showsScopes: Boolean = false): ChipLayout {
         var layout = if (sizeClass == SizeClass.REGULAR) arrangedPad(size) else ChipLayout.PHONE
         val strip = if (showsScopes && !layout.usesSideKeyboard) layout.scopeStripSpace else 0.0
-        if (size.height - layout.editorFixedHeight - strip < ChipLayout.MINIMUM_GRID_ROWS * (layout.gridRowHeight + 2)) {
-            // Too short for the fixed editor in either arrangement: back to
-            // stacked metrics, scrolled.
+        val columnTooShort = layout.usesSideKeyboard && !ChipLayout.sideColumnFits(size.height)
+        if (columnTooShort || size.height - layout.editorFixedHeight - strip < ChipLayout.MINIMUM_GRID_ROWS * (layout.gridRowHeight + 2)) {
+            // Too short for the fixed editor in either arrangement, and the
+            // side one needs height for its column: back to stacked metrics,
+            // scrolled.
             layout = (if (sizeClass == SizeClass.REGULAR) ChipLayout.PAD else ChipLayout.PHONE).copy(scrollsEditor = true)
         }
         return layout
@@ -378,13 +475,7 @@ object LayoutResolver {
         if (!side) return ChipLayout.PAD
         if (size.width < ChipLayout.MINIMUM_SIDE_BY_SIDE_WIDTH) return narrowSplit(size)
         val column = ChipLayout.sideColumn(size.width)
-        return ChipLayout.PAD.copy(
-            usesSideKeyboard = true,
-            keyboardMaxWidth = Double.POSITIVE_INFINITY,
-            keyboardHeight = 220.0,
-            sideColumnWidth = column.width,
-            keyboardOctaves = column.octaves,
-        )
+        return ChipLayout.PAD.withSideColumn(column.width, column.octaves)
     }
 
     /**
@@ -398,25 +489,16 @@ object LayoutResolver {
     private fun narrowSplit(size: WindowSize): ChipLayout {
         val column = minOf(ChipLayout.SIDE_KEYBOARD_WIDTH, size.width - 1 - ChipLayout.MINIMUM_FOLD_GRID_WIDTH)
         val gridWidth = size.width - column - 1
-        var layout = ChipLayout.PAD.copy(
-            usesSideKeyboard = true,
-            keyboardMaxWidth = Double.POSITIVE_INFINITY,
-            keyboardHeight = 220.0,
-            sideColumnWidth = column,
-            keyboardOctaves = 1,
-        )
+        val layout = ChipLayout.PAD.withSideColumn(column, 1)
         // The pad's 104 dp floor would push four tracks into sideways scroll
         // here. Lower it to what four tracks actually get, floored to a whole
         // dp so rounding can't tip the row over, between the phone's floor
         // and the pad's.
         val reserved = layout.gridRowWidth(0.0, 4, true)
         val fits = Math.floor((gridWidth - reserved) / 4)
-        layout = layout.copy(
+        return layout.copy(
             gridMinColumnWidth = minOf(ChipLayout.PAD.gridMinColumnWidth, maxOf(ChipLayout.PHONE.gridMinColumnWidth, fits)),
         )
-        // Under 415 dp the one-row transport wraps. Its extra row is height
-        // the grid doesn't get, so [resolve] must count it.
-        return layout.copy(chromeHeight = layout.chromeHeight + layout.transportExtraHeight(gridWidth))
     }
 }
 

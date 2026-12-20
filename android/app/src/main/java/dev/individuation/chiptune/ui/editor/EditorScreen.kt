@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,11 +33,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.individuation.chiptune.core.studio.Studio
@@ -54,6 +55,7 @@ import dev.individuation.chiptune.ui.instrument.InstrumentEditorBody
 import dev.individuation.chiptune.ui.instrument.InstrumentEditorPanel
 import dev.individuation.chiptune.ui.instrument.InstrumentEditorSheet
 import dev.individuation.chiptune.ui.layout.ChipLayout
+import dev.individuation.chiptune.ui.layout.EditorArrangement
 import dev.individuation.chiptune.ui.layout.EditorChrome
 import dev.individuation.chiptune.ui.layout.LayoutResolver
 import dev.individuation.chiptune.ui.layout.ScreenshotMode
@@ -69,7 +71,7 @@ import kotlinx.coroutines.flow.drop
 
 /**
  * The editor (port of `ContentView`): title, transport and pattern rows, the
- * grid, and the keys under it.
+ * grid, and the keys under it or beside it.
  *
  * Insets: the window is drawn edge to edge. Everything sits inside the status
  * bar, navigation bar and cutout insets, and the layout is measured there --
@@ -113,11 +115,7 @@ fun EditorScreen(
                 // believe the instrument editor is docked (iOS does the same).
                 val layout = if (scrolls) resolved.withoutDockedInstrumentEditor else resolved
                 CompositionLocalProvider(LocalChipLayout provides layout) {
-                    when {
-                        scrolls -> ScrollingEditor(editor, layout, size)
-                        layout.usesSideKeyboard -> SideEditor(editor, layout, size)
-                        else -> FixedEditor(editor, layout, size)
-                    }
+                    if (scrolls) ScrollingEditor(editor, layout, size) else FixedEditor(editor, layout, size)
                     PresentedSurfaceHost(editor)
                 }
             }
@@ -159,20 +157,37 @@ fun EditorScreen(
     }
 }
 
-/** Song name, transport and patterns, capped at the layout's width and centred. */
+/** Song name, transport and patterns, over the scrolling editor's grid. */
 @Composable
 private fun Chrome(editor: Editor, layout: ChipLayout, windowWidth: Double) {
-    val chromeWidth = minOf(windowWidth, layout.chromeMaxWidth)
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.fillMaxWidth()) {
+        TitleRow(editor, layout)
+        ControlRows(editor, layout, windowWidth)
+    }
+}
+
+@Composable
+private fun TitleRow(editor: Editor, layout: ChipLayout, modifier: Modifier = Modifier) {
+    ChromeColumn(layout, modifier) { TitleBar(editor) }
+}
+
+/** The transport and the patterns. Buttons and steppers take no focus, so the
+ * name field would keep the keyboard while you plainly work on something else. */
+@Composable
+private fun ControlRows(editor: Editor, layout: ChipLayout, width: Double, modifier: Modifier = Modifier) {
+    ChromeColumn(layout, modifier) {
+        Box(Modifier.endsRenameOnTouch(editor.rename)) { TransportBar(editor, minOf(width, layout.chromeMaxWidth)) }
+        Box(Modifier.endsRenameOnTouch(editor.rename)) { PatternBar(editor) }
+    }
+}
+
+/** Capped at the layout's width and centred. */
+@Composable
+private fun ChromeColumn(layout: ChipLayout, modifier: Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             if (layout.chromeMaxWidth.isFinite()) Modifier.widthIn(max = layout.chromeMaxWidth.dpValue()).fillMaxWidth() else Modifier.fillMaxWidth(),
-        ) {
-            TitleBar(editor)
-            // Buttons and steppers take no focus, so the name field would keep
-            // the keyboard while you plainly work on something else.
-            Box(Modifier.endsRenameOnTouch(editor.rename)) { TransportBar(editor, chromeWidth) }
-            Box(Modifier.endsRenameOnTouch(editor.rename)) { PatternBar(editor) }
-        }
+        ) { content() }
     }
 }
 
@@ -185,57 +200,70 @@ private fun KeysDivider() {
     )
 }
 
-@Composable
-private fun FixedEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
-    Column(Modifier.fillMaxSize()) {
-        Chrome(editor, layout, size.width)
-        ScopesOver(editor, Modifier.weight(1f).fillMaxWidth()) { covered ->
-            Column(Modifier.fillMaxSize().then(covered)) {
-                GridView(editor, Modifier.weight(1f).fillMaxWidth().endsRenameOnTouch(editor.rename))
-                KeysDivider()
-                KeyboardView(editor, Modifier.padding(top = 10.dp).endsRenameOnTouch(editor.rename))
-            }
-        }
-    }
-}
-
 /**
- * Landscape tablet: chrome and grid on the left, the keys in a column of
- * their own on the right with the selected track's sound settings docked
- * under them (iOS `editor(_:)` with a horizontal axis, and `keyPanel`).
+ * Stacked: title, transport and patterns, grid, keys. Beside each other in a
+ * landscape tablet or an open foldable: the title and grid on the left; the
+ * transport, patterns, sound settings and keys down a column on the right.
+ *
+ * One tree for both (see [EditorArrangement]), so a rotation moves the
+ * controls between columns without rebuilding them or losing what they have
+ * open.
  */
 @Composable
-private fun SideEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
-    // The chrome is only over the grid, so the scopes start below it and run
-    // the window's whole width.
-    var chromePx by remember { mutableIntStateOf(0) }
-    val chromeHeight = with(LocalDensity.current) { chromePx.toDp() }
-    ScopesOver(editor, Modifier.fillMaxSize().padding(bottom = 8.dp), top = chromeHeight) { covered ->
-        SideColumns(editor, layout, size, covered, onChromeHeight = { chromePx = it })
+private fun FixedEditor(editor: Editor, layout: ChipLayout, size: WindowSize) {
+    val side = layout.usesSideKeyboard
+    var titlePx by remember { mutableIntStateOf(0) }
+    var controlsPx by remember { mutableIntStateOf(0) }
+    // The scopes start under whichever rows are at the top, so Play stays in
+    // reach, and run the window's whole width.
+    val top = with(LocalDensity.current) { (if (side) maxOf(titlePx, controlsPx) else titlePx + controlsPx).toDp() }
+    ScopesOver(editor, Modifier.fillMaxSize().padding(bottom = if (side) 8.dp else 0.dp), top = top) { covered ->
+        EditorPieces(side, layout.sideColumnWidth.dpValue()) {
+            TitleRow(editor, layout, Modifier.onSizeChanged { titlePx = it.height })
+            ControlRows(
+                editor,
+                layout,
+                if (side) layout.sideColumnWidth else size.width,
+                Modifier.onSizeChanged { controlsPx = it.height }
+                    .padding(top = if (side) ChipLayout.SIDE_CONTROLS_TOP.dpValue() else 0.dp),
+            )
+            GridView(editor, Modifier.fillMaxSize().then(covered).endsRenameOnTouch(editor.rename))
+            KeyPanel(editor, layout, covered)
+            if (side) Box(covered.padding(vertical = 12.dp).background(ChipColors.grid.copy(alpha = 0.5f)))
+        }
     }
 }
 
+/** Draws [content]'s pieces where [EditorArrangement] puts them. */
 @Composable
-private fun SideColumns(editor: Editor, layout: ChipLayout, size: WindowSize, covered: Modifier, onChromeHeight: (Int) -> Unit) {
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            Box(Modifier.onSizeChanged { onChromeHeight(it.height) }) {
-                Chrome(editor, layout, size.width - layout.sideColumnWidth - 1)
-            }
-            GridView(editor, Modifier.weight(1f).fillMaxWidth().then(covered).endsRenameOnTouch(editor.rename))
+private fun EditorPieces(side: Boolean, columnWidth: Dp, content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxSize()) { pieces, constraints ->
+        val measured = arrayOfNulls<Placeable>(pieces.size)
+        val frames = EditorArrangement.frames(
+            constraints.maxWidth, constraints.maxHeight, side, columnWidth.roundToPx(), 1.dp.roundToPx(),
+        ) { piece, width ->
+            pieces[piece].measure(Constraints.fixedWidth(width)).also { measured[piece] = it }.height
         }
-        Box(
-            covered.padding(vertical = 12.dp).width(1.dp).fillMaxHeight()
-                .background(ChipColors.grid.copy(alpha = 0.5f)),
-        )
-        Column(covered.width(layout.sideColumnWidth.dpValue()).fillMaxHeight()) {
-            KeyboardView(editor, Modifier.endsRenameOnTouch(editor.rename))
-            Box(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).height(1.dp)
-                    .background(ChipColors.grid.copy(alpha = 0.5f)),
-            )
-            DockedInstrumentEditor(editor, Modifier.weight(1f).fillMaxWidth())
+        val placed = pieces.mapIndexed { i, piece ->
+            measured[i] ?: piece.measure(Constraints.fixed(frames[i].width, frames[i].height))
         }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placed.forEachIndexed { i, piece -> piece.place(frames[i].x, frames[i].y) }
+        }
+    }
+}
+
+/** The keys, and in the side column the selected track's sound settings over
+ * them. The keys are at the bottom, where the thumbs of someone holding the
+ * device are. */
+@Composable
+private fun KeyPanel(editor: Editor, layout: ChipLayout, modifier: Modifier) {
+    Column(modifier) {
+        if (layout.docksInstrumentEditor) {
+            DockedInstrumentEditor(editor, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
+        }
+        KeysDivider()
+        KeyboardView(editor, Modifier.padding(top = 10.dp).endsRenameOnTouch(editor.rename))
     }
 }
 
