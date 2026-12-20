@@ -23,6 +23,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -435,6 +436,8 @@ fun FormSwitch(title: String, checked: Boolean, accent: Color, enabled: Boolean 
         Switch(
             checked = checked,
             onCheckedChange = if (enabled) onChange else null,
+            // Without a callback it gives this up, and the rows below jump.
+            modifier = Modifier.minimumInteractiveComponentSize(),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = accent,

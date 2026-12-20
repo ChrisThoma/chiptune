@@ -164,6 +164,9 @@ import dev.individuation.chiptune.ui.theme.ChipRadii
 import dev.individuation.chiptune.ui.theme.chipFont
 import java.util.UUID
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -384,7 +387,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
                             GridReveal.nearestScroll(hScroll.value.toDouble(), start - px(GridPinning.revealClearance(gutter)), start + colW, viewport, max)
                         }
                     }
-                    hScroll.animateScrollTo(to.toInt(), tween(200, easing = LinearOutSlowInEasing))
+                    untilInterrupted { hScroll.animateScrollTo(to.toInt(), tween(200, easing = LinearOutSlowInEasing)) }
                 }
             }
         }
@@ -409,7 +412,7 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
             val offset = item?.offset ?: (first.offset + (step - first.index) * (rowPx + gapPx)).toInt()
             val delta = (offset - info.viewportStartOffset).toFloat()
             val ms = (GridFollow.scrollDuration(editor.studio.song.tempo) * 1000).toInt()
-            listState.animateScrollBy(delta, tween(ms, easing = LinearOutSlowInEasing))
+            untilInterrupted { listState.animateScrollBy(delta, tween(ms, easing = LinearOutSlowInEasing)) }
         }
     }
     // A pattern switch starts at the top of the new block, and so does a
@@ -436,8 +439,20 @@ fun GridView(editor: Editor, modifier: Modifier = Modifier) {
         snapshotFlow { listState.layoutInfo.viewportSize.height to cursorInView() }.collect { now ->
             val cutOff = now.first < before.first && before.second && !now.second
             before = now
-            if (cutOff) revealCursor()
+            if (cutOff) untilInterrupted { revealCursor() }
         }
+    }
+}
+
+/**
+ * Runs one scroll of several. A finger on the grid cancels the scroll under
+ * way by throwing, which would end the collector waiting to make the next one.
+ */
+internal suspend fun untilInterrupted(scroll: suspend () -> Unit) {
+    try {
+        scroll()
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
     }
 }
 
