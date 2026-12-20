@@ -20,6 +20,10 @@ final class LiveScopes {
     /// The widest each track has swung since it was first drawn, by the
     /// track's own id so a reorder or an undone delete keeps its scale.
     @ObservationIgnored private var reaches: [UUID: Float] = [:]
+    /// Which track each place in the ring was last drawn for, and when that
+    /// changed: until the old one's sound has passed, it isn't this track's.
+    @ObservationIgnored private var occupants: [Int: UUID] = [:]
+    @ObservationIgnored private var movedAt: [Int: Date] = [:]
     @ObservationIgnored private var wokeAt = Date.distantPast
 
     init(ring: ScopeRing, defaults: UserDefaults) {
@@ -52,12 +56,16 @@ final class LiveScopes {
     /// Quieter than this is drawn as flat: 80 dB below full scale.
     private static let quiet: Float = 0.0001
 
-    /// Rests once playback is over and the last note has died away. Waits a
-    /// second after waking, since a note takes a buffer or two to arrive.
+    /// As far back as any trace reads.
+    private static let drawable = ScopeTrace.length(for: ScopeWindow.lane)
+
+    /// Rests once playback is over and the last note has died away, out of
+    /// everything a trace could still draw. Waits a second after waking, since
+    /// a note takes a buffer or two to arrive.
     func settle(isPlaying: Bool, now: Date = Date()) {
         guard !resting, !isPlaying, now.timeIntervalSince(wokeAt) > 1 else { return }
         for track in 0..<Chip.maxTracks
-        where ScopeTrace.reach(of: ring.latest(track: track, count: ScopeTrace.reachLength)[...]) > Self.quiet {
+        where ScopeTrace.reach(of: ring.latest(track: track, count: Self.drawable)[...]) > Self.quiet {
             return
         }
         resting = true
@@ -66,11 +74,25 @@ final class LiveScopes {
     // MARK: Traces
 
     /// Heights left to right, -1...1, of what `track` is sounding now.
-    func points(track index: Int, id: UUID, window: ScopeTrace.Window, pitched: Bool) -> [Float] {
+    func points(track index: Int, id: UUID, window: ScopeTrace.Window, pitched: Bool, now: Date = Date()) -> [Float] {
         let near = ring.latest(track: index, count: ScopeTrace.length(for: window))
-        let reach = max(reaches[id] ?? 0, ScopeTrace.reach(of: near.suffix(ScopeTrace.reachLength)))
-        reaches[id] = reach
+        var reach = reaches[id] ?? 0
+        if settledIn(index, id: id, now: now) {
+            reach = max(reach, ScopeTrace.reach(of: near.suffix(ScopeTrace.reachLength)))
+            reaches[id] = reach
+        }
         return ScopeTrace.points(near, reach: reach > Self.quiet ? reach : 0, window: window,
                                  pitched: pitched, newest: true)
+    }
+
+    /// Long enough for a reorder to reach the audio thread and the sound
+    /// before it to leave the stretch a scale is measured over.
+    private static let movedSeconds = 0.25
+
+    private func settledIn(_ index: Int, id: UUID, now: Date) -> Bool {
+        if let before = occupants[index], before != id { movedAt[index] = now }
+        occupants[index] = id
+        guard let moved = movedAt[index] else { return true }
+        return now.timeIntervalSince(moved) > Self.movedSeconds
     }
 }

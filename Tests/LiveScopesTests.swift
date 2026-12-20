@@ -145,6 +145,67 @@ final class LiveScopesTests: XCTestCase {
         XCTAssertFalse(studio.scopes.resting)
     }
 
+    private func loud() -> Song {
+        var song = Song(name: "Loud")
+        song.patterns[0].rows[0][0] = 60
+        return song
+    }
+
+    private func started(_ song: Song) -> ChipCore {
+        let core = ChipCore(sampleRate: 44100)
+        core.load(song: song)
+        core.start()
+        return core
+    }
+
+    /// A trace starts up to a tenth of a second back, so a note that has only
+    /// just ended is still in it, and resting then would leave it on screen.
+    func testTheyDoNotRestWhileATraceStillShowsANote() {
+        let ring = ScopeRing(sliceLength: 4096)
+        let scopes = LiveScopes(ring: ring, defaults: defaults)
+        let start = Date(), later = start.addingTimeInterval(5), id = UUID()
+        scopes.setShown(true)
+        scopes.wake(now: start)
+        func drawn() -> [Float] { scopes.points(track: 0, id: id, window: ScopeWindow.lane, pitched: true) }
+        var out = [Float](repeating: 0, count: 4096)
+        ring.render(started(loud()), frames: 4096, into: &out)
+        _ = drawn() // sets the track's scale
+        let silent = ChipCore(sampleRate: 44100)
+        ring.render(silent, frames: 2000, into: &out)
+        XCTAssertTrue(drawn().contains { $0 != 0 }, "the note is still drawn")
+        scopes.settle(isPlaying: false, now: later)
+        XCTAssertFalse(scopes.resting)
+        ring.render(silent, frames: 4096, into: &out)
+        scopes.settle(isPlaying: false, now: later)
+        XCTAssertTrue(scopes.resting)
+        XCTAssertTrue(drawn().allSatisfy { $0 == 0 })
+    }
+
+    /// A track's place in the ring still holds the last one's sound for a
+    /// moment after a reorder or a delete. Taking its scale from that would
+    /// leave a quiet track small for good.
+    func testAMovedTrackKeepsItsOwnScale() {
+        let ring = ScopeRing(sliceLength: 4096)
+        let scopes = LiveScopes(ring: ring, defaults: defaults)
+        scopes.setShown(true)
+        let start = Date(), first = UUID(), quiet = UUID()
+        func peak(_ index: Int, _ id: UUID, after seconds: Double) -> Float {
+            scopes.points(track: index, id: id, window: ScopeWindow.lane, pitched: true,
+                          now: start.addingTimeInterval(seconds)).map(abs).max() ?? 0
+        }
+        var out = [Float](repeating: 0, count: 4096)
+        ring.render(started(loud()), frames: 4096, into: &out)
+        XCTAssertGreaterThan(peak(0, first, after: 0), 0.9)
+        _ = peak(5, quiet, after: 0) // an empty place
+        // The quiet one takes the loud one's place; the ring hasn't caught up.
+        _ = peak(0, quiet, after: 0)
+        var song = loud()
+        song.tracks[0].instrument.volume = 0.05
+        let soft = started(song)
+        for _ in 0..<3 { ring.render(soft, frames: 4096, into: &out) }
+        XCTAssertGreaterThan(peak(0, quiet, after: 1), 0.9, "the moved track fills its lane")
+    }
+
     // MARK: Keys
 
     func testNoKeyEditsCellsTheScopesCover() {
