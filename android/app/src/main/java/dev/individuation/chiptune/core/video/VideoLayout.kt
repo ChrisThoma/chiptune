@@ -302,10 +302,13 @@ class VideoLayout(
     data class LaneParts(val name: FrameRect, val scope: FrameRect)
 
     companion object {
-        /** A lane's name on the left, wide enough for "PU1 A", and its scope
-         * in the rest. */
-        fun laneParts(lane: FrameRect, fontSize: Double): LaneParts {
-            val name = floor(fontSize * 4 + 0.5)
+        /** A lane's name on the left and its scope in the rest. The name's
+         * slot fits "PU1 A", or the song's widest name and a gap, so every
+         * lane's scope starts at the same place; it stops short of half the
+         * lane. */
+        fun laneParts(lane: FrameRect, fontSize: Double, widestName: Double): LaneParts {
+            val slot = minOf(maxOf(fontSize * 4, widestName + fontSize * 0.75), lane.width * 0.45)
+            val name = floor(slot + 0.5)
             return LaneParts(
                 lane.copy(width = name),
                 lane.copy(x = lane.x + name, width = lane.width - name).insetBy(0.0, lane.height * 0.1),

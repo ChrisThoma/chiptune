@@ -307,9 +307,15 @@ class VideoFrameDrawer(
     }
 
     private fun drawLane(track: Int, frame: Int, lane: FrameRect, fontSize: Double, window: ScopeTrace.Window, lineWidth: Float) {
-        val parts = VideoLayout.laneParts(lane, fontSize)
+        val parts = VideoLayout.laneParts(lane, fontSize, widestName(fontSize))
         text(song.label(track), fontSize, bold, scopeColor(track), parts.name)
         drawScope(track, frame, parts.scope, window, lineWidth)
+    }
+
+    private fun widestName(fontSize: Double): Double {
+        textPaint.typeface = bold
+        textPaint.textSize = fontSize.toFloat()
+        return song.tracks.indices.maxOfOrNull { textPaint.measureText(song.label(it)).toDouble() } ?: 0.0
     }
 
     /** The track's own colour, or dim for one the soundtrack doesn't play,

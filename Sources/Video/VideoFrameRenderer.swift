@@ -222,7 +222,8 @@ final class VideoFrameRenderer {
 
     private func drawLane(track index: Int, frame: Int, in lane: CGRect, fontSize: CGFloat,
                           window: ScopeTrace.Window, lineWidth: CGFloat, context: CGContext) {
-        let parts = VideoLayout.laneParts(lane, fontSize: fontSize)
+        let parts = VideoLayout.laneParts(lane, fontSize: fontSize,
+                                          widestName: TrackNameWidth.widest(in: song, fontSize: fontSize).width)
         Self.text(song.label(for: index), size: fontSize, weight: .bold, color: scopeColor(index), in: parts.name)
         drawScope(track: index, frame: frame, in: parts.scope, window: window, lineWidth: lineWidth, context: context)
     }
@@ -548,6 +549,20 @@ final class VideoFrameRenderer {
         } else {
             text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
         }
+    }
+}
+
+/// The widest of a song's track names, in the bold monospaced face the
+/// oscilloscopes' lanes name them in.
+enum TrackNameWidth {
+    static func widest(in song: Song, fontSize: CGFloat) -> (name: String, width: CGFloat) {
+        let font = PlatformFont.monospacedSystemFont(ofSize: fontSize, weight: .bold)
+        return song.tracks.indices
+            .map { index in
+                let name = song.label(for: index)
+                return (name, (name as NSString).size(withAttributes: [.font: font]).width)
+            }
+            .max { $0.1 < $1.1 } ?? ("", 0)
     }
 }
 

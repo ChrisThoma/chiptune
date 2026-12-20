@@ -187,6 +187,33 @@ final class ScopeTests: XCTestCase {
         }
     }
 
+    // MARK: Lane names
+
+    private let nameLane = CGRect(x: 100, y: 0, width: 840, height: 100)
+
+    /// Default names keep the slot they were designed with.
+    func testShortNamesKeepTheirSlot() {
+        XCTAssertEqual(VideoLayout.laneParts(nameLane, fontSize: 28, widestName: 87).name.width, 112)
+    }
+
+    /// Sixteen characters, the longest a name can be, fit in both styles,
+    /// clear of the trace.
+    func testALongNameGetsTheRoomItNeeds() {
+        for (width, size) in [(VideoLayout.safeRect.width, CGFloat(28)), (VideoLayout(trackCount: 4).coverTitleRect.width, 24)] {
+            let font = PlatformFont.monospacedSystemFont(ofSize: size, weight: .bold)
+            let widest = ("Harmony Lead Two" as NSString).size(withAttributes: [.font: font]).width
+            let parts = VideoLayout.laneParts(CGRect(x: 0, y: 0, width: width, height: 100), fontSize: size, widestName: widest)
+            XCTAssertGreaterThan(parts.name.width, widest)
+            XCTAssertEqual(parts.scope.minX, parts.name.maxX)
+            XCTAssertGreaterThanOrEqual(parts.scope.width, width / 2)
+        }
+    }
+
+    /// Wider than that, as in Japanese, a name is cut short before the trace is.
+    func testANameNeverTakesMoreThanNearlyHalfItsLane() {
+        XCTAssertEqual(VideoLayout.laneParts(nameLane, fontSize: 28, widestName: 900).name.width, 378)
+    }
+
     /// Off, the Grid is exactly where it has always been.
     func testWithoutScopesTheGridIsUnmoved() {
         XCTAssertEqual(VideoLayout(trackCount: 4).gridRect, CGRect(x: 120, y: 470, width: 840, height: 906))

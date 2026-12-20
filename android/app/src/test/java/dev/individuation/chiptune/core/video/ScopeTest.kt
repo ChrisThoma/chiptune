@@ -263,4 +263,29 @@ class ScopeTest {
         assertEquals("Adds a moving line above each track that draws the shape of its sound.", ExportCopy.scopesFooter(grid))
         assertEquals("Swaps the bars for moving lines that draw the shape of each track's sound.", ExportCopy.scopesFooter(cover))
     }
+
+    // MARK: Lane names
+
+    private val nameLane = FrameRect(100.0, 0.0, 840.0, 100.0)
+
+    /** Default names keep the slot they were designed with. */
+    @Test fun shortNamesKeepTheirSlot() {
+        assertEquals(112.0, VideoLayout.laneParts(nameLane, 28.0, widestName = 87.0).name.width, 0.0)
+    }
+
+    /** Sixteen characters, the longest a name can be, fit, clear of the trace. */
+    @Test fun aLongNameGetsTheRoomItNeeds() {
+        for ((width, size) in listOf(VideoLayout.safeRect.width to 28.0, VideoLayout(4).coverTitleRect.width to 24.0)) {
+            val widest = 16 * 0.62 * size
+            val parts = VideoLayout.laneParts(FrameRect(0.0, 0.0, width, 100.0), size, widest)
+            assertTrue(parts.name.width > widest)
+            assertEquals(parts.name.maxX, parts.scope.minX, 0.0)
+            assertTrue(parts.scope.width >= width / 2)
+        }
+    }
+
+    /** Wider than that, as in Japanese, a name is cut short before the trace is. */
+    @Test fun aNameNeverTakesMoreThanNearlyHalfItsLane() {
+        assertEquals(378.0, VideoLayout.laneParts(nameLane, 28.0, widestName = 900.0).name.width, 0.0)
+    }
 }

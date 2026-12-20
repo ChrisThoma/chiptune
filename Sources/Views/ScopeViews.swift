@@ -66,7 +66,12 @@ struct ScopeLanes: View {
     let studio: Studio
 
     var body: some View {
+        // Laid out unseen in every row, so the names share one width and the
+        // traces start together at any text size.
+        let widestName = TrackNameWidth.widest(in: studio.song, fontSize: 13).name
         Button {
+            // A name being typed above the lanes is finished with.
+            HardwareKeyCapture.reclaimNow()
             withAnimation(.easeOut(duration: 0.2)) { studio.scopes.setFillsScreen(false) }
         } label: {
             LiveTraces(studio: studio) { redraw in
@@ -76,11 +81,14 @@ struct ScopeLanes: View {
                             Rectangle().fill(Theme.grid.opacity(0.5)).frame(height: 1)
                         }
                         HStack(spacing: 10) {
-                            Text(studio.song.label(for: index))
-                                .chipFont(13, weight: .bold)
-                                .lineLimit(1)
-                                .foregroundStyle(track.muted ? Theme.dim : Theme.color(for: track.kind))
-                                .frame(width: 52, alignment: .leading)
+                            ZStack(alignment: .leading) {
+                                Text(widestName).hidden()
+                                Text(studio.song.label(for: index))
+                                    .foregroundStyle(track.muted ? Theme.dim : Theme.color(for: track.kind))
+                            }
+                            .chipFont(13, weight: .bold)
+                            .lineLimit(1)
+                            .frame(minWidth: 52, alignment: .leading)
                             redraw.trace(track, at: index, window: ScopeWindow.lane, lineWidth: 2)
                                 .padding(.vertical, 10)
                         }

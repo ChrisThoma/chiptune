@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,9 +35,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -144,6 +147,13 @@ private val OutOfReach = Modifier
     .focusProperties { onEnter = { cancelFocusChange() } }
     .focusGroup()
 
+/** [width] pixels, but never more than half the row: the trace keeps the rest. */
+private fun Modifier.laneNameWidth(width: Int) = layout { measurable, constraints ->
+    val slot = minOf(width, constraints.maxWidth / 2)
+    val name = measurable.measure(constraints.copy(minWidth = slot, maxWidth = slot))
+    layout(slot, name.height) { name.place(0, 0) }
+}
+
 /** Every track's oscilloscope, stacked, in place of the grid and the keys.
  * Tapping anywhere goes back. */
 @Composable
@@ -153,6 +163,14 @@ private fun ScopeLanes(editor: Editor, modifier: Modifier) {
     val song by remember { derivedStateOf { ui.value.song } }
     val redraw = rememberScopeRedraw(studio)
     CappedTextScale {
+        val measurer = rememberTextMeasurer()
+        val nameStyle = chipFont(13f, FontWeight.Bold)
+        val names = song.tracks.indices.map { song.label(it) }
+        val density = LocalDensity.current
+        // One width for every name, so the traces start together.
+        val nameWidth = remember(names, density) {
+            maxOf(with(density) { 52.dp.roundToPx() }, names.maxOfOrNull { measurer.measure(it, nameStyle, softWrap = false, maxLines = 1).size.width } ?: 0)
+        }
         Column(
             modifier
                 .plainClickable(onClickLabel = "Go back to the grid") { studio.scopes.setFillsScreen(false) }
@@ -171,10 +189,12 @@ private fun ScopeLanes(editor: Editor, modifier: Modifier) {
                     ) {
                         Text(
                             song.label(index),
-                            style = chipFont(13f, FontWeight.Bold),
+                            style = nameStyle,
                             color = if (track.muted) ChipColors.dim else ChipColors.channel(track.kind),
                             maxLines = 1,
-                            modifier = Modifier.width(52.dp),
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.laneNameWidth(nameWidth),
                         )
                         ScopeTraceLine(
                             studio.scopes, redraw, index, track, ScopeWindow.LANE, 2.dp,

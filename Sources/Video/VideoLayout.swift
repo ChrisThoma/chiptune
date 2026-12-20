@@ -203,10 +203,12 @@ struct VideoLayout {
     }
     let coverLaneFontSize: CGFloat = 24
 
-    /// A lane's name on the left, wide enough for "PU1 A", and its scope
-    /// in the rest.
-    static func laneParts(_ lane: CGRect, fontSize: CGFloat) -> (name: CGRect, scope: CGRect) {
-        let (name, rest) = lane.divided(atDistance: (fontSize * 4).rounded(), from: .minXEdge)
+    /// A lane's name on the left and its scope in the rest. The name's slot
+    /// fits "PU1 A", or the song's widest name and a gap, so every lane's
+    /// scope starts at the same place; it stops short of half the lane.
+    static func laneParts(_ lane: CGRect, fontSize: CGFloat, widestName: CGFloat) -> (name: CGRect, scope: CGRect) {
+        let slot = min(max(fontSize * 4, widestName + fontSize * 0.75), lane.width * 0.45)
+        let (name, rest) = lane.divided(atDistance: slot.rounded(), from: .minXEdge)
         return (name, rest.insetBy(dx: 0, dy: lane.height * 0.1))
     }
 
