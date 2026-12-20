@@ -1,0 +1,7 @@
+Slå på ”Oscilloscopes” i •••-menyn så får varje spår en rörlig linje ovanför sig som ritar ljudets form. Tryck på linjerna för att fylla skärmen med dem.
+
+Du kan ha med dem i dina videor också. Välj den nya stilen ”Scopes” under Export, eller slå på ”Oscilloscopes” med ”Grid” eller ”Cartridge”.
+
+På surfplattor och uppfällda vikbara enheter i liggande läge fyller rutnätet nu nästan hela vänstersidan.
+
+Fixat: rutnätet kunde sluta följa låten efter att du hade dragit i det.

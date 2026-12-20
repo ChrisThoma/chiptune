@@ -1,0 +1,7 @@
+Activa “Oscilloscopes” en el menú ••• para agregar encima de cada pista una línea en movimiento que dibuja la forma de su sonido. Toca las líneas para llenar la pantalla.
+
+También puedes ponerlas en tus videos. Elige el nuevo estilo “Scopes” en Export, o activa “Oscilloscopes” con “Grid” o “Cartridge”.
+
+En tabletas y plegables abiertos en horizontal, la cuadrícula ahora ocupa casi todo el lado izquierdo.
+
+Corregido: la cuadrícula podía dejar de seguir la canción después de arrastrarla.

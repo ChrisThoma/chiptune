@@ -1,0 +1,7 @@
+Zet ‘Oscilloscopes’ aan in het •••-menu en boven elke track verschijnt een bewegende lijn die de vorm van het geluid tekent. Tik op de lijnen om het scherm ermee te vullen.
+
+Je kunt ze ook in je video's zetten. Kies de nieuwe stijl ‘Scopes’ bij Export, of zet ‘Oscilloscopes’ aan bij ‘Grid’ of ‘Cartridge’.
+
+Op liggende tablets en opengeklapte foldables vult het raster nu bijna de hele linkerkant.
+
+Opgelost: nadat je het raster had versleept, kon het stoppen met het volgen van het nummer.

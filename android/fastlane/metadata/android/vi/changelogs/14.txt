@@ -1,0 +1,7 @@
+Bật "Oscilloscopes" trong menu ••• để thêm phía trên mỗi track một đường chuyển động vẽ hình dạng âm thanh của track đó. Chạm vào các đường này để chúng phủ kín màn hình.
+
+Bạn cũng có thể đưa chúng vào video. Chọn kiểu mới "Scopes" trong Export, hoặc bật "Oscilloscopes" với "Grid" hoặc "Cartridge".
+
+Trên máy tính bảng và thiết bị gập đang mở ở chiều ngang, lưới giờ chiếm gần hết phía bên trái.
+
+Đã sửa: lưới có thể ngừng chạy theo bài hát sau khi bạn kéo lưới.

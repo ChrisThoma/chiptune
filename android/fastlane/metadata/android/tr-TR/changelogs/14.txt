@@ -1,0 +1,7 @@
+••• menüsünden "Oscilloscopes" seçeneğini açın, her track'in üstünde sesinin şeklini çizen hareketli bir çizgi belirsin. Ekranı doldurmak için çizgilere dokunun.
+
+Videolarınız için Export bölümünde yeni "Scopes" stilini seçin ya da "Grid" veya "Cartridge" ile "Oscilloscopes" seçeneğini açın.
+
+Yatay konumdaki tabletlerde ve açık katlanabilir cihazlarda ızgara artık sol tarafın neredeyse tamamını kaplıyor.
+
+Düzeltildi: Izgara, sürüklendikten sonra şarkıyı takip etmeyi bırakabiliyordu.

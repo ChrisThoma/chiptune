@@ -1,0 +1,7 @@
+Ota ”Oscilloscopes” käyttöön •••-valikosta, niin jokaisen raidan yllä liikkuva viiva piirtää raidan äänen muodon. Napauta viivoja, niin ne täyttävät näytön.
+
+Voit lisätä ne myös videoihin: valitse Export-näkymässä uusi tyyli ”Scopes” tai ota ”Oscilloscopes” käyttöön tyylissä ”Grid” tai ”Cartridge”.
+
+Vaakasuunnassa tableteilla ja avatuilla taittuvilla laitteilla ruudukko täyttää nyt lähes koko vasemman puolen.
+
+Korjattu: ruudukko saattoi lakata seuraamasta kappaletta, kun sitä oli vedetty.

@@ -1,0 +1,7 @@
+Turn on Oscilloscopes in the ••• menu to add a moving line above each track that draws the shape of its sound. Tap the lines to fill the screen with them.
+
+You can put them in your videos too. Choose the new Scopes style in Export, or turn on Oscilloscopes with Grid or Cartridge.
+
+On tablets and open foldables in landscape, the grid now fills almost the whole left side.
+
+Fixed: the grid could stop following the song after you dragged it.

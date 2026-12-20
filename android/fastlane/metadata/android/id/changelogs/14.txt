@@ -1,0 +1,7 @@
+Aktifkan "Oscilloscopes" di menu ••• untuk menampilkan garis bergerak di atas setiap track yang menggambar bentuk suaranya. Ketuk garis-garis itu untuk memenuhi layar.
+
+Kamu juga bisa memasukkannya ke video. Pilih gaya baru "Scopes" di Export, atau aktifkan "Oscilloscopes" dengan "Grid" atau "Cartridge".
+
+Di tablet dan perangkat lipat yang dibuka dalam mode lanskap, grid kini mengisi hampir seluruh sisi kiri.
+
+Diperbaiki: grid bisa berhenti mengikuti lagu setelah kamu menggesernya.

@@ -1,0 +1,7 @@
+Slå »Oscilloscopes« til i •••-menuen, så får hvert spor en bevægelig linje over sig, der tegner lydens form. Tryk på linjerne for at fylde skærmen med dem.
+
+Du kan også få dem med i dine videoer. Vælg den nye stil »Scopes« under Export, eller slå »Oscilloscopes« til sammen med »Grid« eller »Cartridge«.
+
+På tablets og åbne foldbare enheder på tværs fylder gitteret nu næsten hele venstre side.
+
+Rettet: gitteret kunne holde op med at følge sangen, efter at du havde trukket i det.

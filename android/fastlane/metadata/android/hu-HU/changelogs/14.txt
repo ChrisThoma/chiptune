@@ -1,0 +1,7 @@
+A ••• menüben kapcsold be az „Oscilloscopes” lehetőséget, és minden sáv fölött egy mozgó vonal rajzolja ki a hang alakját. Koppints a vonalakra, hogy kitöltsék a képernyőt.
+
+Videóhoz válaszd az Export részben az új „Scopes” stílust, vagy kapcsold be az „Oscilloscopes” lehetőséget a „Grid” vagy a „Cartridge” mellé.
+
+Fekvő helyzetű táblagépen és kinyitott összehajtható készüléken a rács most már szinte a teljes bal oldalt kitölti.
+
+Javítva: elhúzás után a rács néha nem követte tovább a dalt.

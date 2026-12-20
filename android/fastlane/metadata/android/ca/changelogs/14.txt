@@ -1,0 +1,7 @@
+Activa «Oscilloscopes» al menú ••• per afegir damunt de cada pista una línia en moviment que dibuixa la forma del seu so. Toca les línies perquè omplin la pantalla.
+
+També les pots posar als vídeos. Tria el nou estil «Scopes» a Export, o activa «Oscilloscopes» amb «Grid» o «Cartridge».
+
+En tauletes i plegables oberts en horitzontal, la graella ara ocupa gairebé tot el costat esquerre.
+
+Corregit: la graella podia deixar de seguir la cançó després d'arrossegar-la.

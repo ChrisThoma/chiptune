@@ -1,0 +1,7 @@
+V ponuke ••• zapnite „Oscilloscopes“ a nad každou stopou sa objaví pohyblivá čiara, ktorá kreslí tvar jej zvuku. Ťuknutím na čiary ich zobrazíte na celej obrazovke.
+
+Môžete ich mať aj vo videách. V časti Export vyberte nový štýl „Scopes“ alebo zapnite „Oscilloscopes“ pri štýle „Grid“ či „Cartridge“.
+
+Na tabletoch a rozložených skladacích telefónoch na šírku teraz mriežka vypĺňa takmer celú ľavú stranu.
+
+Opravené: po potiahnutí mohla mriežka prestať sledovať skladbu.

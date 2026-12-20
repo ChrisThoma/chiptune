@@ -1,0 +1,7 @@
+Włącz „Oscilloscopes” w menu •••, aby nad każdą ścieżką pojawiła się ruchoma linia rysująca kształt jej dźwięku. Stuknij linie, aby wypełniły ekran.
+
+Możesz je też dodać do swoich wideo. W sekcji Export wybierz nowy styl „Scopes” albo włącz „Oscilloscopes” przy stylu „Grid” lub „Cartridge”.
+
+Na tabletach i rozłożonych składanych urządzeniach w poziomie siatka wypełnia teraz prawie całą lewą stronę.
+
+Naprawiono: po przeciągnięciu siatka mogła przestać podążać za utworem.

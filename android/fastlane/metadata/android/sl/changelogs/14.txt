@@ -1,0 +1,7 @@
+V meniju ••• vklopite »Oscilloscopes« in nad vsako sledjo se prikaže premikajoča se črta, ki riše obliko njenega zvoka. Tapnite črte, da zapolnijo zaslon.
+
+Dodate jih lahko tudi v videe. V razdelku Export izberite nov slog »Scopes« ali vklopite »Oscilloscopes« pri slogu »Grid« ali »Cartridge«.
+
+Na tablicah in odprtih prepogibnih napravah v ležečem položaju mreža zdaj zapolni skoraj celotno levo stran.
+
+Popravljeno: mreža je lahko nehala slediti pesmi, potem ko ste jo povlekli.

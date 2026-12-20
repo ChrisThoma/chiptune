@@ -1,0 +1,7 @@
+Schalte im •••-Menü „Oscilloscopes“ ein, und über jeder Spur erscheint eine bewegte Linie, die die Form ihres Klangs zeichnet. Tippe auf die Linien, um den Bildschirm damit zu füllen.
+
+Auch für deine Videos: Wähle unter Export den neuen Stil „Scopes“ oder schalte „Oscilloscopes“ bei „Grid“ oder „Cartridge“ ein.
+
+Auf Tablets und aufgeklappten Foldables im Querformat füllt das Raster jetzt fast die ganze linke Seite.
+
+Behoben: Nach dem Ziehen konnte das Raster aufhören, dem Song zu folgen.

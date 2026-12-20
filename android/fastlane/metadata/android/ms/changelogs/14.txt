@@ -1,0 +1,7 @@
+Hidupkan "Oscilloscopes" dalam menu ••• untuk menambah garisan bergerak di atas setiap trek yang melukis bentuk bunyinya. Ketik garisan itu untuk memenuhi skrin.
+
+Ia juga boleh dimasukkan ke dalam video. Pilih gaya baharu "Scopes" dalam Export, atau hidupkan "Oscilloscopes" dengan "Grid" atau "Cartridge".
+
+Pada tablet dan peranti boleh lipat yang dibuka dalam orientasi landskap, grid kini memenuhi hampir seluruh bahagian kiri.
+
+Dibaiki: grid boleh berhenti mengikuti lagu selepas diseret.

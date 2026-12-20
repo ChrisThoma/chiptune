@@ -1,0 +1,7 @@
+Attiva “Oscilloscopes” nel menu ••• per aggiungere sopra ogni traccia una linea in movimento che disegna la forma del suo suono. Tocca le linee per riempire lo schermo.
+
+Puoi metterle anche nei tuoi video. Scegli il nuovo stile “Scopes” in Export, oppure attiva “Oscilloscopes” con “Grid” o “Cartridge”.
+
+Su tablet e pieghevoli aperti, in orizzontale, la griglia ora occupa quasi tutto il lato sinistro.
+
+Corretto: la griglia poteva smettere di seguire la canzone dopo il trascinamento.

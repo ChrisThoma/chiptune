@@ -1,0 +1,7 @@
+Ative “Oscilloscopes” no menu ••• para ter, acima de cada faixa, uma linha em movimento que desenha a forma do som dela. Toque nas linhas para preencher a tela com elas.
+
+Você também pode colocá-las nos seus vídeos. Escolha o novo estilo “Scopes” em Export ou ative “Oscilloscopes” com “Grid” ou “Cartridge”.
+
+Em tablets e dobráveis abertos, na horizontal, a grade agora ocupa quase todo o lado esquerdo.
+
+Corrigido: a grade podia parar de acompanhar a música depois que você a arrastava.

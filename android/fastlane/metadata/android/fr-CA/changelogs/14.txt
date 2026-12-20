@@ -1,0 +1,7 @@
+Activez « Oscilloscopes » dans le menu ••• : au-dessus de chaque piste, une ligne animée dessine la forme du son. Touchez les lignes pour en remplir l'écran.
+
+Pour vos vidéos, choisissez le nouveau style « Scopes » dans Export, ou activez « Oscilloscopes » avec « Grid » ou « Cartridge ».
+
+Sur les tablettes et les pliables ouverts, en mode paysage, la grille occupe maintenant presque tout le côté gauche.
+
+Corrigé : la grille pouvait cesser de suivre le morceau quand on l'avait fait glisser.

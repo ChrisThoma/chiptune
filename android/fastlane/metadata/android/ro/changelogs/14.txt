@@ -1,0 +1,7 @@
+Activează „Oscilloscopes” din meniul ••• ca să apară deasupra fiecărei piste o linie în mișcare care desenează forma sunetului ei. Atinge liniile ca să umple ecranul.
+
+Le poți pune și în videoclipuri. Alege noul stil „Scopes” în Export sau activează „Oscilloscopes” la „Grid” ori „Cartridge”.
+
+Pe tablete și pe pliabile deschise, în modul peisaj, grila ocupă acum aproape toată partea stângă.
+
+Remediat: după ce trăgeai de grilă, aceasta putea să nu mai urmărească cântecul.

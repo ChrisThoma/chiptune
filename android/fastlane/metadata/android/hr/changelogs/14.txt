@@ -1,0 +1,7 @@
+U izborniku ••• uključite „Oscilloscopes“ i iznad svake trake pojavit će se pokretna linija koja crta oblik njezina zvuka. Dodirnite linije da ispune zaslon.
+
+Možete ih staviti i u videozapise. U odjeljku Export odaberite novi stil „Scopes“ ili uključite „Oscilloscopes“ uz „Grid“ ili „Cartridge“.
+
+Na tabletima i otvorenim preklopnim uređajima u položenom prikazu mreža sada ispunjava gotovo cijelu lijevu stranu.
+
+Ispravljeno: mreža je mogla prestati pratiti pjesmu nakon što ste je povukli.

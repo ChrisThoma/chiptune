@@ -1,0 +1,7 @@
+Ative “Oscilloscopes” no menu ••• para ter, por cima de cada faixa, uma linha em movimento que desenha a forma do som. Toque nas linhas para encher o ecrã com elas.
+
+Também pode pô-las nos seus vídeos. Escolha o novo estilo “Scopes” em Export ou ative “Oscilloscopes” com “Grid” ou “Cartridge”.
+
+Em tablets e dobráveis abertos, na horizontal, a grelha ocupa agora quase todo o lado esquerdo.
+
+Corrigido: a grelha podia deixar de acompanhar a música depois de a arrastar.
