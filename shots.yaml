@@ -27,12 +27,11 @@ frameStyle: outline
 outlineWidth: 12
 device:
   duo-inner: { headlineSize: 4.2, captionMargin: [0.0491, 0.0491], hinge: false, scale: 1.04 }
+  android-tablet10: { headlineSize: 4.1, captionMargin: [0.0509, 0.0509], scale: 1 }
   ipad13-landscape: { headlineSize: 4.1, captionMargin: [0.0509, 0.0509], scale: 1.04 }
 asc:
   app: 6794059658
 play: android/fastlane/metadata/android
-# the Play sets are the raw captures, no frame or caption, at the sizes shoot.sh uses; only 3-themes has a caption
-plainDevices: [android-phone, android-tablet10]
 sizes: { android-phone: [1080, 2160], android-tablet10: [2560, 1440] }
 locales:
   - en-US
@@ -77,82 +76,6 @@ slides:
       th: แตะโน้ตลงในตาราง หนึ่งแชนแนลต่อหนึ่งคอลัมน์
       uk: Розставляйте ноти на сітці, один канал на стовпець
     accent: "#FF5973"
-  - id: 2-playing
-    headline:
-      en-US: Real 8-bit sound
-      de-DE: Echter 8-Bit-Sound
-      ja: 本物の8bitサウンド
-      ru: Настоящий 8-битный звук
-      th: เสียง 8 bit ของแท้
-      uk: Справжній 8-бітний звук
-    subline:
-      en-US: Made from the same waveforms the NES used
-      de-DE: Aus denselben Wellenformen, die das NES nutzte
-      ja: NESと同じ波形で作られた音
-      ru: Те же формы волны, что у NES
-      th: สร้างจากรูปคลื่นแบบเดียวกับที่ NES ใช้
-      uk: З тих самих форм хвилі, які використовувала NES
-    accent: "#FFA040"
-  - id: 3-scopes
-    headline:
-      en-US: Watch each track draw its sound
-      de-DE: Sieh, wie jede Spur ihren Klang zeichnet
-      ja: 各トラックの|音の波形が見える
-      ru: Каждая дорожка рисует свой звук
-      th: ดูแต่ละแทร็ก|วาดคลื่นเสียงของตัวเอง
-      uk: Кожна доріжка малює свій звук
-    subline:
-      en-US: Tap the oscilloscopes to fill the screen
-      de-DE: Tippe auf die Oszilloskope für die volle Größe
-      ja: オシロスコープをタップすると画面いっぱいに
-      ru: Нажмите на осциллографы, чтобы развернуть их
-      th: แตะออสซิลโลสโคปเพื่อแสดงเต็มหน้าจอ
-      uk: Торкніться осцилографів, щоб розгорнути їх
-    accent: "#FF9B9A"
-    device:
-      iphone69:
-        headline:
-          en-US: Watch each track draw its sound
-          de-DE: Sieh, wie jede Spur ihren Klang zeichnet
-          ja: 各トラックの|音の波形が見える
-          ru: Каждая дорожка рисует свой звук
-          th: "ดูแต่ละแทร็ก\nวาดคลื่นเสียงของตัวเอง"
-          uk: Кожна доріжка малює свій звук
-  - id: 3-effects
-    headline:
-      en-US: Bend, slide and wobble notes
-      de-DE: Bendings, Slides und Vibrato
-      ja: ベンド・スライド・|ビブラート
-      ru: Слайд, вибрато и бенды
-      th: เบนด์ สไลด์ และ|สั่นโน้ต
-      uk: Слайд, вібрато й бенди
-    subline:
-      en-US: Hold a note to give it an effect
-      de-DE: Halte eine Note, um ihr einen Effekt zu geben
-      ja: 音符を長押しでエフェクトを追加
-      ru: Удерживайте ноту, чтобы добавить эффект
-      th: กดโน้ตค้างไว้เพื่อใส่เอฟเฟกต์
-      uk: Утримуйте ноту, щоб додати ефект
-    accent: "#FFCA7C"
-  - id: 3-editor
-    headline:
-      en-US: Shape every sound
-      de-DE: Gestalte jeden Sound
-      ja: すべての音を調整
-      ru: Настраивайте каждый звук
-      th: ปรับแต่ง|ทุกเสียง
-      uk: Налаштовуйте кожен звук
-    subline:
-      en-US: Change the tone, decay and arpeggio of each channel
-      de-DE: Ändere Klang, Decay und Arpeggio jedes Kanals
-      ja: チャンネルごとに音色、ディケイ、アルペジオを変更
-      ru: Меняйте тембр, затухание и арпеджио каждого канала
-      th: เปลี่ยนโทนเสียง ดีเคย์ และอาร์เปจจิโอของแต่ละแชนแนล
-      uk: Змінюйте тембр, згасання й арпеджіо кожного каналу
-    devices:
-      - iphone69
-      - android-phone
-    accent: "#7FDCC0"
   - id: 3-arrangement
     headline:
       en-US: Turn loops into full songs
@@ -192,6 +115,112 @@ slides:
       - iphone69
       - android-phone
     accent: "#DF0FFF"
+  - id: 5-export
+    headline:
+      en-US: Share what you make
+      de-DE: Teile deine Songs
+      ja: 作った曲を共有
+      ru: Делитесь тем, что создали
+      th: แชร์สิ่ง|ที่คุณสร้าง
+      uk: Діліться тим, що створили
+    subline:
+      en-US: Export any song as a WAV, MIDI or video file
+      de-DE: Exportiere jeden Song als WAV-, MIDI- oder Videodatei
+      ja: どの曲もWAV、MIDI、動画ファイルで書き出し
+      ru: Экспортируйте любую песню в WAV, MIDI или видео
+      th: ส่งออกเพลงใดก็ได้เป็นไฟล์ WAV, MIDI หรือวิดีโอ
+      uk: Експортуйте будь-яку пісню у WAV, MIDI чи відео
+    accent: "#3EFFF9"
+  - id: 3-effects
+    headline:
+      en-US: Bend, slide and wobble notes
+      de-DE: Bendings, Slides und Vibrato
+      ja: ベンド・スライド・|ビブラート
+      ru: Слайд, вибрато и бенды
+      th: เบนด์ สไลด์ และ|สั่นโน้ต
+      uk: Слайд, вібрато й бенди
+    subline:
+      en-US: Hold a note to give it an effect
+      de-DE: Halte eine Note, um ihr einen Effekt zu geben
+      ja: 音符を長押しでエフェクトを追加
+      ru: Удерживайте ноту, чтобы добавить эффект
+      th: กดโน้ตค้างไว้เพื่อใส่เอฟเฟกต์
+      uk: Утримуйте ноту, щоб додати ефект
+    accent: "#FFCA7C"
+  - id: 3-scopes
+    headline:
+      en-US: Watch each track draw its sound
+      de-DE: Sieh, wie jede Spur ihren Klang zeichnet
+      ja: 各トラックの|音の波形が見える
+      ru: Каждая дорожка рисует свой звук
+      th: ดูแต่ละแทร็ก|วาดคลื่นเสียงของตัวเอง
+      uk: Кожна доріжка малює свій звук
+    subline:
+      en-US: Tap the oscilloscopes to fill the screen
+      de-DE: Tippe auf die Oszilloskope für die volle Größe
+      ja: オシロスコープをタップすると画面いっぱいに
+      ru: Нажмите на осциллографы, чтобы развернуть их
+      th: แตะออสซิลโลสโคปเพื่อแสดงเต็มหน้าจอ
+      uk: Торкніться осцилографів, щоб розгорнути їх
+    accent: "#FF9B9A"
+    device:
+      iphone69:
+        headline:
+          en-US: Watch each track draw its sound
+          de-DE: Sieh, wie jede Spur ihren Klang zeichnet
+          ja: 各トラックの|音の波形が見える
+          ru: Каждая дорожка рисует свой звук
+          th: "ดูแต่ละแทร็ก\nวาดคลื่นเสียงของตัวเอง"
+          uk: Кожна доріжка малює свій звук
+  # App Store only: Play takes 8, and this is close to 1-grid
+      android-phone:
+        headline:
+          en-US: Watch each track draw its sound
+          de-DE: Sieh, wie jede Spur ihren Klang zeichnet
+          ja: 各トラックの|音の波形が見える
+          ru: Каждая дорожка рисует свой звук
+          th: "ดูแต่ละแทร็ก\nวาดคลื่นเสียงของตัวเอง"
+          uk: Кожна доріжка малює свій звук
+  # App Store only: Play takes 8, and this is close to 1-grid
+  - id: 2-playing
+    headline:
+      en-US: Real 8-bit sound
+      de-DE: Echter 8-Bit-Sound
+      ja: 本物の8bitサウンド
+      ru: Настоящий 8-битный звук
+      th: เสียง 8 bit ของแท้
+      uk: Справжній 8-бітний звук
+    subline:
+      en-US: Made from the same waveforms the NES used
+      de-DE: Aus denselben Wellenformen, die das NES nutzte
+      ja: NESと同じ波形で作られた音
+      ru: Те же формы волны, что у NES
+      th: สร้างจากรูปคลื่นแบบเดียวกับที่ NES ใช้
+      uk: З тих самих форм хвилі, які використовувала NES
+    accent: "#FFA040"
+    devices:
+      - iphone69
+      - duo-inner
+      - ipad13-landscape
+  - id: 3-editor
+    headline:
+      en-US: Shape every sound
+      de-DE: Gestalte jeden Sound
+      ja: すべての音を調整
+      ru: Настраивайте каждый звук
+      th: ปรับแต่ง|ทุกเสียง
+      uk: Налаштовуйте кожен звук
+    subline:
+      en-US: Change the tone, decay and arpeggio of each channel
+      de-DE: Ändere Klang, Decay und Arpeggio jedes Kanals
+      ja: チャンネルごとに音色、ディケイ、アルペジオを変更
+      ru: Меняйте тембр, затухание и арпеджио каждого канала
+      th: เปลี่ยนโทนเสียง ดีเคย์ และอาร์เปจจิโอของแต่ละแชนแนล
+      uk: Змінюйте тембр, згасання й арпеджіо кожного каналу
+    devices:
+      - iphone69
+      - android-phone
+    accent: "#7FDCC0"
   - id: 4-pattern
     headline:
       en-US: Patterns of any length
@@ -212,22 +241,6 @@ slides:
       - ipad13-landscape
       - android-tablet10
     accent: "#EB84F8"
-  - id: 5-export
-    headline:
-      en-US: Share what you make
-      de-DE: Teile deine Songs
-      ja: 作った曲を共有
-      ru: Делитесь тем, что создали
-      th: แชร์สิ่ง|ที่คุณสร้าง
-      uk: Діліться тим, що створили
-    subline:
-      en-US: Export any song as a WAV, MIDI or video file
-      de-DE: Exportiere jeden Song als WAV-, MIDI- oder Videodatei
-      ja: どの曲もWAV、MIDI、動画ファイルで書き出し
-      ru: Экспортируйте любую песню в WAV, MIDI или видео
-      th: ส่งออกเพลงใดก็ได้เป็นไฟล์ WAV, MIDI หรือวิดีโอ
-      uk: Експортуйте будь-яку пісню у WAV, MIDI чи відео
-    accent: "#3EFFF9"
   # One tile per editor theme (AppStore/compose/themes_grid.py), drawn without
   # a device frame. The other slides are each captured in a theme; their accents
   # are from that theme.
@@ -251,8 +264,7 @@ slides:
     outlineColour: transparent
     device:
       iphone69: { scale: 1.1 }
-      android-phone: { plain: false, scale: 1.1 }
-      android-tablet10: { plain: false, headlineSize: 4.1, captionMargin: [0.0509, 0.0509], scale: 1.04 }
+      android-phone: { scale: 1.08 }
   - id: 6-library
     headline:
       en-US: All your songs in one place
