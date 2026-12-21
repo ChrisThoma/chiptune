@@ -44,6 +44,10 @@ Theme, also in that menu, picks one of eleven color themes for the editor.
 Video exports draw the song in the theme that was on when you started the
 export.
 
+Oscilloscopes, in the same menu, adds a moving line above each track that draws
+the shape of its sound. Tap the lines to fill the screen with them, and tap
+again to go back.
+
 ## Exporting
 
 Any song exports to a WAV of the entire arrangement, played 1 to 16 times over,
@@ -69,7 +73,8 @@ A song can also export as a video of it playing: a 1080×1920, 30 fps mp4 for
 Instagram, TikTok or YouTube, with the song's audio, which always rings out at
 the end. **Grid** scrolls the pattern grid past the playhead at a steady speed, the
 way it looks in the editor. **Cartridge** draws a game cartridge with a bar for each track that
-lights up in blocks with its notes. On iOS, Save Video puts it in Photos; the
+lights up in blocks with its notes. **Scopes** draws an oscilloscope for each track, and
+an Oscilloscopes switch adds them to Grid or Cartridge. On iOS, Save Video puts it in Photos; the
 app asks only to add to the library, never to read it. On Android, Save to
 device puts it in Movies/Chiptune.
 
