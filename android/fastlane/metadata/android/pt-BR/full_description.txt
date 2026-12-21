@@ -20,6 +20,7 @@ SOM
 • Controles de volume, decay e arpejo por canal, para um só canal imitar um acorde
 • Segure uma nota para deslizá-la para cima ou para baixo, adicionar vibrato, fazer um glide a partir da nota anterior ou entrar nela com um bend vindo de baixo
 • Os sons vêm com presets básicos
+• Ative os osciloscópios para ver cada faixa desenhar a forma do seu som enquanto toca
 
 ARRANJAR
 • Crie seções com um padrão com nome e um número de repetições
@@ -32,7 +33,7 @@ SALVAR E COMPARTILHAR
 • Duplique uma música para testar algo um pouco diferente
 • Exporte qualquer música como arquivo WAV, em loop contínuo ou com as últimas notas soando até o fim
 • Exporte como arquivo MIDI para continuar trabalhando nas notas em outro app de música
-• Exporte um vídeo da música tocando, como grade rolando ou cartucho de jogo, para postar no Instagram, TikTok ou YouTube
+• Exporte um vídeo da música tocando, como grade rolando, cartucho de jogo ou osciloscópios, para postar no Instagram, TikTok ou YouTube
 • Compartilhe uma exportação ou salve-a diretamente no seu aparelho
 • Envie um arquivo de música para um amigo ou abra um pelo Files, Gmail ou Drive
 

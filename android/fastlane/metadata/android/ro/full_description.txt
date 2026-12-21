@@ -20,6 +20,7 @@ SUNET
 • Volum, decay și arpegiu pe fiecare canal, ca un singur canal să poată imita un acord
 • Ții apăsat pe o notă pentru slide în sus sau în jos, vibrato, glide de la nota anterioară sau bend de jos în notă
 • Sunetele vin cu câteva presetări de bază
+• Activezi osciloscoapele și vezi cum fiecare pistă își desenează forma sunetului în timp ce cântă
 
 ARANJAMENT
 • Creezi secțiuni dintr-un pattern cu nume și un număr de repetări
@@ -32,7 +33,7 @@ SALVARE ȘI PARTAJARE
 • Duplici un cântec ca să încerci o variantă puțin diferită
 • Exporți orice cântec ca fișier WAV, cu buclă fără întrerupere sau cu ultimele note lăsate să răsune
 • Exporți ca fișier MIDI ca să lucrezi mai departe la note în altă aplicație de muzică
-• Exporți un video cu cântecul tău în redare, ca grilă care derulează sau cartuș de joc, pentru Instagram, TikTok sau YouTube
+• Exporți un video cu cântecul tău în redare, ca grilă care derulează, cartuș de joc sau osciloscoape, pentru Instagram, TikTok sau YouTube
 • Partajezi un export sau îl salvezi direct pe dispozitiv
 • Trimiți un fișier de cântec unui prieten sau deschizi unul din Files, Gmail sau Drive
 

@@ -20,6 +20,7 @@ DŹWIĘK
 • Głośność, wybrzmiewanie (decay) i arpeggio dla każdego kanału, więc jeden kanał może udawać akord
 • Przytrzymaj nutę, by dodać slide w górę lub w dół, vibrato, glide z poprzedniej nuty lub bend od dołu do nuty
 • Dźwięki mają kilka podstawowych presetów
+• Włącz oscyloskopy i patrz, jak podczas odtwarzania każda ścieżka rysuje kształt swojego dźwięku
 
 ARANŻACJA
 • Twórz sekcje z nazwanym patternem i liczbą powtórzeń
@@ -32,7 +33,7 @@ ZAPIS I UDOSTĘPNIANIE
 • Duplikuj utwór, żeby wypróbować coś trochę innego
 • Eksportuj dowolny utwór jako plik WAV z płynną pętlą albo z wybrzmiewającymi ostatnimi nutami
 • Eksportuj jako plik MIDI, by dalej pracować nad nutami w innej aplikacji muzycznej
-• Eksportuj wideo z odtwarzanym utworem, jako przewijaną siatkę albo kartridż z grą, do publikacji na Instagramie, TikToku lub YouTube
+• Eksportuj wideo z odtwarzanym utworem, jako przewijaną siatkę, kartridż z grą albo oscyloskopy, do publikacji na Instagramie, TikToku lub YouTube
 • Udostępnij eksport albo zapisz go od razu na urządzeniu
 • Wyślij plik utworu znajomemu albo otwórz go z aplikacji Files, Gmail lub Drive
 

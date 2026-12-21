@@ -20,6 +20,7 @@ SO
 • Controls de volum, decaïment i arpegi per canal, perquè un sol canal pugui imitar un acord
 • Mantén premuda una nota per fer-la lliscar amunt o avall, afegir-hi vibrato, fer un glide des de la nota anterior o entrar-hi amb un bend des de sota
 • Els sons inclouen uns quants presets bàsics
+• Activa els oscil·loscopis per veure com cada pista dibuixa la forma del seu so mentre sona
 
 ARRANJAMENT
 • Crea seccions amb un patró amb nom i un nombre de repeticions
@@ -32,7 +33,7 @@ DESAR I COMPARTIR
 • Duplica una cançó per provar alguna cosa una mica diferent
 • Exporta qualsevol cançó com a fitxer WAV amb un bucle continu o deixant ressonar les últimes notes
 • Exporta com a fitxer MIDI per continuar treballant les notes en una altra app de música
-• Exporta un vídeo de la cançó sonant, com una graella que es desplaça o un cartutx de joc, per publicar-lo a Instagram, TikTok o YouTube
+• Exporta un vídeo de la cançó sonant, com una graella que es desplaça, un cartutx de joc o oscil·loscopis, per publicar-lo a Instagram, TikTok o YouTube
 • Comparteix una exportació o desa-la directament al dispositiu
 • Envia un fitxer de cançó a un amic o obre'n un des de Files, Gmail o Drive
 

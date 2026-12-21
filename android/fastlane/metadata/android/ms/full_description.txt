@@ -20,6 +20,7 @@ BUNYI
 • Kawalan kelantangan, decay dan arpeggio bagi setiap saluran, supaya satu saluran boleh berbunyi seperti kord
 • Tahan nota untuk slide naik atau turun, menambah vibrato, glide dari nota sebelumnya atau bend masuk ke nota dari bawah
 • Bunyi disertakan dengan pratetap asas
+• Hidupkan osiloskop untuk melihat setiap trek melukis bentuk bunyinya semasa dimainkan
 
 SUSUNAN
 • Cipta bahagian dengan corak bernama dan bilangan ulangan
@@ -32,7 +33,7 @@ SIMPAN DAN KONGSI
 • Salin lagu untuk mencuba sesuatu yang sedikit berbeza
 • Eksport sebarang lagu sebagai fail WAV dengan gelung lancar atau dengan nota terakhir dibiarkan berbunyi hingga habis
 • Eksport sebagai fail MIDI untuk terus mengusahakan nota anda dalam apl muzik lain
-• Eksport video lagu anda dimainkan, sebagai grid yang menatal atau kartrij permainan, untuk disiarkan di Instagram, TikTok atau YouTube
+• Eksport video lagu anda dimainkan, sebagai grid yang menatal, kartrij permainan atau osiloskop, untuk disiarkan di Instagram, TikTok atau YouTube
 • Kongsi fail eksport atau simpan terus ke peranti anda
 • Hantar fail lagu kepada rakan, atau buka fail daripada Files, Gmail atau Drive
 

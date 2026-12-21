@@ -18,8 +18,9 @@ KIRJOITA
 • Kolmiokanava, joka sopii hyvin bassolinjoihin
 • Viritettävä kohina rumpuihin, kuten hi-hatiin tai matalaan jyrinään
 • Äänenvoimakkuus, decay ja arpeggio jokaiselle kanavalle, joten yksi kanava voi matkia sointua
-• Pidä nuottia painettuna liu'uttaaksesi sitä ylös tai alas, lisätäksesi vibraton, liukuaksesi edellisestä nuotista tai taivuttaaksesi siihen alhaalta
+• Pidä nuottia painettuna liu'uttaaksesi sitä ylös tai alas, lisätäksesi vibraton, tehdäksesi gliden edellisestä nuotista tai taivuttaaksesi siihen alhaalta
 • Äänissä on muutama perusesiasetus
+• Ota oskilloskoopit käyttöön ja katso, miten jokainen raita piirtää äänensä muodon soidessaan
 
 SOVITA
 • Luo osia, joissa on nimetty kuvio ja toistojen määrä
@@ -32,7 +33,7 @@ TALLENNA JA JAA
 • Monista kappale ja kokeile jotain hieman erilaista
 • Vie mikä tahansa kappale WAV-tiedostoksi saumattomana luuppina tai niin, että viimeiset nuotit soivat loppuun
 • Vie MIDI-tiedostoksi ja jatka nuottien työstämistä toisessa musiikkisovelluksessa
-• Vie video soivasta kappaleesta vierivänä ruudukkona tai pelikasettina ja julkaise se Instagramissa, TikTokissa tai YouTubessa
+• Vie video soivasta kappaleesta vierivänä ruudukkona, pelikasettina tai oskilloskooppeina ja julkaise se Instagramissa, TikTokissa tai YouTubessa
 • Jaa vienti tai tallenna se suoraan laitteeseen
 • Lähetä kappaletiedosto kaverille tai avaa sellainen Files-, Gmail- tai Drive-sovelluksesta
 

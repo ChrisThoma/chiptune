@@ -20,6 +20,7 @@ SOUND
 • Volume, decay, and arpeggio controls per channel, so one channel can fake a chord
 • Hold a note to slide it up or down, add vibrato, glide from the note before or bend into it
 • Sounds come with basic presets
+• Turn on oscilloscopes to watch each track draw the shape of its sound as it plays
 
 ARRANGE
 • Create sections with a named pattern and a repeat count
@@ -32,7 +33,7 @@ SAVE AND SHARE
 • Duplicate a song to try something slightly different
 • Export any song as a WAV file with a seamless loop or with the last notes ringing out
 • Export as a MIDI file to keep working on your notes in another music app
-• Export a video of your song playing, as a scrolling grid or a game cartridge, to post on Instagram, TikTok or YouTube
+• Export a video of your song playing, as a scrolling grid, a game cartridge or oscilloscopes, to post on Instagram, TikTok or YouTube
 • Share an export or save it straight to your device
 • Send a song file to a friend, or open one from Files, Gmail or Drive
 

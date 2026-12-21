@@ -20,6 +20,7 @@ LJUD
 • Volym, decay och arpeggio per kanal, så att en kanal kan låtsas spela ett ackord
 • Håll ned en ton för slide upp eller ned, vibrato, glide från tonen före eller bend underifrån in i tonen
 • Ljuden har några enkla förinställningar
+• Slå på oscilloskop och se varje spår rita formen på sitt ljud medan det spelas
 
 ARRANGERA
 • Skapa delar med ett namngivet mönster och ett antal upprepningar
@@ -32,7 +33,7 @@ SPARA OCH DELA
 • Duplicera en låt för att prova något lite annorlunda
 • Exportera valfri låt som WAV-fil med en sömlös loop eller där de sista tonerna får klinga ut
 • Exportera som MIDI-fil för att arbeta vidare med tonerna i en annan musikapp
-• Exportera en video där låten spelas, som ett rullande rutnät eller en spelkassett, att lägga upp på Instagram, TikTok eller YouTube
+• Exportera en video där låten spelas, som ett rullande rutnät, en spelkassett eller oscilloskop, att lägga upp på Instagram, TikTok eller YouTube
 • Dela en export eller spara den direkt på enheten
 • Skicka en låtfil till en vän eller öppna en från Files, Gmail eller Drive
 

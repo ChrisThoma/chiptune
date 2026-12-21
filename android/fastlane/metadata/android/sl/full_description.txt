@@ -1,4 +1,4 @@
-Chiptune je retro ustvarjalnik 8-bitne glasbe za pisanje skladb, kot so tiste iz starih videoiger. Tapnite noto na klavirju, tapnite korak v mreži in zazveni na enem od štirih kanalov, kakršne so imele stare konzole: dva pulzna, trikotni in šum. Aplikacija ustvari vsak zvok sproti med predvajanjem.
+Chiptune je retro ustvarjalnik 8-bitne glasbe za pisanje skladb, kot so tiste iz starih videoiger. Tapnite noto na klavirju, tapnite korak v mreži in zazveni na enem od štirih kanalov, kakršne so imele stare konzole: dva pulzna, trikotni in šumni. Aplikacija ustvari vsak zvok sproti med predvajanjem.
 
 Vzorce (patterns) lahko nastavite od 4 do 64 korakov in jih povežete v aranžma. Tako skladba zraste iz ene same zanke v celo pesem z uvodom, kiticami, refreni in drugim.
 
@@ -20,6 +20,7 @@ ZVOK
 • Glasnost, upad in arpeggio za vsak kanal, da lahko en kanal posnema akord
 • Pridržite noto za slide navzgor ali navzdol, vibrato, glide s prejšnje note ali bend od spodaj v noto
 • Zvoki imajo nekaj osnovnih prednastavitev
+• Vklopite osciloskope in glejte, kako vsaka sled med predvajanjem riše obliko svojega zvoka
 
 ARANŽMA
 • Ustvarite odseke iz poimenovanega vzorca in števila ponovitev
@@ -32,7 +33,7 @@ SHRANJEVANJE IN DELJENJE
 • Podvojite pesem, da preizkusite nekaj malo drugačnega
 • Izvozite katero koli pesem kot datoteko WAV z neprekinjeno zanko ali z zadnjimi notami, ki izzvenijo
 • Izvozite kot datoteko MIDI in nadaljujte delo z notami v drugi glasbeni aplikaciji
-• Izvozite video pesmi med predvajanjem, kot drsečo mrežo ali kot igralno kaseto, za objavo v omrežjih Instagram, TikTok ali YouTube
+• Izvozite video pesmi med predvajanjem, kot drsečo mrežo, kot igralno kaseto ali kot osciloskope, za objavo v omrežjih Instagram, TikTok ali YouTube
 • Delite izvoz ali ga shranite neposredno v napravo
 • Pošljite datoteko pesmi prijatelju ali jo odprite iz aplikacij Files, Gmail ali Drive
 

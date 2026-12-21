@@ -20,6 +20,7 @@ VIẾT NHẠC
 • Chỉnh âm lượng, decay và arpeggio cho từng kênh, để một kênh có thể giả lập hợp âm
 • Nhấn giữ một nốt để slide lên hoặc xuống, thêm vibrato, glide từ nốt trước hoặc bend từ dưới lên vào nốt
 • Âm thanh có sẵn các preset cơ bản
+• Bật máy hiện sóng (oscilloscope) để xem mỗi track vẽ hình dạng âm thanh của mình khi phát
 
 SẮP XẾP
 • Tạo các đoạn với một pattern có tên và số lần lặp
@@ -32,7 +33,7 @@ LƯU VÀ CHIA SẺ
 • Nhân bản bài hát để thử một hướng hơi khác
 • Xuất bài hát thành file WAV với vòng lặp liền mạch hoặc để các nốt cuối ngân hết
 • Xuất file MIDI để tiếp tục chỉnh nốt trong một app nhạc khác
-• Xuất video bài hát đang phát, dạng lưới cuộn hoặc băng game, để đăng lên Instagram, TikTok hoặc YouTube
+• Xuất video bài hát đang phát, dạng lưới cuộn, băng game hoặc máy hiện sóng, để đăng lên Instagram, TikTok hoặc YouTube
 • Chia sẻ file đã xuất hoặc lưu thẳng vào thiết bị
 • Gửi file bài hát cho bạn bè, hoặc mở file từ Files, Gmail hoặc Drive
 

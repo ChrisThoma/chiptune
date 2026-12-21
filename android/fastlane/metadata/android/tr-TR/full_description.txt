@@ -20,6 +20,7 @@ SES
 • Her kanal için ses düzeyi, decay ve arpej ayarları, böylece tek bir kanal akor taklidi yapabilir
 • Bir notayı basılı tutarak yukarı ya da aşağı slide, vibrato, önceki notadan glide ya da alttan bend ekleyin
 • Seslerle birlikte temel hazır ayarlar gelir
+• Osiloskopları açın ve her track'in çalarken kendi sesinin şeklini çizmesini izleyin
 
 ARANJMAN
 • Adı olan bir pattern ve tekrar sayısıyla bölümler oluşturun
@@ -32,7 +33,7 @@ KAYDETME VE PAYLAŞMA
 • Biraz farklı bir şey denemek için şarkının kopyasını oluşturun
 • Her şarkıyı kesintisiz döngüyle ya da son notalar sönene kadar çalarak WAV dosyası olarak dışa aktarın
 • Notalarınız üzerinde başka bir müzik uygulamasında çalışmaya devam etmek için MIDI dosyası olarak dışa aktarın
-• Şarkınızı kayan bir ızgara ya da oyun kartuşu olarak çalan bir video dışa aktarın ve Instagram, TikTok ya da YouTube'da paylaşın
+• Şarkınızı kayan bir ızgara, oyun kartuşu ya da osiloskoplar olarak çalan bir video dışa aktarın ve Instagram, TikTok ya da YouTube'da paylaşın
 • Dışa aktarılan dosyayı paylaşın ya da doğrudan cihazınıza kaydedin
 • Bir arkadaşınıza şarkı dosyası gönderin ya da Files, Gmail veya Drive'dan bir dosya açın
 

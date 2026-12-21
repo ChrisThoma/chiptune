@@ -20,6 +20,7 @@ HANG
 • Hangerő, lecsengés és arpeggio csatornánként, így egy csatorna akkordot is utánozhat
 • Nyomj hosszan egy hangra, hogy felfelé vagy lefelé csúsztasd, vibratót adj hozzá, az előző hangról átcsússz rá (glide), vagy alulról hajlíts bele (bend)
 • A hangokhoz néhány alap előbeállítás tartozik
+• Kapcsold be az oszcilloszkópokat, és nézd, ahogy lejátszás közben minden sáv kirajzolja a hangja alakját
 
 ELRENDEZÉS
 • Hozz létre szakaszokat egy elnevezett patternnel és ismétlésszámmal
@@ -32,7 +33,7 @@ MENTÉS ÉS MEGOSZTÁS
 • Duplikálj egy dalt, hogy kipróbálj valami kicsit mást
 • Exportálj bármely dalt WAV-fájlként, hézagmentes loopként vagy kicsengő utolsó hangokkal
 • Exportálj MIDI-fájlként, hogy egy másik zenei alkalmazásban dolgozz tovább a hangokon
-• Exportálj videót a lejátszott dalról, gördülő rácsként vagy játékkazettaként, és tedd közzé az Instagramon, a TikTokon vagy a YouTube-on
+• Exportálj videót a lejátszott dalról, gördülő rácsként, játékkazettaként vagy oszcilloszkópokkal, és tedd közzé az Instagramon, a TikTokon vagy a YouTube-on
 • Oszd meg az exportot, vagy mentsd közvetlenül az eszközre
 • Küldj el egy dalfájlt egy barátodnak, vagy nyiss meg egyet a Files, a Gmail vagy a Drive alkalmazásból
 

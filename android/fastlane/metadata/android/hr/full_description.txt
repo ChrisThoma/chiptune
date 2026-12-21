@@ -20,6 +20,7 @@ ZVUK
 • Glasnoća, decay i arpeggio za svaki kanal, tako da jedan kanal može oponašati akord
 • Zadržite notu za slide gore ili dolje, vibrato, glide s prethodne note ili bend odozdo u notu
 • Zvukovi dolaze s osnovnim presetima
+• Uključite osciloskope i gledajte kako svaka traka crta oblik svog zvuka dok svira
 
 ARANŽMAN
 • Napravite dijelove od imenovanog patterna i broja ponavljanja
@@ -32,7 +33,7 @@ SPREMANJE I DIJELJENJE
 • Duplicirajte pjesmu da isprobate nešto malo drukčije
 • Izvezite bilo koju pjesmu kao WAV datoteku s neprekinutom petljom ili s posljednjim notama koje odzvanjaju
 • Izvezite kao MIDI datoteku i nastavite raditi na notama u drugoj glazbenoj aplikaciji
-• Izvezite video pjesme dok svira, kao mrežu koja se pomiče ili kao kasetu za konzolu, za objavu na mrežama Instagram, TikTok ili YouTube
+• Izvezite video pjesme dok svira, kao mrežu koja se pomiče, kao kasetu za konzolu ili kao osciloskope, za objavu na mrežama Instagram, TikTok ili YouTube
 • Podijelite izvoz ili ga spremite izravno na uređaj
 • Pošaljite datoteku pjesme prijatelju ili otvorite jednu iz aplikacija Files, Gmail ili Drive
 

@@ -20,6 +20,7 @@ GELUID
 • Volume, decay en arpeggio per kanaal, zodat één kanaal een akkoord kan nabootsen
 • Houd een noot vast voor een slide omhoog of omlaag, vibrato, een glide vanaf de vorige noot of een bend van onderaf de noot in
 • Geluiden hebben een paar basispresets
+• Zet oscilloscopen aan en zie hoe elke track tijdens het afspelen de vorm van zijn geluid tekent
 
 ARRANGEREN
 • Maak secties met een patroon met naam en een aantal herhalingen
@@ -32,7 +33,7 @@ BEWAREN EN DELEN
 • Dupliceer een nummer om iets net anders te proberen
 • Exporteer elk nummer als WAV-bestand met een naadloze loop of met uitklinkende laatste noten
 • Exporteer als MIDI-bestand om in een andere muziekapp verder te werken aan je noten
-• Exporteer een video van je nummer terwijl het speelt, als scrollend raster of als spelcartridge, om op Instagram, TikTok of YouTube te zetten
+• Exporteer een video van je nummer terwijl het speelt, als scrollend raster, als spelcartridge of als oscilloscopen, om op Instagram, TikTok of YouTube te zetten
 • Deel een export of bewaar hem direct op je apparaat
 • Stuur een nummerbestand naar een vriend, of open er een uit Files, Gmail of Drive
 

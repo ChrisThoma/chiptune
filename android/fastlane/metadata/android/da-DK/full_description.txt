@@ -20,6 +20,7 @@ LYD
 • Volumen, decay og arpeggio pr. kanal, så én kanal kan efterligne en akkord
 • Hold en node nede for at slide den op eller ned, tilføje vibrato, glide fra den forrige node eller bende op i den nedefra
 • Lydene har nogle enkle forudindstillinger
+• Slå oscilloskoper til, og se hvert spor tegne formen på sin lyd, mens det spiller
 
 ARRANGER
 • Opret sektioner med et navngivet mønster og et antal gentagelser
@@ -32,7 +33,7 @@ GEM OG DEL
 • Dupliker en sang for at prøve noget lidt andet
 • Eksporter en hvilken som helst sang som WAV-fil med et sømløst loop eller hvor de sidste noder klinger ud
 • Eksporter som MIDI-fil for at arbejde videre med noderne i en anden musikapp
-• Eksporter en video af sangen, mens den spiller, som et rullende gitter eller en spillekassette, til Instagram, TikTok eller YouTube
+• Eksporter en video af sangen, mens den spiller, som et rullende gitter, en spillekassette eller oscilloskoper, til Instagram, TikTok eller YouTube
 • Del en eksport, eller gem den direkte på din enhed
 • Send en sangfil til en ven, eller åbn en fra Files, Gmail eller Drive
 

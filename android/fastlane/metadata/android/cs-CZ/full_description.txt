@@ -20,6 +20,7 @@ ZVUK
 • Hlasitost, doznívání a arpeggio pro každý kanál, takže jeden kanál může napodobit akord
 • Podržením noty ji posunete nahoru nebo dolů, přidáte vibrato, glide z předchozí noty nebo bend zespodu do noty
 • Zvuky mají několik základních předvoleb
+• Zapněte osciloskopy a sledujte, jak každá stopa při přehrávání kreslí tvar svého zvuku
 
 ARANŽMÁ
 • Vytvářejte sekce s pojmenovaným patternem a počtem opakování
@@ -32,7 +33,7 @@ UKLÁDÁNÍ A SDÍLENÍ
 • Duplikujte skladbu a zkuste něco trochu jinak
 • Exportujte jakoukoli skladbu jako soubor WAV s plynulou smyčkou nebo s doznívajícími posledními notami
 • Exportujte jako soubor MIDI a pokračujte v práci s notami v jiné hudební aplikaci
-• Exportujte video přehrávané skladby jako posouvající se mřížku nebo herní cartridge a zveřejněte ho na Instagramu, TikToku nebo YouTube
+• Exportujte video přehrávané skladby jako posouvající se mřížku, herní cartridge nebo osciloskopy a zveřejněte ho na Instagramu, TikToku nebo YouTube
 • Sdílejte export nebo ho uložte přímo do zařízení
 • Pošlete soubor se skladbou kamarádovi, nebo nějaký otevřete z aplikací Files, Gmail či Drive
 

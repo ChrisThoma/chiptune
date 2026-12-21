@@ -20,6 +20,7 @@ SONIDO
 • Controles de volumen, decay y arpegio por canal, para que un canal simule un acorde
 • Mantén pulsada una nota para deslizarla hacia arriba o hacia abajo, añadir vibrato, hacer un glide desde la nota anterior o entrar en ella con un bend desde abajo
 • Los sonidos incluyen presets básicos
+• Activa los osciloscopios para ver cómo cada pista dibuja la forma de su sonido mientras suena
 
 ORGANIZAR
 • Crea secciones con un patrón con nombre y un número de repeticiones
@@ -32,7 +33,7 @@ GUARDAR Y COMPARTIR
 • Duplica una canción para probar algo un poco distinto
 • Exporta cualquier canción como archivo WAV, en bucle continuo o con las últimas notas sonando hasta el final
 • Exporta como archivo MIDI para seguir trabajando tus notas en otra app de música
-• Exporta un vídeo de tu canción sonando, como cuadrícula en movimiento o como cartucho de juego, para publicarlo en Instagram, TikTok o YouTube
+• Exporta un vídeo de tu canción sonando, como cuadrícula en movimiento, cartucho de juego u osciloscopios, para publicarlo en Instagram, TikTok o YouTube
 • Comparte una exportación o guárdala directamente en tu dispositivo
 • Envía un archivo de canción a un amigo o abre uno desde Files, Gmail o Drive
 

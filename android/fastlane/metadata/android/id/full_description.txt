@@ -20,6 +20,7 @@ SUARA
 • Kontrol volume, decay, dan arpeggio per kanal, sehingga satu kanal bisa terdengar seperti akor
 • Tahan not untuk slide naik atau turun, menambah vibrato, glide dari not sebelumnya, atau bend naik ke not itu dari bawah
 • Suara dilengkapi preset dasar
+• Aktifkan osiloskop untuk melihat setiap track menggambar bentuk suaranya saat diputar
 
 ARANSEMEN
 • Buat bagian dengan pola bernama dan jumlah pengulangan
@@ -32,7 +33,7 @@ SIMPAN DAN BAGIKAN
 • Duplikat lagu untuk mencoba sesuatu yang sedikit berbeda
 • Ekspor lagu apa pun sebagai file WAV dengan loop mulus atau dengan not terakhir dibiarkan berbunyi sampai habis
 • Ekspor sebagai file MIDI untuk melanjutkan not di aplikasi musik lain
-• Ekspor video lagu yang sedang diputar, sebagai grid bergulir atau kartrid game, untuk diunggah ke Instagram, TikTok, atau YouTube
+• Ekspor video lagu yang sedang diputar, sebagai grid bergulir, kartrid game, atau osiloskop, untuk diunggah ke Instagram, TikTok, atau YouTube
 • Bagikan hasil ekspor atau simpan langsung ke perangkat
 • Kirim file lagu ke teman, atau buka dari Files, Gmail, atau Drive
 

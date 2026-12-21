@@ -20,6 +20,7 @@ SON
 • Volume, decay et arpège sur chaque canal, pour qu'un seul canal imite un accord
 • Maintenez une note pour un slide vers le haut ou le bas, du vibrato, un glide depuis la note précédente ou un bend qui monte vers la note par en dessous
 • Les sons ont des préréglages de base
+• Activez les oscilloscopes pour voir chaque piste dessiner la forme du son pendant la lecture
 
 ARRANGER
 • Créez des sections avec un motif nommé et un nombre de répétitions
@@ -32,7 +33,7 @@ ENREGISTRER ET PARTAGER
 • Dupliquez un morceau pour essayer une variante
 • Exportez n'importe quel morceau en fichier WAV, en boucle sans coupure ou avec les dernières notes qui résonnent
 • Exportez en fichier MIDI pour continuer à travailler vos notes dans une autre application de musique
-• Exportez une vidéo de votre morceau en lecture, en grille qui défile ou en cartouche de jeu, à publier sur Instagram, TikTok ou YouTube
+• Exportez une vidéo de votre morceau en lecture, en grille qui défile, en cartouche de jeu ou en oscilloscopes, à publier sur Instagram, TikTok ou YouTube
 • Partagez un export ou enregistrez-le directement sur votre appareil
 • Envoyez un fichier de morceau à un ami, ou ouvrez-en un depuis Files, Gmail ou Drive
 
